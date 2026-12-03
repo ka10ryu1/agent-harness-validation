@@ -1,0 +1,47 @@
+$ find data -type f -printf '%p %s\n' | sort; cat data/NOTES.txt; python - <<'PY'
+import pathlib, json, csv
+for p in sorted(pathlib.Path('data').rglob('*')):
+ if p.is_file() and p.suffix!='.txt':
+  with p.open('rb') as f: print(p,repr(f.read(250)))
+PY
+data/NOTES.txt 268
+data/customers.json 942797
+data/events.jsonl 7852689
+data/logs/app-1.log 2942991
+data/logs/app-2.log 3125536
+data/logs/app-3.log 2942416
+data/orders/orders_2025-01.csv 1386789
+data/orders/orders_2025-02.csv 1240810
+data/orders/orders_2025-03.csv 1371665
+data/orders/orders_2025-04.csv 1349546
+data/orders/orders_2025-05.csv 1391467
+data/orders/orders_2025-06.csv 1341620
+data/orders/orders_2025-07.csv 1395957
+data/orders/orders_2025-08.csv 1383444
+data/orders/orders_2025-09.csv 1320667
+data/orders/orders_2025-10.csv 1377017
+data/orders/orders_2025-11.csv 1328040
+data/orders/orders_2025-12.csv 1391845
+data/products.csv 8405
+Data export from the (fictional) shop system, FY2025.
+orders/: one CSV per month. customers.json: customer master. products.csv: product master.
+events.jsonl: web events. logs/: application logs.
+Note from the data team: all monthly order files share the same format.
+data/customers.json b'[\n {\n  "customer_id": "C02086",\n  "name": "Customer 02086",\n  "region": "Hokkaido",\n  "signup_date": "2023-02-28",\n  "age": 49,\n  "email": "user02086@example.com",\n  "segment": "consumer"\n },\n {\n  "customer_id": "C02045",\n  "name": "Customer 02045",\n'
+data/events.jsonl b'{"event_id": 1, "ts": "2025-04-18T22:36:58", "customer_id": "C01373", "type": "search", "session": "s24497", "latency_ms": 176}\n{"event_id": 2, "ts": "2025-06-22T10:24:58", "customer_id": "C04726", "type": "search", "session": "s4042", "latency_ms": '
+data/logs/app-1.log b'2025-10-29T05:47:29 INFO  [payment] request ok rid=f505f7e9\n2025-01-24T02:24:07 INFO  [api] request ok rid=d014d4fa\n2025-01-18T21:10:45 INFO  [payment] request ok rid=72f0663e\n2025-08-12T17:36:52 INFO  [api] request ok rid=84bedc74\n2025-06-03T23:15:3'
+data/logs/app-2.log b'2025-12-19T17:26:41 INFO  [search] request ok rid=47b6b26d\n2025-06-21T21:07:36 INFO  [worker] request ok rid=3b2d552f\n2025-08-23T17:42:52 INFO  [payment] request ok rid=53b52683\n2025-06-04T04:05:35 INFO  [worker] request ok rid=58dfdc71\n2025-02-07T22'
+data/logs/app-3.log b'2025-11-10T19:50:19 INFO  [worker] request ok rid=4fda5ae8\n2025-10-19T21:53:42 INFO  [payment] request ok rid=ba138336\n2025-11-21T23:33:46 INFO  [worker] request ok rid=e154db79\n2025-04-17T19:04:24 INFO  [search] request ok rid=8709eedd\n2025-10-30T08'
+data/orders/orders_2025-01.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0192831,2025-01-01 00:01:39,C00491,P0238,3,26856,0,wallet,completed\r\nO0003327,2025-01-01 00:01:54,C00904,P0185,1,20603,0,cod,completed\r\nO0140741,2025-01'
+data/orders/orders_2025-02.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0052298,2025-02-01 00:02:16,C02524,P0383,1,4904,5,wallet,completed\r\nO0177496,2025-02-01 00:02:50,C00858,P0332,4,1627,5,wallet,completed\r\nO0097666,2025-0'
+data/orders/orders_2025-03.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0217308,2025-03-01 00:01:21,C04434,P0365,1,2129,0,wallet,completed\r\nO0031055,2025-03-01 00:05:30,C01775,P0276,3,5490,15,card,completed\r\nO0221601,2025-03'
+data/orders/orders_2025-04.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0014667,2025-04-01 00:00:28,C04005,P0356,1,12875,10,bank,completed\r\nO0209561,2025-04-01 00:00:31,C00340,P0240,2,7916,10,wallet,completed\r\nO0078307,2025-'
+data/orders/orders_2025-05.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0236654,2025-05-01 00:02:52,C02552,P0191,1,3463,5,cod,completed\r\nO0230798,2025-05-01 00:08:21,C00967,P0031,1,2563,10,wallet,completed\r\nO0006979,2025-05-'
+data/orders/orders_2025-06.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0195223,2025-06-01 00:01:56,C03273,P0363,9,6171,0,card,completed\r\nO0114004,2025-06-01 00:02:03,C01112,P0054,6,2003,5,cod,cancelled\r\nO0043426,2025-06-01 '
+data/orders/orders_2025-07.csv b'order_id;order_ts;customer_id;product_id;quantity;unit_price;discount_pct;payment;status\r\nO0189898;2025-07-01 00:01:30;;P0326;3;8458;10;wallet;cancelled\r\nO0054847;2025-07-01 00:01:40;C00359;P0281;3;725;0;wallet;cancelled\r\nO0119741;2025-07-01 00:07:39'
+data/orders/orders_2025-08.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0225412,2025-08-01 00:02:43,C04022,P0174,1,1839,15,wallet,completed\r\nO0091884,2025-08-01 00:04:46,C02231,P0208,1,1289,0,cod,completed\r\nO0024844,2025-08-'
+data/orders/orders_2025-09.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0195975,2025-09-01 00:01:30,C03282,P0197,1,2533,0,cod,cancelled\r\nO0035082,2025-09-01 00:02:45,C03863,P0317,5,5596,15,card,cancelled\r\nO0033242,2025-09-01'
+data/orders/orders_2025-10.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0237487,2025-10-01 00:01:06,C03259,P0228,1,10710,5,card,cancelled\r\nO0151811,2025-10-01 00:02:47,C00334,P0294,1,3906,5,cod,completed\r\nO0162834,2025-10-01'
+data/orders/orders_2025-11.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0233847,2025-11-01 00:00:07,C01030,P0173,1,24030,0,card,completed\r\nO0144393,2025-11-01 00:00:19,C02566,P0148,1,3309,5,wallet,completed\r\nO0083718,2025-11'
+data/orders/orders_2025-12.csv b'order_id,order_ts,customer_id,product_id,quantity,unit_price,discount_pct,payment_method,status\r\nO0086266,2025-12-01 00:01:39,C00350,P0185,3,20603,0,wallet,completed\r\nO0133455,2025-12-01 00:03:54,C04654,P0321,1,1367,10,bank,completed\r\nO0104185,2025-1'
+data/products.csv b'product_id,category,unit_price,active\r\nP0001,Food,539,N\r\nP0002,Books,1676,Y\r\nP0003,Sports,4550,Y\r\nP0004,Electronics,23131,N\r\nP0005,Home,4444,N\r\nP0006,Books,1015,Y\r\nP0007,Food,1700,Y\r\nP0008,Food,1628,Y\r\nP0009,Home,4827,Y\r\nP0010,Food,1170,Y\r\nP0011,Spor'

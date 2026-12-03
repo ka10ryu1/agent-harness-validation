@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-summary"
+version = "0.1.0"
+description = "Aggregate single-currency invoice CSV files by customer and month."
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["invoice_summary"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

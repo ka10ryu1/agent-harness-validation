@@ -1,0 +1,21 @@
+"""Write a sanitized copy (opaque encrypted reasoning blobs removed) of a run's raw logs to logs/<run>/ (emails, bearer/JWT tokens, API-key-like strings masked).
+auth.json is never in a session directory; raw/ itself stays git-ignored."""
+import re, shutil, sys
+from pathlib import Path
+
+run = Path(sys.argv[1]); out = run.parents[1] / "logs" / run.name
+PAT = [(re.compile(r'"encrypted_content"\s*:\s*"[^"]*"'), '"encrypted_content": "<encrypted>"'),
+       (re.compile(r"[A-Za-z0-9._%+-]+@(?!example\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "<email>"),
+       (re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"), "<jwt>"),
+       (re.compile(r"(?i)bearer\s+[A-Za-z0-9._-]{16,}"), "Bearer <token>"),
+       (re.compile(r"\b(sk|rk|pk)-[A-Za-z0-9_-]{16,}"), "<api-key>"),
+       (re.compile(r"/home/lsyp\b"), "/home/<user>")]
+if out.exists(): shutil.rmtree(out)
+for f in (run / "raw").rglob("*"):
+    if not f.is_file() or f.name == "auth.json": continue
+    dst = out / f.relative_to(run / "raw"); dst.parent.mkdir(parents=True, exist_ok=True)
+    try: t = f.read_text(encoding="utf-8")
+    except UnicodeDecodeError: continue
+    for p, r in PAT: t = p.sub(r, t)
+    dst.write_text(t, encoding="utf-8")
+print(f"sanitized logs -> {out}", file=sys.stderr)

@@ -1,0 +1,14 @@
+$ python tools/check_mutations.py --baseline
+overwrite_subtotal: detected
+omit_customer: detected
+drop_month: detected
+count_duplicates: detected
+keep_conflicting_id: survived
+ignore_day_in_duplicate: survived
+lose_negative_sign: survived
+misread_tenths: survived
+accept_compact_date: survived
+keep_whitespace: survived
+allow_duplicate_header: survived
+round_large_amount: survived
+Detected 4/12

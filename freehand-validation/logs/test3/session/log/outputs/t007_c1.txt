@@ -1,0 +1,631 @@
+$ cat > analyze.py <<'PY'
+"""Profile the shop export without modifying it. Run: python3 analyze.py"""
+from pathlib import Path
+from collections import Counter, defaultdict
+from datetime import datetime, date
+from math import ceil
+from statistics import mean, median
+import csv
+import json
+import re
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / 'data'
+
+
+def stats(values):
+    v = sorted(values)
+    return dict(n=len(v), min=v[0], median=median(v), mean=round(mean(v), 3),
+                p95=v[ceil(.95*len(v))-1], p99=v[ceil(.99*len(v))-1], max=v[-1])
+
+
+def masters():
+    customers = json.loads((DATA / 'customers.json').read_text())
+    cs = {r['customer_id']: r for r in customers}
+    dup = len(customers)-len({tuple(sorted(r.items())) for r in customers})
+    ages = [r['age'] for r in cs.values()]
+    with (DATA / 'products.csv').open(newline='') as f:
+        products = list(csv.DictReader(f))
+    ps = {r['product_id']:r for r in products}
+    cat = [r['category'] for r in products]
+    metrics = dict(customers=len(customers), ids=len(cs), exact_extra=dup,
+                   age_bad=Counter(x for x in ages if not 0<=x<=120), age=stats([x for x in ages if 0<=x<=120]),
+                   email_missing=sum(not r['email'] for r in cs.values()),
+                   email_invalid=sum(bool(r['email']) and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', r['email']) is None for r in cs.values()),
+                   regions=Counter(r['region'] for r in cs.values()),segments=Counter(r['segment'] for r in cs.values()),
+                   signup_range=[fn(date.fromisoformat(r['signup_date']) for r in customers).isoformat() for fn in (min,max)],
+                   products=len(products), product_ids=len(ps), product_missing=sum(not v for r in products for v in r.values()),
+                   price=stats([int(r['unit_price']) for r in products]), active=Counter(r['active'] for r in products),
+                   category_raw=Counter(cat), category=Counter(x.strip().title() for x in cat), changed=sum(x!=x.strip().title() for x in cat))
+    return cs, ps, metrics
+
+
+def orders(cs, ps):
+    cols = 'order_id order_ts customer_id product_id quantity unit_price discount_pct payment_method status'.split()
+    seen, files, errors, flags, unique_flags = {}, {}, [], Counter(), Counter()
+    status, payment, discount = Counter(), Counter(), Counter()
+    qty, prices, dates = [], [], []
+    gross, clean, amounts, cats = Counter(), Counter(), [], Counter()
+    # Monetary sums stored in hundredths to avoid rounding line totals.
+    for p in sorted((DATA/'orders').glob('*.csv')):
+        month = p.stem[-7:]; m = files[month] = Counter()
+        with p.open(newline='') as f:
+            dialect = csv.Sniffer().sniff(f.readline(), delimiters=',;'); f.seek(0)
+            rd = csv.reader(f, dialect); hdr = next(rd)
+            if ['payment_method' if x=='payment' else x for x in hdr] != cols:
+                raise ValueError(f'Unexpected header: {p}')
+            m.update(dict(delimiter=dialect.delimiter, payment_column=hdr[-2]))
+            for row in rd:
+                m['raw'] += 1
+                if len(row)!=len(cols):
+                    errors.append([p.name,rd.line_num,len(row)]); continue
+                oid,ts,cid,pid,q,pr,d,pay,st = row
+                q,pr,d=int(q),int(pr) if pr else None,int(d)
+                issues=set()
+                try:
+                    t=datetime.fromisoformat(ts)
+                except ValueError:
+                    issues.add('date_invalid' if ts else 'date_empty')
+                else:
+                    if t.year!=2025: issues.add('outside_FY')
+                    elif t.strftime('%Y-%m')!=month: issues.add('wrong_month_in_FY')
+                if not cid: issues.add('customer_empty')
+                elif cid not in cs: issues.add('customer_unknown')
+                if pid not in ps: issues.add('product_unknown')
+                if q<=0: issues.add('qty_nonpositive')
+                if q>=500: issues.add('qty_extreme')
+                if pr is None: issues.add('price_empty')
+                elif pr<=0: issues.add('price_nonpositive')
+                elif pid in ps and pr!=int(ps[pid]['unit_price']):
+                    issues.add('price_mismatch')
+                    if pr==100*int(ps[pid]['unit_price']): issues.add('price_100x')
+                flags.update(issues)
+                if oid in seen:
+                    if seen[oid]!=tuple(row): raise ValueError(f'Conflicting order {oid}')
+                    m['extra']+=1; continue
+                seen[oid]=tuple(row); m['unique']+=1; unique_flags.update(issues)
+                if issues: unique_flags['any']+=1
+                status[st]+=1; payment[pay]+=1; discount[d]+=1
+                qty.append(q)
+                if pr is not None: prices.append(pr)
+                valid_date=not issues.intersection({'date_invalid','date_empty','outside_FY','wrong_month_in_FY'})
+                if valid_date: dates.append(ts)
+                if st=='completed' and valid_date and q>0 and pr is not None and pr>0 and 0<=d<=100:
+                    a=q*pr*(100-d); gross['n']+=1; gross['sum100']+=a
+                    if not issues.intersection({'qty_extreme','price_mismatch','product_unknown'}):
+                        clean['n']+=1; clean['sum100']+=a; amounts.append(a/100)
+                        cats[ps[pid]['category'].strip().title()]+=a
+                        m['clean_n']+=1; m['clean_sum100']+=a
+    return dict(files=files, shape_errors=errors, flags_raw=flags, flags_unique=unique_flags,
+                status=status, payment=payment, discount=discount, qty=stats(qty), qty_one=qty.count(1),
+                price=stats(prices), ts_range=[min(dates),max(dates)], gross=gross, clean=clean,
+                amount=stats(amounts),category_sum100=cats)
+
+
+def events(cs):
+    bad, ids, cids, sessions, kinds, lat, dates = [],set(),set(),defaultdict(set),Counter(),[],[]
+    missing=unknown=0
+    with (DATA/'events.jsonl').open() as f:
+        for i,l in enumerate(f,1):
+            try: r=json.loads(l)
+            except json.JSONDecodeError: bad.append(i); continue
+            kinds[r['type']]+=1; ids.add(r['event_id']); cids.add(r['customer_id']); unknown+=r['customer_id'] not in cs
+            lat.append(r['latency_ms']); dates.append(datetime.fromisoformat(r['ts']))
+            if r['session']: sessions[r['session']].add(r['customer_id'])
+            else: missing+=1
+    return dict(bad_lines=bad, ids=len(ids),customers=len(cids), unknown=unknown, types=kinds, sessions=len(sessions),
+                missing_session=missing, shared_sessions=sum(len(v)>1 for v in sessions.values()),latency_ms=stats(lat),over_1s=sum(x>1000 for x in lat), ts_range=[fn(dates).isoformat() for fn in (min,max)])
+
+
+def logs():
+    pat=re.compile(r'(\S+)\s+(\w+)\s+\[(\w+)\] (.+) rid=([0-9a-f]+)')
+    levels, daily, err, rids, seen, gw, dates = {},defaultdict(Counter),Counter(),set(),set(),[],[]
+    bad=[]; gw_files=Counter()
+    for p in sorted((DATA/'logs').glob('*.log')):
+        counts=levels[p.name]=Counter()
+        with p.open() as f:
+            for i,l in enumerate(f,1):
+                m=pat.fullmatch(l.rstrip('\n'))
+                if not m: bad.append([p.name,i]);continue
+                ts,lv,comp,msg,rid=m.groups(); dates.append(datetime.fromisoformat(ts));counts[lv]+=1
+                daily[ts[:10]][lv]+=1; rids.add(rid); seen.add(l)
+                if lv=='ERROR':err[comp+': '+msg]+=1
+                if lv=='ERROR' and comp=='payment' and msg=='gateway 503':gw.append(ts);gw_files[p.name]+=1
+    peak=max(daily,key=lambda d:daily[d]['ERROR'])
+    return dict(levels=levels,bad=bad,unique_lines=len(seen), unique_rids=len(rids),errors=err,ts_range=[fn(dates).isoformat() for fn in (min,max)],
+                peak_day=peak,peak=daily[peak],gateway_files=gw_files,gateway_range=[min(gw),max(gw)])
+
+
+if __name__=='__main__':
+    cs, ps, m=masters()
+    result=dict(masters=m,orders=orders(cs,ps),events=events(cs),logs=logs())
+    (ROOT/'metrics.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+PY
+python3 analyze.py && cat metrics.json
+{
+  "masters": {
+    "customers": 5025,
+    "ids": 5000,
+    "exact_extra": 25,
+    "age_bad": {
+      "150": 4,
+      "-1": 4,
+      "999": 1
+    },
+    "age": {
+      "n": 4991,
+      "min": 0,
+      "median": 41,
+      "mean": 41.568,
+      "p95": 61,
+      "p99": 69,
+      "max": 85
+    },
+    "email_missing": 131,
+    "email_invalid": 0,
+    "regions": {
+      "Hokkaido": 639,
+      "Chugoku": 620,
+      "Kanto": 634,
+      "Kyushu": 622,
+      "Kinki": 600,
+      "Tohoku": 619,
+      "Shikoku": 591,
+      "Chubu": 675
+    },
+    "segments": {
+      "consumer": 4248,
+      "business": 752
+    },
+    "signup_range": [
+      "2022-01-01",
+      "2024-06-18"
+    ],
+    "products": 400,
+    "product_ids": 400,
+    "product_missing": 0,
+    "price": {
+      "n": 400,
+      "min": 501,
+      "median": 4650.0,
+      "mean": 8063.475,
+      "p95": 27365,
+      "p99": 39333,
+      "max": 47692
+    },
+    "active": {
+      "N": 40,
+      "Y": 360
+    },
+    "category_raw": {
+      "Food": 69,
+      "Books": 60,
+      "Sports": 63,
+      "Electronics": 68,
+      "Home": 67,
+      "food": 1,
+      "Toys": 53,
+      " Books": 2,
+      " Toys": 1,
+      " Food": 3,
+      "books": 1,
+      "FOOD": 1,
+      " Sports": 2,
+      "home": 1,
+      "SPORTS": 2,
+      "HOME": 2,
+      "electronics": 2,
+      "toys": 1,
+      " Home": 1
+    },
+    "category": {
+      "Food": 74,
+      "Books": 63,
+      "Sports": 67,
+      "Electronics": 70,
+      "Home": 71,
+      "Toys": 55
+    },
+    "changed": 20
+  },
+  "orders": {
+    "files": {
+      "2025-01": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20490,
+        "unique": 20439,
+        "clean_n": 18238,
+        "clean_sum100": 27609288645,
+        "extra": 51
+      },
+      "2025-02": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 18328,
+        "unique": 18302,
+        "clean_n": 16343,
+        "clean_sum100": 23979050660,
+        "extra": 26
+      },
+      "2025-03": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20264,
+        "unique": 20215,
+        "clean_n": 18063,
+        "clean_sum100": 26921597720,
+        "extra": 49
+      },
+      "2025-04": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 19934,
+        "unique": 19896,
+        "clean_n": 17870,
+        "clean_sum100": 26854559390,
+        "extra": 38
+      },
+      "2025-05": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20559,
+        "unique": 20520,
+        "clean_n": 18403,
+        "clean_sum100": 27121304465,
+        "extra": 39
+      },
+      "2025-06": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 19818,
+        "unique": 19773,
+        "clean_n": 17679,
+        "clean_sum100": 26399723065,
+        "extra": 45
+      },
+      "2025-07": {
+        "delimiter": ";",
+        "payment_column": "payment",
+        "raw": 20622,
+        "unique": 20576,
+        "clean_n": 18398,
+        "clean_sum100": 27823921120,
+        "extra": 46
+      },
+      "2025-08": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20441,
+        "unique": 20396,
+        "clean_n": 18202,
+        "clean_sum100": 26929801460,
+        "extra": 45
+      },
+      "2025-09": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 19509,
+        "unique": 19479,
+        "clean_n": 17388,
+        "clean_sum100": 25911209490,
+        "extra": 30
+      },
+      "2025-10": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20350,
+        "unique": 20310,
+        "clean_n": 18151,
+        "clean_sum100": 27106545490,
+        "extra": 40
+      },
+      "2025-11": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 19620,
+        "unique": 19573,
+        "clean_n": 17542,
+        "clean_sum100": 26060972295,
+        "extra": 46
+      },
+      "2025-12": {
+        "delimiter": ",",
+        "payment_column": "payment_method",
+        "raw": 20566,
+        "unique": 20521,
+        "clean_n": 18304,
+        "clean_sum100": 27317205940,
+        "extra": 45
+      }
+    },
+    "shape_errors": [
+      [
+        "orders_2025-11.csv",
+        19621,
+        4
+      ]
+    ],
+    "flags_raw": {
+      "customer_empty": 1200,
+      "qty_extreme": 40,
+      "product_unknown": 200,
+      "qty_nonpositive": 150,
+      "price_empty": 800,
+      "customer_unknown": 300,
+      "outside_FY": 60,
+      "date_empty": 56,
+      "date_invalid": 194,
+      "price_mismatch": 30,
+      "price_100x": 30
+    },
+    "flags_unique": {
+      "customer_empty": 1200,
+      "any": 3030,
+      "qty_extreme": 40,
+      "product_unknown": 200,
+      "qty_nonpositive": 150,
+      "price_empty": 800,
+      "customer_unknown": 300,
+      "outside_FY": 60,
+      "date_empty": 56,
+      "date_invalid": 194,
+      "price_mismatch": 30,
+      "price_100x": 30
+    },
+    "status": {
+      "completed": 215960,
+      "returned": 7235,
+      "cancelled": 16805
+    },
+    "payment": {
+      "wallet": 59505,
+      "cod": 60106,
+      "bank": 60460,
+      "card": 59929
+    },
+    "discount": {
+      "0": 119878,
+      "5": 40102,
+      "15": 39731,
+      "10": 40289
+    },
+    "qty": {
+      "n": 240000,
+      "min": -5,
+      "median": 1.0,
+      "mean": 2.376,
+      "p95": 5,
+      "p99": 9,
+      "max": 4949
+    },
+    "qty_one": 151480,
+    "price": {
+      "n": 239200,
+      "min": 501,
+      "median": 4659.0,
+      "mean": 8186.678,
+      "p95": 27804,
+      "p99": 39378,
+      "max": 2581100
+    },
+    "ts_range": [
+      "2025-01-01 00:01:39",
+      "2025-12-31 23:53:35"
+    ],
+    "gross": {
+      "n": 214822,
+      "sum100": 372651137585
+    },
+    "clean": {
+      "n": 214581,
+      "sum100": 320035179740
+    },
+    "amount": {
+      "n": 214581,
+      "min": 425.85,
+      "median": 6632.0,
+      "mean": 14914.423,
+      "p95": 54730.0,
+      "p99": 130580.0,
+      "max": 760544.0
+    },
+    "category_sum100": {
+      "Electronics": 172001991480,
+      "Books": 12307510665,
+      "Home": 45093629535,
+      "Toys": 20364208615,
+      "Food": 8840029180,
+      "Sports": 61427810265
+    }
+  },
+  "events": {
+    "bad_lines": [
+      232,
+      704,
+      802,
+      961,
+      1265,
+      1493,
+      1682,
+      1753,
+      1776,
+      2289,
+      3253,
+      3707,
+      4045,
+      4581,
+      4714,
+      5205,
+      5429,
+      5772,
+      6142,
+      7013,
+      7697,
+      8164,
+      9055,
+      9197,
+      10296,
+      10727,
+      11708,
+      12937,
+      12957,
+      13943,
+      14423,
+      16985,
+      17044,
+      17147,
+      17474,
+      17778,
+      18988,
+      20282,
+      20468,
+      21136,
+      21164,
+      21289,
+      21978,
+      23285,
+      23678,
+      23906,
+      23938,
+      24228,
+      24529,
+      24733,
+      25960,
+      26110,
+      26618,
+      26787,
+      27668,
+      28726,
+      29002,
+      29605,
+      30282,
+      30795,
+      31014,
+      31239,
+      32753,
+      32913,
+      33130,
+      33195,
+      33871,
+      34747,
+      36009,
+      36224,
+      37170,
+      37271,
+      37849,
+      39301,
+      39310,
+      40951,
+      41503,
+      41655,
+      42049,
+      43646,
+      43708,
+      44001,
+      44738,
+      45497,
+      45950,
+      46401,
+      46758,
+      46893,
+      48402,
+      48818,
+      49115,
+      50310,
+      50630,
+      50702,
+      51609,
+      51804,
+      52361,
+      52366,
+      52532,
+      52677,
+      52686,
+      52830,
+      53137,
+      53148,
+      53241,
+      53735,
+      53921,
+      56625,
+      56972,
+      57316,
+      59097,
+      59753
+    ],
+    "ids": 59888,
+    "customers": 5000,
+    "unknown": 0,
+    "types": {
+      "search": 11898,
+      "add_to_cart": 9008,
+      "checkout": 3052,
+      "login": 5907,
+      "view": 30023
+    },
+    "sessions": 30891,
+    "missing_session": 595,
+    "shared_sessions": 17447,
+    "latency_ms": {
+      "n": 59888,
+      "min": 9,
+      "median": 149.0,
+      "mean": 178.033,
+      "p95": 399,
+      "p99": 601,
+      "max": 2312
+    },
+    "over_1s": 40,
+    "ts_range": [
+      "2025-01-01T00:02:56",
+      "2025-12-31T23:51:57"
+    ]
+  },
+  "logs": {
+    "levels": {
+      "app-1.log": {
+        "INFO": 45011,
+        "WARN": 3995,
+        "ERROR": 994
+      },
+      "app-2.log": {
+        "INFO": 45014,
+        "ERROR": 3986,
+        "WARN": 4000
+      },
+      "app-3.log": {
+        "INFO": 45066,
+        "WARN": 3945,
+        "ERROR": 989
+      }
+    },
+    "bad": [],
+    "unique_lines": 153000,
+    "unique_rids": 152993,
+    "errors": {
+      "api: upstream timeout": 709,
+      "payment: upstream timeout": 724,
+      "worker: upstream timeout": 768,
+      "search: upstream timeout": 768,
+      "payment: gateway 503": 3000
+    },
+    "ts_range": [
+      "2025-01-01T00:01:43",
+      "2025-12-31T23:54:06"
+    ],
+    "peak_day": "2025-09-14",
+    "peak": {
+      "INFO": 372,
+      "WARN": 35,
+      "ERROR": 3012
+    },
+    "gateway_files": {
+      "app-2.log": 3000
+    },
+    "gateway_range": [
+      "2025-09-14T13:00:02",
+      "2025-09-14T14:59:54"
+    ]
+  }
+}

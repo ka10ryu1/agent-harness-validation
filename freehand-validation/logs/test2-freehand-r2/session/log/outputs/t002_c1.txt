@@ -1,0 +1,244 @@
+$ mkdir -p invoice_summary tests tools; cat > invoice_summary/__init__.py <<'PY'
+"""CSV 請求書の顧客別・月別集計。"""
+
+import csv
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from os import PathLike
+
+__all__ = ["CsvFormatError", "Issue", "Summary", "aggregate_csv"]
+
+_FIELDS = ("invoice_id", "customer_id", "invoice_date", "amount")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_AMOUNT = re.compile(r"(-?)([0-9]{1,18})(?:\.([0-9]{1,2}))?")
+
+
+class CsvFormatError(ValueError):
+    """列定義または CSV 構文に問題があり、集計できない。"""
+
+
+@dataclass(frozen=True)
+class Issue:
+    line: int  # レコード先頭の物理行番号（1 始まり）
+    code: str
+    field: str | None = None
+
+
+@dataclass
+class Summary:
+    totals: dict[tuple[str, str], Decimal]
+    accepted_rows: int
+    issues: list[Issue]
+
+
+def _to_minor_units(match: re.Match[str]) -> int:
+    sign, whole, fraction = match.groups()
+    value = int(whole) * 100 + int((fraction or "").ljust(2, "0"))
+    return -value if sign else value
+
+
+def _to_decimal(value: int) -> Decimal:
+    whole, fraction = divmod(abs(value), 100)
+    return Decimal(f"{'-' if value < 0 else ''}{whole}.{fraction:02d}")
+
+
+def aggregate_csv(path: str | PathLike[str]) -> Summary:
+    """UTF-8 CSV を読み、(顧客 ID, YYYY-MM) 別の合計と除外理由を返す。"""
+    seen: dict[str, tuple[str, date, int]] = {}
+    totals: defaultdict[tuple[str, str], int] = defaultdict(int)
+    issues: list[Issue] = []
+
+    with open(path, encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        try:
+            header = next(reader, [])
+            if sorted(header) != sorted(_FIELDS):
+                raise CsvFormatError(f"ヘッダーには {', '.join(_FIELDS)} が各1列必要です")
+
+            while True:
+                line = reader.line_num + 1
+                row = next(reader, None)
+                if row is None:
+                    break
+                if not row:  # 空の物理行
+                    continue
+                if len(row) != len(header):
+                    issues.append(Issue(line, "column_count"))
+                    continue
+                values = dict(zip(header, (cell.strip() for cell in row)))
+                missing = next((key for key in _FIELDS if not values[key]), None)
+                if missing:
+                    issues.append(Issue(line, "missing", missing))
+                    continue
+
+                raw_date = values["invoice_date"]
+                try:
+                    if not _DATE.fullmatch(raw_date):
+                        raise ValueError
+                    day = date.fromisoformat(raw_date)
+                except ValueError:
+                    issues.append(Issue(line, "invalid_date", "invoice_date"))
+                    continue
+                match = _AMOUNT.fullmatch(values["amount"])
+                if not match:
+                    issues.append(Issue(line, "invalid_amount", "amount"))
+                    continue
+                amount = _to_minor_units(match)
+                invoice_id, customer = values["invoice_id"], values["customer_id"]
+                record = (customer, day, amount)
+                if invoice_id in seen:
+                    code = "duplicate" if seen[invoice_id] == record else "conflict"
+                    issues.append(Issue(line, code, "invoice_id"))
+                    continue
+                seen[invoice_id] = record
+                month = day.isoformat()[:7]
+                totals[customer, month] += amount
+        except csv.Error as exc:
+            raise CsvFormatError(f"CSV 構文エラー (行 {reader.line_num}): {exc}") from exc
+
+    return Summary({key: _to_decimal(value) for key, value in totals.items()}, len(seen), issues)
+PY
+cat > pyproject.toml <<'EOF'
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-summary"
+version = "0.1.0"
+description = "Exact per-customer monthly totals from invoice CSV files"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["invoice_summary"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+EOF
+cat > tests/conftest.py <<'PY'
+import pytest
+
+HEADER = 'invoice_id,customer_id,invoice_date,amount\n'
+
+
+@pytest.fixture
+def write_csv(tmp_path):
+    def write(text, *, with_header=True):
+        path = tmp_path / 'invoices.csv'
+        path.write_bytes(((HEADER if with_header else '') + text).encode('utf-8'))
+        return path
+
+    return write
+PY
+cat > tests/test_core.py <<'PY'
+from decimal import Decimal
+
+from invoice_summary import Issue, aggregate_csv
+
+
+def test_rollup(write_csv):
+    result = aggregate_csv(write_csv(
+        'a,青葉,2024-01-01,1.25\n'
+        'b,青葉,2024-01-31,2.10\n'
+        'c,北,2024-01-31,90\n'
+        'd,青葉,2025-01-01,4.5\n'
+        'e,青葉,2024-02-01,0\n'
+    ))
+    assert result.totals == {
+        ('青葉', '2024-01'): Decimal('3.35'), ('北', '2024-01'): Decimal('90'),
+        ('青葉', '2025-01'): Decimal('4.50'), ('青葉', '2024-02'): Decimal('0'),
+    }
+    assert result.accepted_rows == 5
+    assert result.issues == []
+
+
+def test_rejected_rows(write_csv):
+    result = aggregate_csv(write_csv(
+        'a,A,2023-02-28,3\n'
+        'a,A,2023-02-28,3.00\n'
+        'b,,2023-02-28,4\n'
+        'c,A,2023-02-29,2\n'
+        'a,B,2023-02-28,3\n'
+        'd,A,2023-02-28,NaN\n'
+    ))
+    assert result.totals == {('A', '2023-02'): Decimal('3.00')}
+    assert result.accepted_rows == 1
+    assert result.issues == [
+        Issue(3, 'duplicate', 'invoice_id'), Issue(4, 'missing', 'customer_id'),
+        Issue(5, 'invalid_date', 'invoice_date'), Issue(6, 'conflict', 'invoice_id'),
+        Issue(7, 'invalid_amount', 'amount'),
+    ]
+PY
+cat > tools/check_mutations.py <<'PY'
+"""Run each single-line fault on a disposable copy, never on the working tree."""
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+# (name, original snippet, replacement)
+MUTANTS = [
+    ('overwrite subtotal', '+= amount', '= amount'),
+    ('group by day', 'day.isoformat()[:7]', 'day.isoformat()'),
+    ('count duplicate', 'if invoice_id in seen:', 'if False:'),
+    ('ignore conflicting customer', 'seen[invoice_id] == record', 'seen[invoice_id][1:] == record[1:]'),
+    ('allow compact ISO date', 'if not _DATE.fullmatch(raw_date):', 'if False:'),
+    ('drop credit sign', 'return -value if sign else value', 'return value'),
+    ('lose precision via float', 'int(whole) * 100', 'int(float(whole)) * 100'),
+    ('ignore duplicate header', 'sorted(header) != sorted(_FIELDS)', 'set(header) != set(_FIELDS)'),
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--suite', choices=['core', 'all'], default='all')
+    args = parser.parse_args()
+    killed = 0
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        for folder in ['invoice_summary', 'tests']:
+            shutil.copytree(ROOT / folder, root / folder, ignore=shutil.ignore_patterns('__pycache__'))
+        shutil.copy(ROOT / 'pyproject.toml', root)
+        module = root / 'invoice_summary' / '__init__.py'
+        original = module.read_text(encoding='utf-8')
+        cmd = [sys.executable, '-B', '-m', 'pytest', '-q',
+               'tests/test_core.py' if args.suite == 'core' else 'tests']
+        subprocess.run(cmd, cwd=root, check=True)
+        for name, before, after in MUTANTS:
+            if original.count(before) != 1:
+                raise RuntimeError(f'stale mutation: {name}')
+            module.write_text(original.replace(before, after), encoding='utf-8')
+            proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+            if proc.returncode not in (0, 1):
+                raise RuntimeError(proc.stdout + proc.stderr)
+            killed += proc.returncode
+            print(f'{"detected" if proc.returncode else "missed":8s} {name}')
+    print(f'{killed}/{len(MUTANTS)} detected')
+    return int(killed != len(MUTANTS))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+PY
+python tools/check_mutations.py --suite core
+..                                                                       [100%]
+2 passed in 0.02s
+detected overwrite subtotal
+detected group by day
+detected count duplicate
+detected ignore conflicting customer
+missed   allow compact ISO date
+missed   drop credit sign
+missed   lose precision via float
+missed   ignore duplicate header
+4/8 detected

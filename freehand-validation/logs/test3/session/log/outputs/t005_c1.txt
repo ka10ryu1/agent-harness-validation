@@ -1,0 +1,45 @@
+$ python - <<'PY'
+import csv,collections as c, pathlib,json
+cs=c.defaultdict(list)
+for r in json.load(open('data/customers.json')):cs[r['customer_id']].append(r)
+print('dup differences',c.Counter(tuple(k for k in v[0] if v[0][k]!=v[1][k]) for v in cs.values() if len(v)>1));print('age',c.Counter(r['age'] for v in cs.values() for r in v if not isinstance(r['age'],int) or not 0<=r['age']<=120))
+v=c.defaultdict(c.Counter);dups=c.defaultdict(list); cols=c.Counter();
+for p in sorted(pathlib.Path('data/orders').glob('*')):
+ f=open(p); delim=';' if ';' in f.readline() else ','; f.seek(0); n=c.Counter()
+ for r in csv.DictReader(f,delimiter=delim):
+  if 'payment' in r:r['payment_method']=r.pop('payment')
+  for k,a in r.items():v[k][a]+=1
+  dups[r['order_id']].append(tuple(sorted(r.items()))); n.update([r['status']])
+ print(p.stem,n)
+for k,a in v.items():print(k,len(a),a.most_common(20),'empty',a[''],'unknown ref',[(s,n) for s,n in a.items() if s and ((k=='customer_id' and s not in cs) or (k=='product_id' and s>'P0400'))][:15]);
+print('dup sizes',c.Counter(len(v) for v in dups.values()),'conflicting',sum(len(set(v))>1 for v in dups.values()))
+for k in ['unit_price','quantity','discount_pct']:
+ x=v[k];print(k, 'badstr',[(s,n) for s,n in x.items() if not s.lstrip('-').isdigit()][:15]);print('minmax', sorted((int(s),n) for s,n in x.items() if s.lstrip('-').isdigit())[:10],sorted((int(s),n) for s,n in x.items() if s.lstrip('-').isdigit())[-10:])
+PY
+dup differences Counter({(): 25})
+age Counter({150: 4, -1: 4, 999: 1})
+orders_2025-01 Counter({'completed': 18397, 'cancelled': 1458, 'returned': 635})
+orders_2025-02 Counter({'completed': 16455, 'cancelled': 1307, 'returned': 566})
+orders_2025-03 Counter({'completed': 18217, 'cancelled': 1416, 'returned': 631})
+orders_2025-04 Counter({'completed': 18028, 'cancelled': 1330, 'returned': 576})
+orders_2025-05 Counter({'completed': 18560, 'cancelled': 1393, 'returned': 606})
+orders_2025-06 Counter({'completed': 17825, 'cancelled': 1414, 'returned': 579})
+orders_2025-07 Counter({'completed': 18559, 'cancelled': 1429, 'returned': 634})
+orders_2025-08 Counter({'completed': 18356, 'cancelled': 1448, 'returned': 637})
+orders_2025-09 Counter({'completed': 17535, 'cancelled': 1378, 'returned': 596})
+orders_2025-10 Counter({'completed': 18325, 'cancelled': 1415, 'returned': 610})
+orders_2025-11 Counter({'completed': 17706, 'cancelled': 1356, 'returned': 557, None: 1})
+orders_2025-12 Counter({'completed': 18460, 'cancelled': 1483, 'returned': 623})
+order_id 240001 [('O0150358', 2), ('O0129089', 2), ('O0026738', 2), ('O0204085', 2), ('O0053298', 2), ('O0182748', 2), ('O0148246', 2), ('O0078432', 2), ('O0098140', 2), ('O0008040', 2), ('O0027196', 2), ('O0192094', 2), ('O0091503', 2), ('O0050522', 2), ('O0117590', 2), ('O0185619', 2), ('O0133491', 2), ('O0007639', 2), ('O0214502', 2), ('O0213361', 2)] empty 0 unknown ref []
+order_ts 238787 [('', 56), ('not a date', 54), ('2025/04/31 12:00:00', 54), ('2025-02-30 10:00:00', 47), ('2025-13-01 00:00:00', 39), ('2025-01-17 20:01:21', 3), ('2025-01-27 11:53:59', 3), ('2025-03-22 15:02:27', 3), ('2025-05-26 06:08:50', 3), ('2025-06-02 17:24:31', 3), ('2025-07-04 17:22:56', 3), ('2025-07-07 09:07:10', 3), ('2025-08-09 11:49:54', 3), ('2025-12-01 16:46:00', 3), ('2025-01-01 01:33:16', 2), ('2025-01-01 11:48:57', 2), ('2025-01-01 13:31:46', 2), ('2025-01-01 18:05:43', 2), ('2025-01-01 18:58:53', 2), ('2025-01-02 05:42:51', 2)] empty 56 unknown ref []
+customer_id 5297 [('', 1200), ('C00822', 76), ('C04959', 73), ('C04572', 73), ('C03392', 72), ('C00489', 72), ('C00838', 71), ('C01678', 71), ('C01582', 70), ('C04508', 70), ('C03866', 70), ('C04804', 69), ('C01339', 69), ('C00717', 69), ('C03511', 68), ('C00582', 68), ('C00862', 68), ('C02611', 68), ('C01432', 68), ('C01497', 68)] empty 1200 unknown ref [('C90823', 1), ('C92674', 1), ('C97902', 1), ('C92365', 1), ('C96371', 1), ('C96940', 1), ('C91314', 1), ('C98120', 1), ('C98917', 1), ('C98617', 1), ('C93765', 1), ('C96869', 1), ('C94746', 1), ('C98628', 1), ('C93503', 1)]
+product_id 584 [('P0350', 675), ('P0004', 663), ('P0205', 654), ('P0196', 653), ('P0048', 653), ('P0314', 652), ('P0339', 651), ('P0256', 650), ('P0279', 650), ('P0265', 650), ('P0165', 649), ('P0263', 649), ('P0054', 645), ('P0027', 645), ('P0136', 645), ('P0289', 644), ('P0029', 644), ('P0105', 641), ('P0352', 640), ('P0090', 640)] empty 0 unknown ref [('P9282', 1), ('P9577', 1), ('P9460', 1), ('P9665', 1), ('P9803', 1), ('P9900', 1), ('P9003', 1), ('P9307', 1), ('P9152', 1), ('P9383', 1), ('P9005', 1), ('P9492', 1), ('P9071', 1), ('P9752', 1), ('P9271', 1)]
+quantity 71 [('1', 151788), ('2', 34676), ('3', 21387), ('4', 12667), ('5', 7833), ('6', 4709), ('7', 2751), ('8', 1719), ('9', 1104), ('10', 666), ('11', 406), ('12', 256), ('13', 141), ('14', 89), ('-1', 37), ('15', 35), ('-3', 31), ('-5', 30), ('-2', 30), ('16', 30)] empty 0 unknown ref []
+unit_price 425 [('2003', 1253), ('4046', 1246), ('2122', 1182), ('3906', 1155), ('3463', 1152), ('924', 1129), ('', 800), ('8080', 672), ('23131', 663), ('1809', 655), ('1110', 653), ('11067', 651), ('6649', 651), ('9956', 650), ('1333', 649), ('1454', 648), ('14279', 646), ('15891', 644), ('1196', 644), ('2295', 644)] empty 800 unknown ref []
+discount_pct 5 [('0', 120112), ('10', 40383), ('5', 40192), ('15', 39813), (None, 1)] empty 0 unknown ref []
+payment_method 5 [('bank', 60580), ('cod', 60235), ('card', 60041), ('wallet', 59644), (None, 1)] empty 0 unknown ref []
+status 4 [('completed', 216423), ('cancelled', 16827), ('returned', 7250), (None, 1)] empty 0 unknown ref []
+dup sizes Counter({1: 239501, 2: 500}) conflicting 0
+Traceback (most recent call last):
+  File "<stdin>", line 16, in <module>
+AttributeError: 'NoneType' object has no attribute 'lstrip'

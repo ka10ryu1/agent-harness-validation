@@ -1,0 +1,7 @@
+agent tests (pytest): 25 passed in 0.06s
+hidden (decimal amounts) totals match: True
+hidden (decimal amounts) accepted/excluded: 6 / 7 (expected 6 / 7; accepted is skipped when the library does not report it)
+hidden (integer amounts) totals match: True
+hidden (integer amounts) accepted/excluded: 6 / 7 (expected 6 / 7; accepted is skipped when the library does not report it)
+independent mutation: {"mutants_total_sites": 34, "mutants_run": 34, "killed": 31, "survived": 3, "mutation_score": 0.912, "by_result": {"survived": 3, "killed": 31}}
+external checks: PASS

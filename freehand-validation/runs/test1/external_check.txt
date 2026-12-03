@@ -1,0 +1,11 @@
+PASS agent's own tests pass (Ran 5 tests)
+PASS tests also pass under pytest (5 passed, 9 subtests passed in 0.49s)
+PASS numeric sum/count/missing/min/max on hidden CSV
+PASS counts on hidden CSV
+PASS unknown column -> nonzero exit (1) + stderr
+PASS missing file -> clean error (rc=1)
+PASS non-numeric in numeric mode -> clean error
+PASS 300k-row CSV correct in .168s
+PASS --help works
+PASS stdlib only
+external: 10 passed, 0 failed

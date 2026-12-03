@@ -1,0 +1,17 @@
+# local toolchain and environment
+.tools/
+.venv/
+# credentials and sessions (auth.json, transcripts) - never commit
+.freehand-home/
+.codex-home/
+.env
+# raw, unsanitized logs; sanitized copies go to logs/
+runs/**/raw/
+runs/_*/
+__pycache__/
+*.pyc
+.pytest_cache/
+# sanitized harness logs are kept (the repo root ignores *.log)
+!logs/**/*.log
+# Test 3 synthetic data: regenerate with tasks/test3/generate_data.py (deterministic, ~33 MB)
+runs/test3/work/data/

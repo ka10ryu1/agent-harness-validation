@@ -1,0 +1,198 @@
+$ mkdir -p examples tests
+cat > csv_summary.py <<'PY'
+"""CSV の指定列を集計し、標準出力へ JSON を書き出す。"""
+
+import argparse
+import csv
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+
+def summarize(path: Path, column: str, mode: str) -> dict:
+    counts = Counter()
+    numbers = []
+    missing = 0
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, strict=True)
+        header = next(reader, None)
+        if not header:
+            raise ValueError("CSV ヘッダーがありません")
+        if column not in header:
+            raise ValueError(f"列 {column!r} が見つかりません")
+        if header.count(column) != 1:
+            raise ValueError(f"列 {column!r} が重複しています")
+        index = header.index(column)
+        for row in reader:
+            if not row:  # 空行はレコードに含めない
+                continue
+            if len(row) != len(header):
+                raise ValueError(f"{reader.line_num} 行目: 列数がヘッダーと一致しません")
+            value = row[index].strip()
+            if not value:
+                missing += 1
+            elif mode == "counts":
+                counts[value] += 1
+            else:
+                try:
+                    number = float(value)
+                    if not math.isfinite(number):
+                        raise ValueError
+                except ValueError:
+                    raise ValueError(
+                        f"{reader.line_num} 行目: {column!r} の値 {value!r} は有限の数値ではありません"
+                    ) from None
+                numbers.append(number)
+
+    result = {"column": column, "mode": mode, "missing": missing}
+    if mode == "counts":
+        result.update(count=sum(counts.values()), counts=dict(counts))
+    else:
+        total = math.fsum(numbers)
+        result.update(count=len(numbers), sum=total,
+                      mean=total / len(numbers) if numbers else None,
+                      min=min(numbers, default=None), max=max(numbers, default=None))
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path, help="入力 CSV (UTF-8)")
+    parser.add_argument("--column", required=True, help="集計対象の列名")
+    parser.add_argument("--mode", choices=("counts", "numeric"), default="counts",
+                        help="counts: 値ごとの件数 (既定)、numeric: 数値の要約統計")
+    args = parser.parse_args()
+    try:
+        result = summarize(args.file, args.column, args.mode)
+    except (OSError, ValueError, csv.Error, OverflowError) as exc:
+        parser.exit(1, f"エラー: {exc}\n")
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
+PY
+cat > examples/sales.csv <<'CSV'
+商品,分類,金額
+ノート,文具,150
+コーヒー,飲料,250
+ペン,文具,100
+お茶,飲料,200
+サンプル,,
+CSV
+touch tests/__init__.py
+cat > tests/test_cli.py <<'PY'
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE = ROOT / "examples" / "sales.csv"
+
+
+class SummaryCLI(unittest.TestCase):
+    def invoke(self, path, *args):
+        return subprocess.run([sys.executable, str(ROOT / "csv_summary.py"), str(path), *args],
+                              capture_output=True, encoding="utf-8")
+
+    def success(self, path, *args):
+        process = self.invoke(path, *args)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        return json.loads(process.stdout)
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "input.csv"
+
+    def test_sample_counts(self):
+        self.assertEqual(self.success(SAMPLE, "--column", "分類"), {
+            "column": "分類", "mode": "counts", "count": 4, "missing": 1,
+            "counts": {"文具": 2, "飲料": 2}})
+
+    def test_sample_numeric(self):
+        self.assertEqual(self.success(SAMPLE, "--column", "金額", "--mode", "numeric"), {
+            "column": "金額", "mode": "numeric", "count": 4, "missing": 1,
+            "sum": 700, "mean": 175, "min": 100, "max": 250})
+
+    def test_bom_quotes_and_whitespace(self):
+        self.path.write_bytes('\ufeff値\r\n" a,b "\r\n"a,b"\r\n\r\n" "\r\n'.encode())
+        result = self.success(self.path, "--column", "値")
+        self.assertEqual(result["counts"], {"a,b": 2})
+        self.assertEqual(result["missing"], 1)
+
+    def test_header_only(self):
+        self.path.write_text("x\n", encoding="utf-8")
+        result = self.success(self.path, "--column", "x", "--mode", "numeric")
+        self.assertEqual([result[k] for k in ("count", "missing", "sum", "mean", "min", "max")],
+                         [0, 0, 0, None, None, None])
+
+    def test_invalid_inputs(self):
+        for text, message in [(None, "エラー"), ("", "ヘッダー"), ("y\n", "見つかりません"),
+                              ("x,x\n", "重複"), ("x,y\n1\n", "列数"),
+                              ('x\n"unclosed', "エラー"), ("x\n1\nabc\n", "3 行目"),
+                              ("x\nNaN\n", "有限"), ("x\ninf\n", "有限")]:
+            with self.subTest(text=text):
+                if text is not None:
+                    self.path.write_text(text, encoding="utf-8")
+                process = self.invoke(self.path, "--column", "x", "--mode", "numeric")
+                self.assertNotEqual(process.returncode, 0)
+                self.assertEqual(process.stdout, "")
+                self.assertIn(message, process.stderr)
+PY
+cat > README.md <<'MD'
+# CSV 列集計 CLI
+
+Python 3 の標準ライブラリのみを使用します。ヘッダー付きのカンマ区切り CSV（UTF-8、BOM 可）を読み、指定した列を名前で選んで JSON を標準出力に書き出します。
+
+```sh
+# 分類ごとの件数（既定モード）
+python3 csv_summary.py examples/sales.csv --column 分類
+
+# 金額の要約統計を JSON ファイルに保存
+python3 csv_summary.py examples/sales.csv --column 金額 --mode numeric > summary.json
+
+# テスト（プロジェクト直下で実行）
+python3 -m unittest discover -v
+```
+
+- データの前後の空白は取り除きます。`count` は空でない値の件数、`missing` は空の値の件数です。完全な空行は読み飛ばします。
+- `counts` モードでは、`counts` オブジェクトの各キーが値、各値が出現件数です。
+- `numeric` モードでは、空の値を除き、有限の浮動小数点数として `sum`、`mean`、`min`、`max` を計算します。有効な値がない場合、合計は `0.0`、平均・最小・最大は `null` です。小数の計算には浮動小数点の丸めが生じることがあります。
+- 指定列が存在しない・重複している、行の列数が異なる、数値モードに数値以外が含まれるなどの場合、JSON は出力せず、標準エラーに理由を表示して非ゼロで終了します。
+MD
+python3 -m unittest discover -v && python3 csv_summary.py examples/sales.csv --column 分類 && python3 csv_summary.py examples/sales.csv --column 金額 --mode numeric
+test_bom_quotes_and_whitespace (tests.test_cli.SummaryCLI.test_bom_quotes_and_whitespace) ... ok
+test_header_only (tests.test_cli.SummaryCLI.test_header_only) ... ok
+test_invalid_inputs (tests.test_cli.SummaryCLI.test_invalid_inputs) ... ok
+test_sample_counts (tests.test_cli.SummaryCLI.test_sample_counts) ... ok
+test_sample_numeric (tests.test_cli.SummaryCLI.test_sample_numeric) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.854s
+
+OK
+{
+  "column": "分類",
+  "mode": "counts",
+  "missing": 1,
+  "count": 4,
+  "counts": {
+    "文具": 2,
+    "飲料": 2
+  }
+}
+{
+  "column": "金額",
+  "mode": "numeric",
+  "missing": 1,
+  "count": 4,
+  "sum": 700.0,
+  "mean": 175.0,
+  "min": 100.0,
+  "max": 250.0
+}

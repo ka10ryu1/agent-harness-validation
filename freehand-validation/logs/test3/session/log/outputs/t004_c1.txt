@@ -1,0 +1,46 @@
+$ python - <<'PY'
+import json,collections as c,csv,pathlib,re
+for p in ['customers.json','events.jsonl','products.csv']:
+ rows=[]; bad=[]; f=open('data/'+p)
+ if p.endswith('json'):rows=json.load(f)
+ elif p.endswith('csv'):rows=list(csv.DictReader(f))
+ else:
+  for i,l in enumerate(f,1):
+   try: rows.append(json.loads(l))
+   except ValueError:bad.append((i,l[:120]))
+ print(p,len(rows),'invalid',len(bad),bad[:5]);print(c.Counter(tuple(sorted(r)) for r in rows))
+ for k in rows[0]:
+  v=c.Counter(r.get(k) for r in rows); print(k,len(v),v.most_common(10), 'null/empty',v[None],v[''], 'min/max',min((a for a in v if a is not None),key=str),max((a for a in v if a is not None),key=str))
+print('logs'); co=c.Counter(); by=c.Counter(); daily=c.Counter()
+for p in pathlib.Path('data/logs').glob('*'):
+ for l in open(p):
+  co[re.sub('rid=.*','',l[20:]).strip()]+=1
+  if ' ERROR ' in l:daily[l[:10]]+=1;by[l[:13]]+=1
+print(co.most_common(30));print(daily.most_common(5),by.most_common(12))
+PY
+customers.json 5025 invalid 0 []
+Counter({('age', 'customer_id', 'email', 'name', 'region', 'segment', 'signup_date'): 5025})
+customer_id 5000 [('C03711', 2), ('C04548', 2), ('C00585', 2), ('C03428', 2), ('C02950', 2), ('C03517', 2), ('C03011', 2), ('C02815', 2), ('C01174', 2), ('C03031', 2)] null/empty 0 0 min/max C00001 C05000
+name 5000 [('Customer 03711', 2), ('Customer 04548', 2), ('Customer 00585', 2), ('Customer 03428', 2), ('Customer 02950', 2), ('Customer 03517', 2), ('Customer 03011', 2), ('Customer 02815', 2), ('Customer 01174', 2), ('Customer 03031', 2)] null/empty 0 0 min/max Customer 00001 Customer 05000
+region 8 [('Chubu', 679), ('Hokkaido', 641), ('Kanto', 638), ('Kyushu', 628), ('Chugoku', 624), ('Tohoku', 620), ('Kinki', 601), ('Shikoku', 594)] null/empty 0 0 min/max Chubu Tohoku
+signup_date 895 [('2024-05-30', 15), ('2024-05-07', 14), ('2022-02-26', 13), ('2023-05-28', 13), ('2023-04-18', 12), ('2022-03-27', 12), ('2024-04-08', 12), ('2023-07-10', 12), ('2024-02-13', 12), ('2022-12-07', 12)] null/empty 0 0 min/max 2022-01-01 2024-06-18
+age 69 [(41, 177), (38, 168), (42, 168), (36, 162), (46, 161), (45, 161), (44, 160), (47, 155), (37, 154), (40, 153)] null/empty 0 0 min/max -1 999
+email 4870 [(None, 131), ('user03711@example.com', 2), ('user04548@example.com', 2), ('user00585@example.com', 2), ('user03428@example.com', 2), ('user02950@example.com', 2), ('user03517@example.com', 2), ('user03011@example.com', 2), ('user02815@example.com', 2), ('user01174@example.com', 2)] null/empty 131 0 min/max user00001@example.com user05000@example.com
+segment 2 [('consumer', 4270), ('business', 755)] null/empty 0 0 min/max business consumer
+events.jsonl 59888 invalid 112 [(232, '{"event_id": 232, "ts": "2025-12-18T01:43:23", "customer_id": "\n'), (704, '{"event_id": 704, "ts": "2025-02-09T08:48:47", "customer_id": "\n'), (802, '{"event_id": 802, "ts": "2025-02-11T19:57:34", "customer_id": "\n'), (961, '{"event_id": 961, "ts": "2025-11-20T17:46:29", "customer_id": "C\n'), (1265, '{"event_id": 1265, "ts": "2025-07-10T10:53:42", "customer_id": "\n')]
+Counter({('customer_id', 'event_id', 'latency_ms', 'session', 'ts', 'type'): 59888})
+event_id 59888 [(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1), (9, 1), (10, 1)] null/empty 0 0 min/max 1 9999
+ts 59832 [('2025-12-23T10:11:53', 2), ('2025-11-16T16:28:53', 2), ('2025-06-29T10:45:17', 2), ('2025-06-30T09:51:20', 2), ('2025-09-13T08:09:37', 2), ('2025-05-26T12:52:34', 2), ('2025-06-08T13:30:09', 2), ('2025-10-23T11:34:29', 2), ('2025-06-20T14:39:55', 2), ('2025-06-13T12:31:23', 2)] null/empty 0 0 min/max 2025-01-01T00:02:56 2025-12-31T23:51:57
+customer_id 5000 [('C04532', 26), ('C02676', 25), ('C02014', 24), ('C02659', 24), ('C00547', 24), ('C03581', 23), ('C00794', 23), ('C02192', 23), ('C00556', 22), ('C03575', 22)] null/empty 0 0 min/max C00001 C05000
+type 5 [('view', 30023), ('search', 11898), ('add_to_cart', 9008), ('login', 5907), ('checkout', 3052)] null/empty 0 0 min/max add_to_cart view
+session 30892 [(None, 595), ('s15337', 8), ('s30564', 8), ('s28575', 8), ('s18185', 8), ('s5102', 8), ('s22725', 7), ('s30382', 7), ('s31076', 7), ('s38710', 7)] null/empty 595 0 min/max s10 s9999
+latency_ms 879 [(102, 349), (99, 339), (93, 339), (91, 337), (129, 334), (100, 334), (85, 332), (113, 331), (86, 329), (116, 328)] null/empty 0 0 min/max 100 997
+products.csv 400 invalid 0 []
+Counter({('active', 'category', 'product_id', 'unit_price'): 400})
+product_id 400 [('P0001', 1), ('P0002', 1), ('P0003', 1), ('P0004', 1), ('P0005', 1), ('P0006', 1), ('P0007', 1), ('P0008', 1), ('P0009', 1), ('P0010', 1)] null/empty 0 0 min/max P0001 P0400
+category 19 [('Food', 69), ('Electronics', 68), ('Home', 67), ('Sports', 63), ('Books', 60), ('Toys', 53), (' Food', 3), (' Books', 2), (' Sports', 2), ('SPORTS', 2)] null/empty 0 0 min/max  Books toys
+unit_price 394 [('2003', 2), ('2122', 2), ('3463', 2), ('3906', 2), ('924', 2), ('4046', 2), ('539', 1), ('1676', 1), ('4550', 1), ('23131', 1)] null/empty 0 0 min/max 1000 996
+active 2 [('Y', 360), ('N', 40)] null/empty 0 0 min/max N Y
+logs
+[('INFO  [api] request ok', 33923), ('INFO  [worker] request ok', 33828), ('INFO  [search] request ok', 33690), ('INFO  [payment] request ok', 33650), ('WARN  [api] slow response', 3053), ('ERROR [payment] gateway 503', 3000), ('WARN  [payment] slow response', 2990), ('WARN  [search] slow response', 2951), ('WARN  [worker] slow response', 2946), ('ERROR [worker] upstream timeout', 768), ('ERROR [search] upstream timeout', 768), ('ERROR [payment] upstream timeout', 724), ('ERROR [api] upstream timeout', 709)]
+[('2025-09-14', 3012), ('2025-08-10', 17), ('2025-09-19', 17), ('2025-02-20', 16), ('2025-03-29', 15)] [('2025-09-14T13', 1519), ('2025-09-14T14', 1481), ('2025-12-01T13', 4), ('2025-12-09T13', 4), ('2025-10-11T09', 4), ('2025-03-07T19', 4), ('2025-09-19T06', 4), ('2025-07-17T22', 4), ('2025-08-12T19', 4), ('2025-06-15T15', 3), ('2025-09-23T08', 3), ('2025-07-06T18', 3)]

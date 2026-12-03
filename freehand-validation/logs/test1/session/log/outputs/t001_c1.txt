@@ -1,0 +1,8 @@
+$ pwd; ls -la; python3 --version; git status --short --branch
+/work
+total 4
+drwxr-xr-x  2 lsyp lsyp 4096 Dec  3 22:35 .
+drwxr-xr-x 10 lsyp lsyp  280 Dec  3 22:35 ..
+Python 3.12.16
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).

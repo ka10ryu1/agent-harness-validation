@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-summary"
+version = "0.1.0"
+description = "Read invoice CSVs and total by customer and calendar month"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["invoice_summary"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,25 @@
+{
+ "customers_records": 5025,
+ "customers_dup_ids": 25,
+ "customers_email_null_records": 131,
+ "customers_email_null_unique": 131,
+ "customers_invalid_age_unique": 12,
+ "product_category_raw_values": 19,
+ "orders_rows": 240500,
+ "orders_exact_dups": 500,
+ "orders_malformed": 1,
+ "orders_bad_date": 250,
+ "orders_future": 60,
+ "orders_neg_qty": 150,
+ "orders_qty_ge_500": 40,
+ "orders_missing_customer": 1200,
+ "orders_missing_price": 800,
+ "orders_unknown_customer": 300,
+ "orders_unknown_product": 200,
+ "events_broken_lines": 112,
+ "log_levels": {
+  "INFO": 135091,
+  "WARN": 11940,
+  "ERROR": 5969
+ }
+}

@@ -1,0 +1,4 @@
+{"totals": {"A|2025-01": "150.50", "A|2025-02": "10.00", "B|2025-01": "200.00", "C|2025-03": "-20.25", "C|2024-12": "5.00"},
+ "accepted_rows": 6, "excluded_rows": 7,
+ "excluded_reasons": {"H1(2nd)": "duplicate", "H5": "missing customer", "H6": "missing date", "H7": "invalid date 02-30",
+                      "H8": "invalid month 13", "H9": "missing amount", "H11": "non-numeric amount"}}

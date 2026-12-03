@@ -1,0 +1,9 @@
+$ pwd; ls -la; git status --short --branch; python --version; python -m pytest --version
+/work
+total 4
+drwxr-xr-x  2 lsyp lsyp 4096 Dec  3 22:38 .
+drwxr-xr-x 10 lsyp lsyp  280 Dec  3 22:38 ..
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+Python 3.12.16
+pytest 9.2.0
