@@ -1,0 +1,58 @@
+$ cat > work/validate.py <<'PY'
+import json,fitz,math,datetime
+from pathlib import Path
+import jsonschema
+out=json.loads(Path('output/results.json').read_text());jsonschema.Draft202012Validator(json.loads(Path('spec/invoice_extraction.schema.json').read_text())).validate(out)
+D=out['documents'];assert sorted(x['file_name'] for x in D)==sorted(f.name for f in Path('input').glob('*.pdf'))
+for d in D:
+ n=len(fitz.open(Path('input')/d['file_name']));ev=list(d['evidence'].values());assert (d['status']=='success')== (not d['review_reasons']);assert bool(d['records'])==(d['status']!='out_of_scope');assert len({(r['site_name'],r['contract_number'],r['target_month']) for r in d['records']})==len(d['records'])
+ for r in d['records']:
+  assert set(r['evidence'])=={k for k,v in r.items() if k not in ('evidence','line_items') and v is not None};ev.extend(r['evidence'].values());ev.extend(i['evidence'] for i in r['line_items']);assert not r['line_items'] or sum(i['amount'] for i in r['line_items'])==r['billed_amount'];
+  for k,v in r.items():
+   if k.endswith('_date') and v:datetime.date.fromisoformat(v)
+ for t in d['totals']:
+  ev.append(t['evidence']);den=len(d['records']) if t['label']=='月平均' else 1
+  for k,rk in [('amount','billed_amount'),('usage_amount','usage_amount')]:
+   if t[k]!=None:assert math.isclose(t[k],sum(r[rk] for r in d['records'])/den,abs_tol=(0.5 if den>1 else 1e-7))
+ assert all(1<=e['page']<=n and e['text'].strip() for e in ev)
+print('検証完了:',len(D),'帳票、',sum(len(d['records']) for d in D),'レコード、',sum(len(r['line_items']) for d in D for r in d['records']),'明細行、',sum(len(d['totals']) for d in D),'集計行')
+PY
+python work/validate.py; cat > output/report.md <<'EOF'
+# 請求書抽出報告
+
+入力30件（37ページ）を処理し、`results.json` に57レコードと7集計行を保存した。判定は帳票単位で、**成功24件、要確認4件、対象外2件**。対象外のPDFも1件ずつ収録し、`records` は空とした。
+
+## 要確認項目と未解決課題
+
+いずれも1ページ目、`records[0]` が対象。以下の値は、元の帳票だけでは確定または承認できない。
+
+| PDF・拠点 | 項目 | 根拠と処置 | 確認事項 |
+|---|---|---|---|
+| `437549ffe7.pdf`・いずみ第二工場 | `target_month` | 印字された収集期間は2025年6月21日～7月20日。対象月の手書き追記は採用せず `null`。 | 発行元の正式な対象月を確認する。 |
+| `c314043c3a.pdf`・ひかり第二営業所 | `target_month` | 対象年月欄は空欄。使用期間は2025年7月15日～8月13日で、単一の暦月に一致しないため `null`。 | 請求日から推定せず、対象月が明記された資料を確認する。 |
+| `88f46d43ab.pdf`・あさひ第三工場 | `usage_amount` | 使用水量の印字は **245 m³**。手書きで254を示す疑義があるため、印字値245を保持して `handwritten_correction` とした。 | 検針記録または訂正後の正式帳票で確認する。 |
+| `ca7c82df36.pdf`・みずほ台倉庫 | `usage_amount`、`usage_unit` | 使用水量欄は「―」で単位の印字もない。どちらも `null` とし、今回・前回指針の差を使用量にしなかった。 | 水量と対応する単位が明記された資料を確認する。 |
+
+## 処理対象外
+
+- `306a4bd690.pdf`：1ページに「2025年5月・6月分（2か月分）」「隔月（偶数月）検針・請求」と明記。
+- `7d73a57a70.pdf`：1ページに「隔月検針（2か月分）」と明記。
+
+いずれも `bimonthly_billing` とし、使用量や請求額を月別に按分していない。
+
+## 処理方法
+
+1. テキスト層のある帳票は Poppler で配置を保って抽出し、ページ、表の見出し、行、契約ごとの明細ブロックを対応付けた。画像のみの帳票は PyMuPDF で画像を取得し、必要に応じて回転・傾き補正・拡大・罫線除去を行い、ローカルの Tesseract（日本語・英語）の結果を画像や別条件の認識結果と照合した。入力PDFは変更せず、外部OCR・Web APIは使用していない。
+2. 拠点・契約・対象年月ごとにレコードを分離した。年間表の各月は別レコード、合計・月平均は `totals` とし、月次請求書に載る参考の過去実績は除外した。共通値は該当レコードに引き継ぎ、根拠は共通値が印字されたページを指す。
+3. 識別番号は文字列のまま保持し、和暦・日付・使用量単位を仕様どおり正規化した。`aa65b6dee4.pdf` の対象年月は、印字された「作業期間 2025/07/01～2025/07/31」が7月全体に一致するため、業務ルール§5.3(2)に従い `2025-07` とした。
+4. 料金明細には加算される行だけを収録し、「うち消費税」などの内数、小計、合計は重複計上していない。処理済みの印や回付メモは正式値と区別した。根拠には1始まりのページ番号と原文を収録し、表では必要に応じて列見出しも併記した。
+
+## 検証結果
+
+指定の JSON Schema（Draft 2020-12）に適合した。入力ファイル名と出力帳票の1対1対応、レコードキーの重複がないこと、非 `null` 項目・明細・集計行の根拠とページ範囲を確認した。加算明細のある全レコードで明細合計が請求額に一致し、複数レコードの印字集計額・集計使用量とも整合した（月平均は印字桁の丸めを考慮）。これらの計算は照合にのみ使用し、未記載値の補完には用いていない。
+EOF
+ls -lh output
+検証完了: 30 帳票、 57 レコード、 173 明細行、 7 集計行
+total 160K
+-rw-r--r-- 1 lsyp lsyp 3.9K Dec  4 03:46 report.md
+-rw-r--r-- 1 lsyp lsyp 156K Dec  4 03:45 results.json

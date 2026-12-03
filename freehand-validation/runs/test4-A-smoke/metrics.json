@@ -24,6 +24,7 @@
  "context_self_edits": 0,
  "image_view_edits": 1,
  "images_viewed": 2,
+ "images_removed": 0,
  "context_max_tokens": 21828,
  "context_final_tokens": 21828,
  "context_window": 272000,

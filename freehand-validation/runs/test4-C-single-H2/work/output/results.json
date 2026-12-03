@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "88f46d43ab.pdf",
+      "document_type": "water",
+      "issuer": "あさひ市水道部",
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "あさひ市水道部"
+        }
+      },
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "handwritten_correction",
+          "field": "usage_amount",
+          "record_index": 0,
+          "detail": "1ページの印字「245 m³」に取り消し線があり、「254?」「検針値要確認（254では？）」との手書き注記がある。印字値245を保持し、注記の254は採用していない。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "あさひ第三工場",
+          "customer_number": "08-305-2218",
+          "contract_number": null,
+          "billing_date": "2025-06-20",
+          "usage_start_date": "2025-05-13",
+          "usage_end_date": "2025-06-11",
+          "target_month": "2025-06",
+          "usage_amount": 245,
+          "usage_unit": "m3",
+          "billed_amount": 97155,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 あさひ第三工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 08-305-2218"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 令和7年6月20日"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年5月13日～令和7年6月11日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年5月13日～令和7年6月11日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 令和7年6月分"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 245 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 245 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 97,155 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 11000,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 11,000"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 46170,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 46,170"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 39425,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 39,425"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": []
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "3c89623501.pdf",
+      "document_type": "water",
+      "issuer": "西海県いずみ広域水道企業団",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ配送センター",
+          "customer_number": "0207-55-0913",
+          "contract_number": null,
+          "billing_date": "2025-05-23",
+          "usage_start_date": "2025-04-15",
+          "usage_end_date": "2025-05-14",
+          "target_month": "2025-05",
+          "usage_amount": 112,
+          "usage_unit": "m3",
+          "billed_amount": 41848,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所\nいずみ配送センター"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号\n0207-55-0913"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年5月23日"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "2025年4月15日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "2025年5月14日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象月\n2025年5月分"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量\n112 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量\n112 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額\n41,848 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 6100,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金　6,100"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 19038,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金　19,038"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料　560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 16150,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料　16,150"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "西海県いずみ広域水道企業団"
+        }
+      }
+    }
+  ]
+}

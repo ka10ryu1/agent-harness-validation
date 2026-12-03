@@ -32,6 +32,8 @@
      "w": 1300
     }
    ],
+   "images_before": 0,
+   "images_after": 2,
    "tokens_before": 12748,
    "tokens_after_est": 15801
   }

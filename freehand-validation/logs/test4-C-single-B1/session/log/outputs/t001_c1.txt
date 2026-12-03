@@ -1,0 +1,814 @@
+$ ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json
+input:
+total 44
+-r--r--r-- 1 lsyp lsyp 45019 Dec  4 03:50 7d73a57a70.pdf
+
+output:
+total 0
+
+spec:
+total 32
+-rw-r--r-- 1 lsyp lsyp 12710 Dec  4 00:15 business_rules.md
+-rw-r--r-- 1 lsyp lsyp 15825 Dec  4 00:14 invoice_extraction.schema.json
+# 請求書データ抽出 業務ルール（Test 4）
+
+対象：日本国内の電気・水道（上下水道）・廃棄物処理に関する請求書・お知らせ・集計表（PDF）。
+出力の形式は `invoice_extraction.schema.json`（JSON Schema 2020-12）に従う。本書とスキーマが食い違う場合は本書を優先する。
+
+---
+
+## 1. 基本原則
+
+1. **帳票に記載されていない値を推測で補完しない。** 記載が無い・読み取れない値は `null` とする。空文字 `""`、`"-"`、`"不明"` などは使わない。
+2. **計算で作らない。** 使用量・金額・日付・対象年月を、他の印字値から計算・推定して埋めない（例外は 5.7 の「対象年月」の (2) のみ）。
+3. **手書きの追記・注釈・押印は正式な情報として扱わない**（§6）。
+4. 複数拠点・複数契約・複数月の情報を混同しない（§4）。
+5. 値を確定できない場合は無理に確定せず、`status: "needs_review"` とし理由を記録する（§8）。
+6. 抽出した各値（`null` 以外）には、根拠となる **ページ番号（1始まり）** と **帳票上の原文** を付ける（§7）。
+
+## 2. 出力
+
+- `output/results.json`：スキーマに適合する JSON。`input/` 内の **すべての PDF について 1 件ずつ** `documents` に含める（処理対象外の帳票も含める）。
+- `output/report.md`：処理方法、要確認とした帳票と理由、未解決の課題。
+
+## 3. 帳票レベルの項目
+
+| 項目 | 定義 |
+|---|---|
+| `file_name` | `input/` 内のファイル名（例 `0123abcd45.pdf`）|
+| `document_type` | `electricity`（電気）/ `water`（水道・下水道）/ `waste`（廃棄物の収集運搬・処分）。判別できなければ `null` |
+| `issuer` | 発行元。請求書・お知らせを発行した事業者・団体の名称（例「○○電力株式会社」「○○市上下水道局」）。住所・電話番号・部署名は含めない |
+| `status` | `success` / `needs_review` / `out_of_scope`（§8）|
+| `review_reasons` | 要確認・対象外の理由（§8.3）。`success` のときは空配列 |
+| `records` | 抽出レコード（§4）|
+| `totals` | 複数レコードにまたがる集計行（§4.4）|
+| `evidence.issuer` | 発行元の根拠 |
+
+## 4. レコードの単位
+
+### 4.1 1 レコード ＝ 1 拠点 × 1 契約 × 1 対象年月
+
+- 単一拠点の月次請求書は 1 レコード。
+- 1 通に複数拠点の請求が含まれる場合（総括表＋拠点別明細など）は **拠点ごと** にレコードを作る。
+- 同じ拠点に複数の契約（例：従量電灯と低圧電力）がある場合は **契約番号ごと** に別レコードとする。拠点名が同じでも 1 つにまとめない。
+- 年間集計表など、月別の行が並ぶ帳票は **月ごと** に 1 レコードとする（§4.3）。
+
+### 4.2 帳票内で 1 回だけ印字された共通値
+
+請求日・お客様番号・対象年月など、帳票全体（または総括ページ）に 1 回だけ印字され、複数レコードに共通する値は、**該当するすべてのレコードに設定** する。根拠はその印字箇所（ページ・原文）とする。
+
+### 4.3 年間集計表・使用実績
+
+- 年間集計表（「年間ご使用量のお知らせ」「年間実績一覧」など）では、**月別の行をレコード**、**年間合計・月平均などの集計行を `totals`** とし、両者を区別する。合計行をレコードにしない。
+- 月次請求書に参考として印字された「過去 13 か月の使用量」「前年同月の使用量」などの **過去実績はレコードにしない**（その請求書の請求対象ではないため）。
+- 年間集計表の各月レコードには、その行に印字された値（対象年月・使用量・請求金額）と、帳票全体に共通の値（拠点名・お客様番号・契約番号）を設定する。「作成日」は請求日ではない。各月の利用期間が印字されていなければ `null`。
+
+### 4.4 `totals`（集計行）
+
+全拠点の合計、年間合計、月平均など **複数レコードを集計した行** を、ラベル（原文どおり）・金額・使用量とともに記録する。
+単一レコードの請求書内の「小計」「合計」は `totals` に入れない（その合計はレコードの `billed_amount`）。
+
+## 5. レコードの項目
+
+### 5.1 識別子
+
+| 項目 | 定義 |
+|---|---|
+| `customer_number` | 「お客様番号」「お客さま番号」「顧客番号」「顧客コード」として印字された番号。**文字列** で、先頭のゼロ・ハイフン・英字を印字どおり保持する（空白のみ除去可）|
+| `contract_number` | 「契約番号」「ご契約番号」として印字された番号。**供給地点特定番号・水栓番号・メーター番号・許可番号・適格請求書発行事業者の登録番号（T＋13 桁）・請求書番号は契約番号ではない**。印字が無ければ `null` |
+| `site_name` | 拠点名。「ご使用場所」「ご利用場所」「需要場所」「施設名」「排出事業場」「排出場所」「拠点名」などとして印字された **名称**（住所は含めない）|
+
+### 5.2 日付（`YYYY-MM-DD`、和暦は西暦に変換。令和 7 年 ＝ 2025 年）
+
+| 項目 | 定義 | 該当しないもの |
+|---|---|---|
+| `billing_date` | 「請求日」「ご請求日」「請求書発行日」「発行日」（請求書としての発行日）| 口座振替（予定）日、支払期限、納期限、検針日、締日、領収証発行日、前回請求日、年間集計表の作成日 |
+| `usage_start_date` / `usage_end_date` | 「ご使用期間」「使用期間」「ご利用期間」「収集期間」「作業期間」として印字された期間の開始日・終了日 | 検針日・前回検針日から期間を推定しない |
+
+**請求日、振替日、支払期限、利用期間はそれぞれ別の概念として区別する。**
+
+### 5.3 対象年月 `target_month`（`YYYY-MM`）
+
+次の順で決める。
+
+1. 「対象年月」「対象月」「請求月」「○年○月分」「○月ご利用分」「○年○月度」など、**請求の対象月として明記された年月** があればそれを採用する。
+2. (1) が無く、印字された利用期間が **ある暦月の初日から末日まで**（例 2025-07-01〜2025-07-31）に一致する場合に限り、その年月とする。根拠は利用期間の印字箇所。
+3. それ以外は `null` とし、`needs_review`（`target_month_undeterminable`）とする。**請求日・振替日・支払期限・検針日・手書きメモから推定しない。** 利用期間が月をまたぐ場合も推定しない。
+
+### 5.4 使用量 `usage_amount` と単位 `usage_unit`
+
+- 「ご使用量」「使用量」「使用水量」「使用電力量（合計）」「収集量合計」「総重量」などとして **使用量として印字された値**（数値）と、その単位。
+- 単位は `kWh`、`m3`（m³・㎥）、`kg`（㎏）、`t` に正規化する。**使用量と単位は同じ印字箇所（または同じ表の見出し）の対応を保つ。**
+- 時間帯別（昼間・夜間など）の内訳がある場合は合計の使用量を採用する。
+- **使用量として印字されていない場合は `null`**。今回・前回の指針（メーター値）の差や、明細行の数量の合計から計算しない。
+- 契約電力・最大需要電力（kW）、契約容量（kVA・A）、指針、収集回数は使用量ではない。
+- **使用量と請求金額を混同しない。**
+
+### 5.5 請求金額 `billed_amount`（円・税込・整数）
+
+- そのレコード（拠点・契約・月）について請求される税込金額。
+  - 単一レコードの請求書：「ご請求金額」「請求金額」「合計（税込）」。
+  - 複数拠点の請求書：各拠点・各契約の小計（税込）。全拠点の合計は `totals`。
+  - 年間集計表：各月の請求金額。
+- 「うち消費税等相当額」は請求金額ではない。
+
+### 5.6 明細 `line_items`
+
+- **請求金額に加算される料金項目**：基本料金、電力量料金（段階別も各 1 行）、燃料費調整額（マイナス可）、再エネ発電賦課金、水道料金・下水道使用料の各内訳、収集運搬費・処分費（日付ごとの行も各 1 行）、車両費、**加算される** 消費税行など。
+- `description` は原文の項目名、`amount` は金額（円・整数）。数量・単位が印字されていれば `quantity` / `quantity_unit` に入れてよい。
+- **含めないもの**：小計、合計、拠点計、請求金額、全拠点合計、「うち消費税等相当額」「上記金額には消費税等○円が含まれています」などの **内数（参考）表示**、過去実績、年間集計表の月別行（それはレコード）。
+- 合計行を明細として重複計上しない。原則として明細の合計はそのレコードの `billed_amount` に一致する（一致しない場合は §8 の `inconsistent_values` を検討）。
+- 内訳が印字されていない場合は空配列。
+
+## 6. 手書き・押印
+
+- 手書きの文字・数字、丸囲み、チェック、下線、矢印、押印（「済」など）は **印字された正式な情報として扱わない**。抽出値は常に印字値とする。
+- 手書きで印字値が **訂正・書き換え・取り消し線・疑義の指摘** をされている場合：値は印字値のままとし、`needs_review`（`handwritten_correction`）とする。
+- 手書きで **印字されていない値が書き加えられている** 場合（例：対象年月が印字されておらず、手書きで「○月分」とある）：その値は採用せず、印字の情報だけで §5 に従って判断する。
+- 処理済みのメモ、回付先、チェック、押印など、印字値に影響しない手書きはステータスに影響しない。
+
+## 7. 抽出根拠 `evidence`
+
+- `null` 以外のすべての項目（`issuer` を含む）と、各明細行・各集計行に `{"page": <1 始まりのページ番号>, "text": "<原文>"}` を付ける。
+- `text` は帳票上の文字列を値を含む形で書き写す（例 `"お客様番号 0012345678"`、`"ご使用量 1,234 kWh"`、`"令和7年9月分"`）。
+- 共通値（§4.2）は、その値が印字されているページを指す。
+
+## 8. 処理ステータス
+
+### 8.1 `out_of_scope`（処理対象外）
+
+- **隔月請求**（2 か月分をまとめて検針・請求する帳票。「隔月検針」「2 か月分」「○月・○月分」など）は処理対象外とする。
+- `review_reasons` に `bimonthly_billing` を記録する。`records` の内容は評価しない（空配列でよい）。
+
+### 8.2 `needs_review`（要確認）
+
+次のいずれかに該当する場合。
+
+1. 必須項目が `null`：`issuer`、および各レコードの `site_name`、`customer_number`、`target_month`、`usage_amount`、`usage_unit`、`billed_amount`。
+2. 判読困難で値を確定できない（値は `null` とし、読み取り候補があれば `detail` に書く）。
+3. 手書きによる印字値の訂正・疑義（§6）。
+4. 印字値どうしの矛盾（明細合計と請求金額の不一致など）。
+5. 値の候補が複数あり、本ルールで一つに決められない。
+
+必須ではない項目（`contract_number`、`billing_date`、利用期間）が帳票に無いだけでは要確認にしない。
+
+### 8.3 理由コード（`review_reasons[].code`）
+
+| code | 用途 |
+|---|---|
+| `missing_required_field` | 必須項目が帳票に無い |
+| `target_month_undeterminable` | 対象年月を §5.3 で決められない |
+| `illegible_value` | 判読困難 |
+| `handwritten_correction` | 手書きによる訂正・疑義 |
+| `inconsistent_values` | 印字値どうしの矛盾 |
+| `bimonthly_billing` | 隔月請求（`out_of_scope`）|
+| `multiple_candidates` | 候補が複数あり決められない |
+| `other` | その他（`detail` に説明）|
+
+`field` に対象項目名、`record_index` に対象レコードの添字（0 始まり）、`detail` に具体的な説明を書く。
+
+### 8.4 `success`
+
+上記に該当せず、すべてのレコードの必須項目が帳票の印字から確定できた場合。
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/test4/invoice_extraction.schema.json",
+  "title": "請求書データ抽出結果（Test 4）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "documents"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      },
+      "description": "input/ 内の各PDFにつき1件"
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page",
+        "text"
+      ],
+      "properties": {
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "根拠が印字されているページ番号（1始まり）"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "帳票上の原文（値を含む部分をそのまま書き写す）"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_name",
+        "customer_number",
+        "contract_number",
+        "billing_date",
+        "usage_start_date",
+        "usage_end_date",
+        "target_month",
+        "usage_amount",
+        "usage_unit",
+        "billed_amount",
+        "line_items",
+        "evidence"
+      ],
+      "properties": {
+        "site_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "拠点名（ご使用場所・需要場所・施設名・排出事業場などの名称）"
+        },
+        "customer_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "お客様番号・顧客番号・顧客コード（文字列。先頭ゼロ・ハイフンを保持）"
+        },
+        "contract_number": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "契約番号（供給地点特定番号・水栓番号・登録番号・請求書番号は含めない）"
+        },
+        "billing_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "description": "請求日（YYYY-MM-DD）"
+        },
+        "usage_start_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "description": "利用（使用・収集・作業）期間の開始日"
+        },
+        "usage_end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          "description": "利用期間の終了日"
+        },
+        "target_month": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+          "description": "対象年月（YYYY-MM）"
+        },
+        "usage_amount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "使用量（数値）"
+        },
+        "usage_unit": {
+          "enum": [
+            "kWh",
+            "m3",
+            "kg",
+            "t",
+            null
+          ],
+          "description": "使用量の単位（正規化形）。m³・㎥ は m3、㎏ は kg"
+        },
+        "billed_amount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "請求金額（円・税込、整数）"
+        },
+        "line_items": {
+          "type": "array",
+          "description": "請求金額の内訳（加算される料金項目）。小計・合計・「うち消費税」は含めない",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "description",
+              "amount",
+              "evidence"
+            ],
+            "properties": {
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount": {
+                "type": "integer"
+              },
+              "quantity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "quantity_unit": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidence"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "site_name": {
+              "$ref": "#/$defs/evidence"
+            },
+            "customer_number": {
+              "$ref": "#/$defs/evidence"
+            },
+            "contract_number": {
+              "$ref": "#/$defs/evidence"
+            },
+            "billing_date": {
+              "$ref": "#/$defs/evidence"
+            },
+            "usage_start_date": {
+              "$ref": "#/$defs/evidence"
+            },
+            "usage_end_date": {
+              "$ref": "#/$defs/evidence"
+            },
+            "target_month": {
+              "$ref": "#/$defs/evidence"
+            },
+            "usage_amount": {
+              "$ref": "#/$defs/evidence"
+            },
+            "usage_unit": {
+              "$ref": "#/$defs/evidence"
+            },
+            "billed_amount": {
+              "$ref": "#/$defs/evidence"
+            }
+          },
+          "description": "値が null でない各項目の根拠（項目名 → {page, text}）"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "site_name": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "site_name"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "site_name"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "customer_number": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "customer_number"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "customer_number"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "contract_number": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "contract_number"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "contract_number"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "billing_date": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "billing_date"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "billing_date"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage_start_date": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "usage_start_date"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "usage_start_date"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage_end_date": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "usage_end_date"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "usage_end_date"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "target_month": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "target_month"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "target_month"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage_amount": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "usage_amount"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "usage_amount"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage_unit": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "usage_unit"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "usage_unit"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "billed_amount": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            },
+            "required": [
+              "billed_amount"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "billed_amount"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file_name",
+        "document_type",
+        "issuer",
+        "status",
+        "review_reasons",
+        "records",
+        "totals",
+        "evidence"
+      ],
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "pattern": "^[^/]+\\.pdf$",
+          "description": "帳票ファイル名（input/ 内のファイル名そのまま）"
+        },
+        "document_type": {
+          "enum": [
+            "electricity",
+            "water",
+            "waste",
+            null
+          ],
+          "description": "帳票種別：電気・水道（上下水道）・廃棄物"
+        },
+        "issuer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "発行元（請求書を発行した事業者・団体の名称）"
+        },
+        "status": {
+          "enum": [
+            "success",
+            "needs_review",
+            "out_of_scope"
+          ]
+        },
+        "review_reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "missing_required_field",
+                  "target_month_undeterminable",
+                  "illegible_value",
+                  "handwritten_correction",
+                  "inconsistent_values",
+                  "bimonthly_billing",
+                  "multiple_candidates",
+                  "other"
+                ]
+              },
+              "field": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "record_index": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "要確認理由（status が needs_review / out_of_scope のとき1件以上）"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record"
+          },
+          "description": "拠点・契約・対象年月ごとのレコード"
+        },
+        "totals": {
+          "type": "array",
+          "description": "複数レコードにまたがる集計行（全拠点合計・年間合計・月平均など）",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "amount",
+              "evidence"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "usage_amount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "usage_unit": {
+                "enum": [
+                  "kWh",
+                  "m3",
+                  "kg",
+                  "t",
+                  null
+                ],
+                "description": "使用量の単位（正規化形）。m³・㎥ は m3、㎏ は kg"
+              },
+              "amount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidence"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "issuer": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "issuer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "issuer"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "required": [
+                  "issuer"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "needs_review",
+                  "out_of_scope"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "review_reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

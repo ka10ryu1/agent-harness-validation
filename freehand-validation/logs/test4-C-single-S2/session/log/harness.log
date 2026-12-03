@@ -1,0 +1,11 @@
+03:47:33 start: model=gpt-6.2-astra effort=high api=https://api.openai.com/v1
+03:47:36 turn 1 | context 1,136 / 272,000 tokens | total in 1,136 (cached 0) out 114 | $0.01 | 0.1 min elapsed | 2 tool calls | 6 items
+03:47:39 turn 2 | context 8,767 / 272,000 tokens | total in 9,903 (cached 0) out 178 | $0.09 | 0.1 min elapsed | 1 tool calls | 9 items
+03:47:44 turn 3 | context 9,079 / 272,000 tokens | total in 18,982 (cached 8,320) out 320 | $0.10 | 0.2 min elapsed | 1 tool calls | 12 items
+03:47:48 turn 4 | context 9,545 / 272,000 tokens | total in 28,527 (cached 17,024) out 420 | $0.12 | 0.3 min elapsed | 1 tool calls | 15 items
+03:47:56 turn 5 | context 9,912 / 272,000 tokens | total in 38,439 (cached 26,112) out 680 | $0.14 | 0.4 min elapsed | 1 tool calls | 19 items
+03:48:07 turn 6 | context 10,784 / 272,000 tokens | total in 49,223 (cached 35,584) out 1,003 | $0.16 | 0.6 min elapsed | 1 tool calls | 23 items
+03:48:13 turn 7 | context 11,425 / 272,000 tokens | total in 60,648 (cached 45,952) out 1,200 | $0.18 | 0.7 min elapsed | 1 tool calls | 27 items
+03:48:40 turn 8 | context 12,163 / 272,000 tokens | total in 72,811 (cached 56,960) out 2,403 | $0.25 | 1.1 min elapsed | 1 tool calls | 31 items
+03:48:45 turn 9 | context 13,446 / 272,000 tokens | total in 86,257 (cached 68,736) out 2,592 | $0.27 | 1.2 min elapsed | 0 tool calls | 33 items
+03:48:45 finished: done after 9 turns, $0.27

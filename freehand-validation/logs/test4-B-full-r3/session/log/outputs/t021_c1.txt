@@ -1,0 +1,15 @@
+$ python - <<'PY'
+import fitz,glob,cv2,numpy as np
+p=fitz.open(glob.glob('input/4375*')[0])[0];i,j,*_=p.get_images()[0];im=cv2.imdecode(np.frombuffer(p.parent.extract_image(j)['image'],np.uint8),0);cv2.imwrite('work/ink.png',255-im)
+PY
+for mode in 6 11; do tesseract work/ink.png stdout -l jpn+eng --psm $mode 2>/dev/null; done
+python - <<'PY'
+import json
+D=json.load(open('output/results.json'))['documents'];print([(d['file_name'][:4],r['evidence'].get('target_month'),r['evidence'].get('billed_amount')) for d in D for r in d['records'][:1]])
+PY
+TRA
+RE RROK
+IA
+
+RE RROK
+[('0823', {'page': 1, 'text': '2025年1月'}, {'page': 1, 'text': '年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941'}), ('08c4', {'page': 1, 'text': '対象年月 2025年8月分'}, {'page': 1, 'text': '合計 44,265'}), ('0cd8', {'page': 1, 'text': '対象 2025年12月'}, {'page': 1, 'text': '請求金額合計 7,057'}), ('0e98', {'page': 1, 'text': '対象月 2025/04分'}, {'page': 1, 'text': 'ご請求金額（税込） 58,643 円'}), ('1b59', {'page': 1, 'text': '2025年9月ご利用分'}, {'page': 1, 'text': '合計（税込） 16,601'}), ('3c89', {'page': 1, 'text': '対象月 2025年5月分'}, {'page': 1, 'text': 'ご請求金額 41,848 円'}), ('3d85', {'page': 1, 'text': '令和7年10月分'}, {'page': 1, 'text': 'ご請求金額 ¥2,937,498-'}), ('4375', None, {'page': 1, 'text': 'ご請求金額（税込） ¥254,787'}), ('4519', {'page': 1, 'text': '対象年月 2025年10月度'}, {'page': 1, 'text': 'ご請求金額（税込） ¥132,069'}), ('4f14', {'page': 1, 'text': '対象年月 2025年3月'}, {'page': 1, 'text': 'ご請求額(税込) 123,340 円'}), ('5c9f', {'page': 1, 'text': '2025年5月ご利用分'}, {'page': 1, 'text': '今月のご請求金額 55,030 円'}), ('67e0', {'page': 1, 'text': '令和7年9月分'}, {'page': 1, 'text': '合計 14,579'}), ('6895', {'page': 1, 'text': '対象月 2025年4月分'}, {'page': 1, 'text': 'ご請求金額（税込） ¥61,446'}), ('7787', {'page': 1, 'text': '令和7年7月分'}, {'page': 1, 'text': '合計 10,564'}), ('88f4', {'page': 1, 'text': '請求月 令和7年6月分'}, {'page': 1, 'text': 'ご請求金額 97,155 円'}), ('8ed9', {'page': 1, 'text': '対象年月 2025年2月分'}, {'page': 2, 'text': '拠点小計（税込） 59,694'}), ('9290', {'page': 1, 'text': '対象年月 令和7年12月分'}, {'page': 1, 'text': '合計 69,846'}), ('9b49', {'page': 1, 'text': '2024年4月'}, {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260'}), ('aa65', {'page': 1, 'text': '作業期間 2025/07/01～2025/07/31'}, {'page': 1, 'text': 'ご請求金額（税込） ¥122,666'}), ('c314', None, {'page': 1, 'text': '合計 50,697'}), ('c55c', {'page': 1, 'text': '請求月 令和7年8月分'}, {'page': 1, 'text': '小計（この水栓） 6,451'}), ('ca7c', {'page': 1, 'text': '2025年11月分'}, {'page': 1, 'text': '合計 16,853'}), ('cc38', {'page': 1, 'text': '対象年月 2025年9月分'}, {'page': 1, 'text': '排出拠点 収集量(kg) 税抜金額 消費税 税込金額 本社事務所 1,741.6 45,808 4,580 50,388'}), ('d2d6', {'page': 1, 'text': '対象年月 2025年7月分'}, {'page': 1, 'text': 'ご請求金額（税込） 28,966 円'}), ('d9a3', {'page': 1, 'text': '対象 2025年2月'}, {'page': 1, 'text': '請求金額合計 18,726'}), ('e0a3', {'page': 1, 'text': '対象年月 2025年10月分'}, {'page': 2, 'text': '拠点小計（税込） 113,077'}), ('e6e7', {'page': 1, 'text': '対象年月 2025年6月分'}, {'page': 1, 'text': '合計 36,596'}), ('f22e', {'page': 1, 'text': '2025年11月ご利用分'}, {'page': 1, 'text': '今月のご請求金額 21,671 円'})]

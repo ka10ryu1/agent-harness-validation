@@ -1,0 +1,25 @@
+$ python - <<'PY'
+from pathlib import Path
+import json, subprocess
+from jsonschema import Draft202012Validator
+p,=Path('input').glob('*.pdf'); text=subprocess.check_output(['pdftotext','-layout',str(p),'-']).decode(); issuer='あさひ市水道部'; title='水道料金・下水道使用料のお知らせ（2か月分）'; cat='隔月検針（2か月分）'; assert all(q in text for q in (issuer,title,cat))
+d=dict(file_name=p.name,document_type='water',issuer=issuer,status='out_of_scope',review_reasons=[dict(code='bimonthly_billing',field=None,record_index=None,detail=f'1ページの表題は「{title}」、区分は「{cat}」。2か月分をまとめて請求する帳票のため、業務ルール§8.1により対象外。')],records=[],totals=[],evidence={'issuer':{'page':1,'text':issuer}});out=Path('output/results.json');out.write_text(json.dumps(dict(schema_version='1.0',documents=[d]),ensure_ascii=False,indent=2)+'\n'); Draft202012Validator(json.loads(Path('spec/invoice_extraction.schema.json').read_text())).validate(json.loads(out.read_text())); print('Schema OK')
+PY
+cat >output/report.md <<'EOF'
+# 請求書抽出レポート
+
+入力PDFは1件（1ページ）。業務ルール§8.1に該当するため、月別の抽出レコードは0件。
+
+| ファイル | 種別・発行元 | 判定 | 判定根拠（1ページ） |
+|---|---|---|---|
+| `7d73a57a70.pdf` | 水道・下水道／あさひ市水道部 | `out_of_scope`（`bimonthly_billing`） | 表題「水道料金・下水道使用料のお知らせ（2か月分）」、区分「隔月検針（2か月分）」 |
+
+## 処理方法と検証
+
+ローカルの `pdftotext -layout` で文字と配置を抽出し、右上の発行元と、表題・区分の印字を照合した。文字層から判読できたためOCRは使用していない。隔月請求を月別に分割したり、使用水量・請求金額を按分したりせず、`records` と `totals` は空配列とした。保存後の `results.json` は指定のJSON Schema（Draft 2020-12）で検証し、適合を確認した。
+
+## 要確認項目・未解決課題
+
+なし。対象外の理由は判読困難ではなく、請求が2か月単位であることによる。
+EOF
+Schema OK

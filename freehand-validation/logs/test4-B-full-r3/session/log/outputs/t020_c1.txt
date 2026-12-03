@@ -1,0 +1,12 @@
+$ python - <<'PY'
+import fitz,glob,io
+from PIL import Image
+p=fitz.open(glob.glob('input/4375*')[0])[0];p.get_pixmap(matrix=fitz.Matrix(3,3)).save('work/note.png');print(p.get_image_info())
+PY
+OMP_THREAD_LIMIT=1 tesseract work/note.png stdout --psm 11 -l jpn+eng 2>/dev/null | grep -E '分|月|\?'
+[{'number': 28, 'bbox': (215.27999877929688, 134.64002990722656, 482.3999938964844, 281.1600341796875), 'transform': (267.1199951171875, 0.0, -0.0, 146.52000427246094, 215.27999877929688, 134.64002990722656), 'width': 742, 'height': 407, 'colorspace': 3, 'cs-name': 'ICCBased(RGB,Artifex Software sRGB ICC Profile)', 'xres': 96, 'yres': 96, 'bpc': 8, 'size': 38502, 'has-mask': True}]
+請求日 2025年7月25日
+2025年6月21日一2025年7月20日
+産業廃棄物 (汚泥) 処分
+産業廃棄物 (汚泥) 処分
+産業廃棄物 (汚泥) 処分

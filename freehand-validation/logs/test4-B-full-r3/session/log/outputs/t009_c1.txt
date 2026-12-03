@@ -1,0 +1,1 @@
+$ python work/view.py 0cd

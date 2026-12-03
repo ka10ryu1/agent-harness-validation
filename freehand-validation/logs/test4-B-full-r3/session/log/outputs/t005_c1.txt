@@ -1,0 +1,20 @@
+$ python - <<'PY'
+import glob,json,os,fitz
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];a=json.load(open(p)); print(type(a),str(a)[0:400],str(a)[-500:]);
+for f in glob.glob('input/*'):
+ p=fitz.open(f)[0]; ims=p.get_images();
+ if ims:print(f,ims[0][2:4],p.rect)
+PY
+<class 'dict'> {'items': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を kWhx-1.85円                           -947\n再エネ発電敗課金                                     512kWhx3.98円                           2,037\n合計 (BBA)                                                        Buen!\nうち消費税等 1.970円\naOR        1   %         i    e2e% - HS    we    ませ\n[exit 0, 0.0s]'}, {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 4 | context 22,953 / 272,000 tokens | total in 54,379 (cached 29,312) out 476 | $0.23 | 0.4 min elapsed'}]}]}
+input/d9a3e0a42c.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/437549ffe7.pdf (742, 407) Rect(0.0, 0.0, 595.2755737304688, 841.8897705078125)
+input/0e9826b953.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/d2d6859b03.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/88f46d43ab.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/4f14ea5e68.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/f22eef06ab.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/6895324fad.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/5c9fe319db.pdf (2339, 1654) Rect(0.0, 0.0, 842.0399780273438, 595.4400024414062)
+input/3c89623501.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/cc38a8d12e.pdf (1654, 2339) Rect(0.0, 0.0, 595.4400024414062, 842.0399780273438)
+input/0cd8740a81.pdf (827, 1169) Rect(0.0, 0.0, 595.4400024414062, 841.6799926757812)

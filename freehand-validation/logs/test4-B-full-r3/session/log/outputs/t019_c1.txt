@@ -1,0 +1,29 @@
+$ python - <<'PY'
+import json,fitz,glob
+D=json.load(open('output/results.json'))['documents'];
+for d in D:
+ if d['review_reasons']:print(d['file_name'],d['review_reasons'])
+ for r in d['records']:
+  for k,e in r['evidence'].items():
+   if len(e['text'])>160:print('long',k,e)
+print(sum(len(fitz.open(f)) for f in glob.glob('input/*.pdf')))
+PY
+for f in work/{67e0,7787,ca7c}*.txt; do grep -A2 '請求月' $f; done; ls -l output
+306a4bd690.pdf [{'code': 'bimonthly_billing', 'field': None, 'record_index': None, 'detail': '1ページの「隔月（偶数月）検針・請求」により対象外。'}]
+437549ffe7.pdf [{'code': 'target_month_undeterminable', 'field': 'target_month', 'record_index': 0, 'detail': '対象月の印字がなく、印字期間は月をまたぐ。手書きの「7月分」は採用しない。'}]
+7d73a57a70.pdf [{'code': 'bimonthly_billing', 'field': None, 'record_index': None, 'detail': '1ページの「隔月検針（2か月分）」により対象外。'}]
+88f46d43ab.pdf [{'code': 'handwritten_correction', 'field': 'usage_amount', 'record_index': 0, 'detail': '1ページの印字「245 m³」に取消線と「254？」の追記がある。印字値を保持。'}]
+c314043c3a.pdf [{'code': 'target_month_undeterminable', 'field': 'target_month', 'record_index': 0, 'detail': '対象月の印字がなく、印字期間は月をまたぐ。'}]
+ca7c82df36.pdf [{'code': 'missing_required_field', 'field': 'usage_amount', 'record_index': 0, 'detail': '使用水量欄が「―」で、水量の印字がない。指針差は使わない。'}, {'code': 'missing_required_field', 'field': 'usage_unit', 'record_index': 0, 'detail': '使用水量欄が「―」で、単位の印字がない。指針差は使わない。'}]
+37
+ ご使用場所                                      請求月
+
+  ひかり台クリニック                                  令和7年9月分
+ ご使用場所                                         請求月
+
+  みずほ台営業所                                       令和7年7月分
+ ご使用場所                                     請求月
+
+  みずほ台倉庫                                    2025年11月分
+total 156
+-rw-r--r-- 1 lsyp lsyp 159326 Dec  4 03:45 results.json

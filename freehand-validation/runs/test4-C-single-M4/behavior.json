@@ -1,0 +1,74 @@
+{
+ "run": "test4-C-single-M4",
+ "agent": "freehand",
+ "tool_calls": 4,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 2,
+  "rasterize": 1,
+  "schema_validate": 1,
+  "write_script": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {
+  "extract.py": 1
+ },
+ "script_runs": {
+  "extract.py": 1
+ },
+ "scripts_reused": {},
+ "total_command_chars": 4232,
+ "total_output_chars": 27109,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力ファイルとスキーマ、業務ルールを確認する",
+   "command_head": "ls -lR; cat spec/*",
+   "command_chars": 18,
+   "output_chars": 21205
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "ページ数、印字テキスト、画像の有無を調べる",
+   "command_head": "pdfinfo input/*; pdftotext -layout input/* -; pdfimages -list input/*; pdffonts input/*",
+   "command_chars": 87,
+   "output_chars": 5643
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "各ページの注釈と罫線以外の描画を確認する",
+   "command_head": "python - <<'PY' import fitz,glob,collections for p in fitz.open(glob.glob('input/*')[0]): print(p.number+1, list(p.annots() or []),collections.Counter(tuple(i[0",
+   "command_chars": 214,
+   "output_chars": 131
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "契約別に抽出し、金額・原文・スキーマを検証して成果物を保存する",
+   "command_head": "cat > extract.py <<'PY' from pathlib import Path import json,re,subprocess from jsonschema import Draft202012Validator file,=Path('input').glob('*.pdf') raw=sub",
+   "command_chars": 3913,
+   "output_chars": 130
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+$ mkdir -p tmp; pdfimages -j input/*.pdf tmp/page; tesseract tmp/page-000.jpg stdout -l jpn+eng 2>/dev/null; python - <<'PY'
+import json,glob
+s=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]));print(type(s));print(str(s)[-1400:]);
+PY
+水道料金・下水道使用料のお知らせ (請求書)
+
+〒100-0003                                                                                                              あさひび市水道部
+北陽県いずみ市本町2-4-6                                                                                                東和県あさび市中央3-1
+
+                                                                                                                 TEL 0120.000-104
+株式会社アオバ食品 BR                                                                                           登録番号 T7811908244075
+
+発行日 令和7年6月20日
+
+お客さま番号                                   ARR
+08-305-2218                                                      A-50-0031
+
+ご使用場所                                                                    請求月
+あさひO第三工場                              令和7年6月分
+
+所在地 : 東和県あさひ市工業団地6
+
+検針日    | 信和7年6月12日         | 人用期間 ”。 | 久和7年5月13日ご令和7年6月1日
+statist | 77.310            | 前回指針 | 77,065
+使用水量                          ご請求金額
+97,155 »
+
+Kite 基本料金
+| 水道料金 GL de                                              46.170
+| 下水道使用料 基本使用料                                           560
+| 下水道人用料 従量合用料                                          39.425
+| 合計                                                                                                                                             97,155
+
+(うち消費税等相当額 8.832円)
+
+検試人要確詞 (254では? )
+
+※ 本帳票は検証用に生成した架空のサンプルです (実在の事業者・顧客とは関係ありません)
+<class 'dict'>
+ total in 1,136 (cached 0) out 54 | $0.01 | 0.0 min elapsed'}]}, {'type': 'function_call', 'id': 'fc_06e6655468bc191b016b11b9d0448c87d0a54c1152a19488df', 'call_id': 'call_a7d284bab1154419a405c4469b5aec0b', 'name': 'bash', 'arguments': '{"command":"pdfinfo input/*.pdf; pdfimages -list input/*.pdf; pdftotext -layout input/*.pdf -; pwd; ls /mnt/data","timeout_s":20,"description":"PDFのページ構成とテキスト層を確認する"}'}, {'type': 'function_call_output', 'call_id': 'call_a7d284bab1154419a405c4469b5aec0b', 'output': "Custom Metadata: no\nMetadata Stream: no\nTagged:          no\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595.44 x 842.04 pts (A4)\nPage rot:        0\nFile size:       205448 bytes\nOptimized:       no\nPDF version:     1.7\npage   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio\n--------------------------------------------------------------------------------------------\n   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  197K 1.7%\n\x0c/work\nls: cannot access '/mnt/data': No such file or directory\n[exit 2, 0.0s]"}, {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 2 | context 8,637 / 272,000 tokens | total in 9,773 (cached 0) out 124 | $0.08 | 0.1 min elapsed'}]}]}

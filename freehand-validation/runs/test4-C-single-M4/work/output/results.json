@@ -1,0 +1,368 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "8ed9c136ee.pdf",
+      "document_type": "electricity",
+      "issuer": "さくら電灯合同会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3741,
+              "evidence": {
+                "page": 2,
+                "text": "基本料金 12kVA 3,741"
+              },
+              "quantity": 12,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 40004,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第3段階） 988kWh×40.49円 40,004"
+              },
+              "quantity": 988,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 695,
+              "evidence": {
+                "page": 2,
+                "text": "燃料費調整額 1288kWh×+0.54円 695"
+              },
+              "quantity": 1288,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 5126,
+              "evidence": {
+                "page": 2,
+                "text": "再エネ発電賦課金 1288kWh×3.98円 5,126"
+              },
+              "quantity": 1288,
+              "quantity_unit": "kWh"
+            }
+          ],
+          "evidence": {
+            "site_name": {
+              "page": 2,
+              "text": "拠点名：本社"
+            },
+            "contract_number": {
+              "page": 2,
+              "text": "契約番号：SK-30018-01"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "ご使用量 1,288 kWh"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "ご使用量 1,288 kWh"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点小計（税込） 59,694"
+            }
+          },
+          "site_name": "本社",
+          "contract_number": "SK-30018-01",
+          "billing_date": "2025-03-10",
+          "customer_number": "4400128376",
+          "target_month": "2025-02",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "usage_amount": 1288,
+          "usage_unit": "kWh",
+          "billed_amount": 59694
+        },
+        {
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 20900,
+              "evidence": {
+                "page": 2,
+                "text": "基本料金 20kW×1,100.00円×(185-90)/100 20,900"
+              },
+              "quantity": 20,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 49025,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金 2,650kWh×18.50円 49,025"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 2782,
+              "evidence": {
+                "page": 2,
+                "text": "燃料費調整額 2,650kWh×+1.05円 2,782"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 10547,
+              "evidence": {
+                "page": 2,
+                "text": "再エネ発電賦課金 2,650kWh×3.98円 10,547"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 8325,
+              "evidence": {
+                "page": 2,
+                "text": "消費税等（10%） 10% 8,325"
+              }
+            }
+          ],
+          "evidence": {
+            "site_name": {
+              "page": 2,
+              "text": "拠点名：本社"
+            },
+            "contract_number": {
+              "page": 2,
+              "text": "契約番号：SK-30018-02"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "ご使用量 2,650 kWh"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "ご使用量 2,650 kWh"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点小計（税込） 91,579"
+            }
+          },
+          "site_name": "本社",
+          "contract_number": "SK-30018-02",
+          "billing_date": "2025-03-10",
+          "customer_number": "4400128376",
+          "target_month": "2025-02",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "usage_amount": 2650,
+          "usage_unit": "kWh",
+          "billed_amount": 91579
+        },
+        {
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 2494,
+              "evidence": {
+                "page": 3,
+                "text": "基本料金 8kVA 2,494"
+              },
+              "quantity": 8,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 17977,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第3段階） 444kWh×40.49円 17,977"
+              },
+              "quantity": 444,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1718,
+              "evidence": {
+                "page": 3,
+                "text": "燃料費調整額 744kWh×-2.31円 -1,718"
+              },
+              "quantity": 744,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 2961,
+              "evidence": {
+                "page": 3,
+                "text": "再エネ発電賦課金 744kWh×3.98円 2,961"
+              },
+              "quantity": 744,
+              "quantity_unit": "kWh"
+            }
+          ],
+          "evidence": {
+            "site_name": {
+              "page": 3,
+              "text": "拠点名：いずみ倉庫"
+            },
+            "contract_number": {
+              "page": 3,
+              "text": "契約番号：SK-30018-03"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "usage_start_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 3,
+              "text": "ご使用量 744 kWh"
+            },
+            "usage_unit": {
+              "page": 3,
+              "text": "ご使用量 744 kWh"
+            },
+            "billed_amount": {
+              "page": 3,
+              "text": "拠点小計（税込） 31,842"
+            }
+          },
+          "site_name": "いずみ倉庫",
+          "contract_number": "SK-30018-03",
+          "billing_date": "2025-03-10",
+          "customer_number": "4400128376",
+          "target_month": "2025-02",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "usage_amount": 744,
+          "usage_unit": "kWh",
+          "billed_amount": 31842
+        }
+      ],
+      "totals": [
+        {
+          "label": "総合計",
+          "amount": 183115,
+          "usage_amount": 4682,
+          "usage_unit": "kWh",
+          "evidence": {
+            "page": 1,
+            "text": "拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円)\n総合計 4,682 183,115"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "さくら電灯合同会社"
+        }
+      }
+    }
+  ]
+}

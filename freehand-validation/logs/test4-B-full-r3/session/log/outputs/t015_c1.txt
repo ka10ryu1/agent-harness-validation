@@ -1,0 +1,17 @@
+$ python - <<'PY'
+import glob,json
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];a=json.load(open(p));a['items']=[i for i in a['items'] if not(i.get('role')=='user' and any(j.get('type')=='input_image' for j in i.get('content',[])))];json.dump(a,open(p,'w'))
+PY
+python work/make.py > work/check.txt; cat work/check.txt | grep -E 'cc38|needs_review'; python - <<'PY'
+from collections import Counter
+import json
+D=json.load(open('output/results.json'))['documents'];print('counts',len(D),sum(len(d['records']) for d in D),sum(len(d['totals']) for d in D),Counter(d['status'] for d in D),Counter(d['document_type'] for d in D));print([(d['file_name'],d['issuer']) for d in D if d['status']=='out_of_scope']);print([r for d in D if d['file_name'].startswith('8ed9') for r in [d['records'][0]['evidence']]])
+PY
+437549ffe7 エコサイクル産業株式会社 needs_review [('target_month_undeterminable', 'target_month')]
+88f46d43ab あさひ市水道部 needs_review [('handwritten_correction', 'usage_amount')]
+c314043c3a さくら電灯合同会社 needs_review [('target_month_undeterminable', 'target_month')]
+ca7c82df36 みずほ台市上下水道局 needs_review [('missing_required_field', 'usage_amount'), ('missing_required_field', 'usage_unit')]
+cc38a8d12e グリーンフロー環境サービス株式会社 success []
+counts 30 57 7 Counter({'success': 24, 'needs_review': 4, 'out_of_scope': 2}) Counter({'electricity': 13, 'water': 10, 'waste': 7})
+[('306a4bd690.pdf', 'みずほ台市上下水道局'), ('7d73a57a70.pdf', 'あさひ市水道部')]
+[{'customer_number': {'page': 1, 'text': 'お客様番号 4400128376'}, 'site_name': {'page': 2, 'text': '拠点名：本社'}, 'contract_number': {'page': 2, 'text': '契約番号：SK-30018-01'}, 'billing_date': {'page': 1, 'text': 'ご請求日 2025年3月10日'}, 'target_month': {'page': 1, 'text': '対象年月 2025年2月分'}, 'usage_start_date': {'page': 2, 'text': 'ご使用期間 2025年1月30日～2025年2月27日'}, 'usage_end_date': {'page': 2, 'text': 'ご使用期間 2025年1月30日～2025年2月27日'}, 'usage_amount': {'page': 2, 'text': 'ご使用量 1,288 kWh'}, 'usage_unit': {'page': 2, 'text': 'ご使用量 1,288 kWh'}, 'billed_amount': {'page': 2, 'text': '拠点小計（税込） 59,694'}}]

@@ -18,6 +18,18 @@ def load(name):
     return m, e, b
 
 
+def codex_ctx(name):
+    """Largest per-request input (= context) in a Codex rollout; Codex's exec --json does not report it."""
+    ro = RUNS / name / "raw/codex_rollout.jsonl"
+    best = 0
+    if ro.exists():
+        for l in ro.read_text().splitlines():
+            p = json.loads(l).get("payload") or {}
+            if p.get("type") == "token_count":
+                best = max(best, ((p.get("info") or {}).get("last_token_usage") or {}).get("input_tokens", 0))
+    return best or None
+
+
 def usage(m):
     u = m.get("usage") or {}
     inp = u.get("input_tokens", 0)
@@ -44,8 +56,10 @@ def row(names):
             k = e.get(w, 0) if w == "files" else (e["fields"]["billed_amount"]["slots"] if w == "slots" else 1)
             num += v * k; den += k
         return num / den if den else None
-    acc_num = sum(e["field_micro"]["accuracy"] * sum(f["slots"] for f in e["fields"].values()) for e in es if e)
-    acc_den = sum(sum(f["slots"] for f in e["fields"].values()) for e in es if e)
+    # runs with no in-scope field slots (e.g. only an out-of-scope document) have accuracy None: skip them
+    ok = [e for e in es if e and e["field_micro"]["accuracy"] is not None]
+    acc_num = sum(e["field_micro"]["accuracy"] * sum(f["slots"] for f in e["fields"].values()) for e in ok)
+    acc_den = sum(sum(f["slots"] for f in e["fields"].values()) for e in ok)
     return {
         "runs": len(names), "docs": files,
         "wall_s": sum(float(m.get("wall_s", 0)) for m in ms),
@@ -62,11 +76,11 @@ def row(names):
         "false_review": sum(len(e["bpo"]["false_review_docs"]) for e in es),
         "reduction": pooled("bpo", "human_review_reduction_rate"),
         "input": inp, "cached": cached, "output": out, "cost": cost, "cost_per_doc": cost / files if files else None,
-        "ctx_max": max((m.get("context_max_tokens") or 0) for m in ms) or None,
+        "ctx_max": max((m.get("context_max_tokens") or codex_ctx(n) or 0) for m, n in zip(ms, names)) or None,
         "tool_calls": sum(m.get("tool_calls_completed", 0) for m in ms),
         "nonzero": sum(m.get("tool_calls_nonzero_exit", 0) for m in ms),
         "ctx_edits": sum(m.get("context_self_edits", 0) or 0 for m in ms),
-        "images": sum(m.get("images_viewed", 0) or 0 for m in ms) + sum(b.get("images_viewed", 0) for b, m in zip(bs, ms) if "codex" in str(m.get("agent", ""))),
+        "images": sum((b.get("images_viewed", 0) if b.get("agent") == "codex" else (m.get("images_viewed", 0) or 0)) for b, m in zip(bs, ms)),
         "ocr_calls": sum((b.get("category_counts") or {}).get("ocr_tesseract", 0) for b in bs),
     }
 

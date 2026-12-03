@@ -50,6 +50,10 @@ if [ -s "$AH/auth.json" ] && ! cmp -s "$AH/auth.json" "$MASTER/auth.json"; then
   cp -p "$AH/auth.json" "$MASTER/auth.json.new" && mv -f "$MASTER/auth.json.new" "$MASTER/auth.json"
   echo "sign-in refreshed during the run: copied back to $(basename "$MASTER")/auth.json" >&2
 fi
+if [ "$AGENT" = codex ]; then   # code-mode tool calls (e.g. tools.view_image inside "exec") appear only in the rollout
+  ro=$(find "$AH/sessions" -name 'rollout-*.jsonl' 2>/dev/null | head -1)
+  [ -n "$ro" ] && cp "$ro" "$RUN/raw/codex_rollout.jsonl" && python3 -I "$ROOT/scripts/sanitize_logs.py" "$RUN"
+fi
 rm -f "$AH/auth.json"   # the session logs stay in runs/<run>/raw (git-ignored) and logs/<run> (sanitized)
 # external evaluation on the host: results.json is parsed as data only (no agent-written code is executed here)
 "$GPY" -I "$T4/evaluation/evaluate.py" "$RUN" > /dev/null || echo "evaluation failed" >&2

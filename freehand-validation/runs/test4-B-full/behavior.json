@@ -48,6 +48,8 @@
      "w": 1191
     }
    ],
+   "images_before": 0,
+   "images_after": 5,
    "tokens_before": 23065,
    "tokens_after_est": 30697
   },
@@ -90,6 +92,8 @@
      "w": 1191
     }
    ],
+   "images_before": 5,
+   "images_after": 12,
    "tokens_before": 35688,
    "tokens_after_est": 46391
   },
@@ -102,6 +106,8 @@
      "w": 1191
     }
    ],
+   "images_before": 12,
+   "images_after": 13,
    "tokens_before": 52940,
    "tokens_after_est": 54487
   }

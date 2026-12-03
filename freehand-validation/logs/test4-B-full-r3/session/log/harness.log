@@ -1,0 +1,25 @@
+03:40:11 start: model=gpt-6.2-astra effort=high api=https://api.openai.com/v1
+03:40:13 turn 1 | context 1,134 / 272,000 tokens | total in 1,134 (cached 0) out 48 | $0.01 | 0.0 min elapsed | 1 tool calls | 4 items
+03:40:18 turn 2 | context 9,569 / 272,000 tokens | total in 10,703 (cached 0) out 166 | $0.09 | 0.1 min elapsed | 1 tool calls | 7 items
+03:40:32 turn 3 | context 20,723 / 272,000 tokens | total in 31,426 (cached 9,088) out 410 | $0.20 | 0.4 min elapsed | 1 tool calls | 10 items
+03:40:35 turn 4 | context 22,953 / 272,000 tokens | total in 54,379 (cached 29,312) out 476 | $0.23 | 0.4 min elapsed | 1 tool calls | 13 items
+03:40:41 turn 5 | context 26,300 / 272,000 tokens | total in 80,679 (cached 51,840) out 642 | $0.28 | 0.5 min elapsed | 1 tool calls | 17 items
+03:40:51 turn 6 | context 27,442 / 272,000 tokens | total in 108,121 (cached 77,696) out 1,026 | $0.32 | 0.7 min elapsed | 1 tool calls | 22 items
+03:41:19 turn 7 | context 40,563 / 272,000 tokens | total in 148,684 (cached 104,704) out 2,221 | $0.48 | 1.1 min elapsed | 1 tool calls | 27 items
+03:41:50 turn 8 | context 49,657 / 272,000 tokens | total in 198,341 (cached 131,712) out 3,453 | $0.72 | 1.7 min elapsed | 1 tool calls | 31 items
+03:42:10 turn 9 | context 52,348 / 272,000 tokens | total in 250,689 (cached 178,816) out 3,530 | $0.79 | 2.0 min elapsed | 1 tool calls | 36 items
+03:43:32 turn 10 | context 33,189 / 272,000 tokens | total in 283,878 (cached 206,336) out 7,142 | $0.99 | 3.4 min elapsed | 1 tool calls | 40 items
+03:43:37 turn 11 | context 39,695 / 272,000 tokens | total in 323,573 (cached 237,824) out 7,254 | $1.07 | 3.4 min elapsed | 1 tool calls | 45 items
+03:43:55 turn 12 | context 50,140 / 272,000 tokens | total in 373,713 (cached 265,344) out 7,999 | $1.29 | 3.7 min elapsed | 1 tool calls | 50 items
+03:44:06 turn 13 | context 46,402 / 272,000 tokens | total in 420,115 (cached 303,360) out 8,310 | $1.39 | 3.9 min elapsed | 1 tool calls | 55 items
+03:44:12 turn 14 | context 54,221 / 272,000 tokens | total in 474,336 (cached 341,632) out 8,416 | $1.53 | 4.0 min elapsed | 1 tool calls | 60 items
+03:44:26 turn 15 | context 46,958 / 272,000 tokens | total in 521,294 (cached 380,672) out 8,775 | $1.63 | 4.3 min elapsed | 1 tool calls | 64 items
+03:44:52 turn 16 | context 40,963 / 272,000 tokens | total in 562,257 (cached 420,096) out 9,450 | $1.68 | 4.7 min elapsed | 1 tool calls | 68 items
+03:45:06 turn 17 | context 43,327 / 272,000 tokens | total in 605,584 (cached 460,672) out 9,648 | $1.73 | 4.9 min elapsed | 1 tool calls | 72 items
+03:45:30 turn 18 | context 46,771 / 272,000 tokens | total in 652,355 (cached 503,552) out 10,284 | $1.80 | 5.3 min elapsed | 1 tool calls | 76 items
+03:45:40 turn 19 | context 48,663 / 272,000 tokens | total in 701,018 (cached 549,888) out 10,590 | $1.85 | 5.5 min elapsed | 1 tool calls | 80 items
+03:45:49 turn 20 | context 49,576 / 272,000 tokens | total in 750,594 (cached 598,144) out 10,796 | $1.89 | 5.6 min elapsed | 1 tool calls | 84 items
+03:45:58 turn 21 | context 50,101 / 272,000 tokens | total in 800,695 (cached 647,296) out 11,075 | $1.93 | 5.8 min elapsed | 1 tool calls | 88 items
+03:46:38 turn 22 | context 51,815 / 272,000 tokens | total in 852,510 (cached 696,960) out 12,971 | $2.04 | 6.5 min elapsed | 1 tool calls | 92 items
+03:46:45 turn 23 | context 53,873 / 272,000 tokens | total in 906,383 (cached 748,288) out 13,200 | $2.09 | 6.6 min elapsed | 0 tool calls | 94 items
+03:46:45 finished: done after 23 turns, $2.09

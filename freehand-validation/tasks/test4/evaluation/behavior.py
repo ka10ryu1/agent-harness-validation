@@ -59,7 +59,10 @@ def load_freehand(run: Path):
         for l in j.read_text().splitlines():
             e = json.loads(l)
             if e.get("kind") == "transcript_edit":
-                views.append({"turn": e.get("turn"), "viewed": e.get("viewed"), "tokens_before": e.get("tokens_before"),
+                ib, ia = int(e.get("images_before") or 0), int(e.get("images_after") or 0)
+                viewed = e.get("viewed") or (["image"] * (ia - ib) if ia > ib else (["(images removed)"] if ia < ib else None))
+                views.append({"turn": e.get("turn"), "viewed": viewed, "images_before": ib, "images_after": ia,
+                              "tokens_before": e.get("tokens_before"),
                               "tokens_after_est": e.get("tokens_after_est")})
     return calls, views
 
@@ -79,6 +82,22 @@ def load_codex(run: Path):
                           "output_chars": len(it.get("aggregated_output") or "")})
         elif "image" in str(it.get("type", "")) or it.get("type") == "view_image":
             views.append({"item": it.get("type"), "path": it.get("path")})
+    # In code mode Codex calls tools.view_image(...) from inside its JS "exec" tool; exec --json does not report those,
+    # so count them from the session rollout (copied to raw/ by run_test4.sh): one view per exec call, with as many
+    # images as the call's output carries input_image parts.
+    ro = run / "raw/codex_rollout.jsonl"
+    if ro.exists():
+        pending = {}
+        for l in ro.read_text().splitlines():
+            try:
+                p = json.loads(l).get("payload") or {}
+            except json.JSONDecodeError:
+                continue
+            if p.get("type") == "custom_tool_call" and "view_image(" in str(p.get("input")):
+                pending[p.get("call_id")] = True
+            elif p.get("type") == "custom_tool_call_output" and pending.pop(p.get("call_id"), None):
+                n = sum(1 for part in (p.get("output") or []) if isinstance(part, dict) and part.get("type") == "input_image")
+                views.append({"item": "view_image", "viewed": ["image"] * max(n, 1)})
     return calls, views
 
 
@@ -104,7 +123,7 @@ def main():
         "run": run.name, "agent": "codex" if codex else "freehand", "tool_calls": len(calls),
         "nonzero_exit": sum(1 for c in calls if c.get("exit") not in ("0", None)),
         "category_counts": dict(cat_counts),
-        "image_views": len(image_views), "images_viewed": sum(len(v.get("viewed") or [1]) for v in image_views),
+        "image_views": len(image_views), "images_viewed": sum(len([x for x in (v.get("viewed") or [1]) if x != "(images removed)"]) for v in image_views),
         "context_self_edits": sum(1 for v in views if not v.get("viewed") and not v.get("item")),
         "context_edit_detail": views,
         "scripts_written": dict(scripts_written), "script_runs": dict(script_runs),

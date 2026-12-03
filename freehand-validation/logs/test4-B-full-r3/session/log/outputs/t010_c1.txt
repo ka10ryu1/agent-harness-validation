@@ -1,0 +1,151 @@
+$ cat > work/make.py <<'PY'
+from pathlib import Path
+import re,json,calendar,datetime,collections,copy,fitz,jsonschema
+W=Path('work'); O=Path('output'); S=json.loads(Path('spec/invoice_extraction.schema.json').read_text());docs=[]
+scans={}
+for a in (W/'scans').read_text().strip().split('@')[1:]:
+ h,t=a.strip().split('\n',1);pre,typ,iss=h.split();scans[pre]=(typ,iss,t)
+def clean(x):return re.sub(r'\s+',' ',x).strip()
+def ev(text):return dict(page=p,text=clean(text))
+def num(n):n=n.replace(',','');return float(n) if '.' in n else int(n)
+def rec():
+ r={k:None for k in S['$defs']['record']['required']};r.update(line_items=[],evidence={});d['records'].append(r);return r
+def setv(k,v,t):r[k]=v;r['evidence'][k]=ev(t)
+def reason(code,field,i,detail):d['review_reasons'].append(dict(code=code,field=field,record_index=i,detail=detail));d['status']='needs_review'
+def fmt(x):
+ n=list(map(int,re.findall(r'\d+',x)));n[0]+=2018 if '令和' in x else 0;return '-'.join(f'{v:02d}' for v in n)
+def val(k,pat,func=lambda x:x,group=1):
+ m=re.search(pat,t,re.M)
+ if m:setv(k,func(m[group]),m[0]);return m
+D=r'(?:令和)?\d+(?:年|[/.])\d+(?:月|[/.])\d+日?';M=r'(?:令和)?\d+(?:年|/)\d+月?(?:ご利用分|分|度)?';N=r'[\d,]+(?:\.\d+)?'
+def ids():
+ val('customer_number',r'(?:お客[様さ](?:ま)?番号|顧客コード|顧客番号)[ ：]+([\w-]+)');val('site_name',r'(?:ご使用場所|ご利用場所|拠点名|排出事業場|排出場所|施設名|需要場所)[ ：]+(\S+)');val('contract_number',r'(?:ご)?契約番号[ ：]+([\w-]+)')
+def dates():
+ val('billing_date',rf'(?:請求書発行日|(?<!予定)発行日|ご?請求日)[：\s]+({D})',fmt);val('target_month',rf'(?:対象年月|対象月|請求月|対象)[ ：]+({M})',fmt)
+ if r['target_month']==None:val('target_month',r'((?:令和)?\d+年\d+月(?:分|ご利用分))',fmt)
+ m=re.search(rf'(?:ご?(?:使用|利用)|作業|収集)期間 +({D}) *(?:～|-|から) *({D})(?: まで)?',t)
+ if m:
+  a,b=fmt(m[1]),fmt(m[2]);setv('usage_start_date',a,m[0]);setv('usage_end_date',b,m[0]);
+  if r['target_month']==None and a[:-2]==b[:-2] and a.endswith('01') and int(b[-2:])==calendar.monthrange(int(a[:4]),int(a[5:7]))[1]:setv('target_month',a[:7],m[0])
+def usage():
+ m=re.search(rf'(?:合計使用電力量|ご使用量|使用水量|収集量合計|総重量) +({N}) *(kWh|m³|kg|t)',t) or re.search(rf'^ *({N}) *(kWh|m³)\b',t,re.M) or re.search(rf'円 +({N}) *(kWh)',t)
+ if m:
+  text=m[0].split('円 ')[-1] if m[0].startswith('円 ') else m[0];setv('usage_amount',num(m[1]),text);setv('usage_unit',{'m³':'m3'}.get(m[2],m[2]),text)
+def amounts():val('billed_amount',rf'(?:今月のご請求金額|ご請求額\(税込\)|ご請求金額(?:（税込）)?|請求金額合計|拠点小計（税込）|小計（この水栓）|^ *合計(?:（税込）)?)[ \t]+[¥]?({N})(?: *円|-)?',num)
+def items():
+ for line in t.splitlines():
+  z=re.split(' {2,}',line.strip()); desc=z[0];i=0
+  if re.fullmatch(r'\d{1,2}/\d{2}',desc):i=1;desc=z[i]
+  elif not re.match(r'^(?:基本料金|電力量料金|燃料費調整額|再エネ発電賦課金|再生可能エネルギー発電促進賦課金|水道料金 |下水道使用料 |車両費|消費税)',desc):continue
+  if not re.fullmatch(r'-?[\d,]+',z[-1]):continue
+  item=dict(description=desc,amount=num(z[-1]),evidence=ev(line));r['line_items'].append(item)
+  if (i or desc.startswith('車両費')) and len(z)>i+3:item.update(quantity=num(z[i+1]),quantity_unit=z[i+2])
+  elif len(z)>2:
+   m=re.match(r'([\d,.]+)(kWh|kVA|kW|A|m³)(?:×|$)',z[1]);
+   if m:item.update(quantity=num(m[1]),quantity_unit=m[2])
+def total(label,amount,text,usage=None,unit=None):d['totals'].append(dict(label=label,amount=amount,evidence=ev(text),usage_amount=usage,usage_unit=unit))
+for f in sorted(Path('input').glob('*.pdf')):
+ name=f.stem;pages=(W/(name+'.txt')).read_text().strip().split('\f');p=1;t=pages[0];pre=next((i for i in scans if name.startswith(i)),None)
+ if pre:typ,iss,t=scans[pre]
+ elif name.startswith('cc38'):typ,iss='waste','グリーンフロー環境サービス株式会社'
+ else:
+  typ='waste' if re.search('収集|排出',t) else 'water' if '水道' in t else 'electricity';iss=re.search(r'〒\S+ +([^\n]+)',t);iss=iss[1].strip() if iss else ('みなと新電力株式会社' if 'みなと新電力株式会社' in t else 'みずほ台市上下水道局')
+ d=dict(file_name=f.name,document_type=typ,issuer=iss,evidence=dict(issuer=ev(iss)),records=[],totals=[],status='success',review_reasons=[]);docs.append(d)
+ if '隔月' in t:
+  literal='隔月（偶数月）検針・請求' if '偶数月' in t else '隔月検針（2か月分）';reason('bimonthly_billing',None,None,'1ページの「'+literal+'」により対象外。');d['status']='out_of_scope';continue
+ if re.search('年間',t):
+  u='kg' if typ=='waste' else 'kWh';hdr=re.search(r'^ *年月 +[^\n]+',t,re.M)[0].strip()
+  for row in t.splitlines():
+   z=row.strip().split();
+   if not z or not re.fullmatch(r'\d+年\d+月|合計|年間合計|月平均',z[0]):continue
+   e=hdr+'\n'+row.strip();a,b=num(z[-2]),num(z[-1]);
+   if '年' in z[0] and '月' in z[0]:
+    r=rec();ids();setv('target_month',fmt(z[0]),z[0]);setv('usage_amount',a,e);setv('usage_unit',u,e);setv('billed_amount',b,e)
+   else:total(z[0],b,e,a,u)
+ elif name[:4] in ('8ed9','e0a3'):
+  front=t
+  for p,page in enumerate(pages[1:],2):
+   for sub in re.split(r'(?=拠点名：)',page)[1:]:
+    r=rec();t=front;old=p;p=1;ids();dates();p=old;t=sub;ids();dates();usage();amounts();items()
+  p=1;m=re.search(r'^(総合計|合計) +([\d,]+) +([\d,]+)',front,re.M);total(m[1],num(m[3]),re.search(r'拠点名 +契約番号.*',front)[0]+'\n'+m[0],num(m[2]),'kWh')
+ elif name.startswith('c55c'):
+  for p,t in enumerate(pages,1):r=rec();ids();dates();usage();amounts();items()
+  m=re.search(r'(合計請求金額（2栓）)\s+([\d,]+ 円)',t);total(m[1],num(m[2].split()[0]),m[0])
+ elif name.startswith('cc38'):
+  for site,c,u,b,txt in [('本社事務所','GF-0111','615.5','42,758','9/05  オフィス古紙 回収  118.5  kg  31円/kg  3,673\n9/15  産業廃棄物 処分  57  kg  62円/kg  3,534\n9/25  混合廃棄物 収集運搬  440  kg  72円/kg  31,680\n消費税（10%）  3,887'),('生産管理棟','GF-0112','869.5','40,924','9/05  オフィス古紙 回収  577.5  kg  40円/kg  23,100\n9/15  産業廃棄物 処分  272  kg  49円/kg  13,328\n9/25  混合廃棄物 収集運搬  20  kg  39円/kg  780\n消費税（10%）  3,716'),('資材倉庫','GF-0113','749.5','38,343','9/05  オフィス古紙 回収  159.5  kg  40円/kg  6,380\n9/15  産業廃棄物 処分  306  kg  69円/kg  21,114\n9/25  混合廃棄物 収集運搬  284  kg  26円/kg  7,384\n消費税（10%）  3,465')]:
+   p=1;r=rec();t='請求日 2025/10/03\n顧客コード G-009032\n対象年月 2025年9月度';ids();dates();e=f'排出事業場 契約番号 収集量(kg) 小計(税込)\n{site} {c} {u} {b}'
+   for k,v in zip(('site_name','contract_number','usage_amount','usage_unit','billed_amount'),(site,c,num(u),'kg',num(b))):setv(k,v,e)
+   p=2;t='収集期間：2025/09/01～2025/09/30\n'+txt;setv('usage_start_date','2025-09-01',t.splitlines()[0]);setv('usage_end_date','2025-09-30',t.splitlines()[0]);items()
+  p=1;total('全拠点合計',122025,'排出事業場 契約番号 収集量(kg) 小計(税込)\n全拠点合計 2,234.5 122,025',2234.5,'kg')
+ else:
+  r=rec();ids();dates();usage();amounts();items()
+  if name.startswith('1b59'):
+   for k,v in [('customer_number','7700381925'),('contract_number','MS-0049217'),('site_name','北部営業所')]:setv(k,v,v)
+  if name[:4] in ['7787','67e0','ca7c']:
+   for k,pat in [('customer_number',r'お客さま番号 +水栓番号\s+([\d-]+)'),('site_name',r'ご使用場所 +請求月\s+(\S+)')]:m=re.search(pat,t);setv(k,m[1],m[1])
+  if name.startswith('88f4'):reason('handwritten_correction','usage_amount',0,'1ページの印字「245 m³」に取消線と「254？」の追記がある。印字値を保持。')
+ for idx,r in enumerate(d['records']):
+  for k in ['site_name','customer_number','target_month','usage_amount','usage_unit','billed_amount']:
+   if r[k] is None:
+    a=('対象月の印字がなく、印字期間は月をまたぐ。' + ('手書きの「7月分」は採用しない。' if name.startswith('4375') else '')) if k=='target_month' else ('使用水量欄が「―」で、'+('単位' if k=='usage_unit' else '水量')+'の印字がない。指針差は使わない。' if name.startswith('ca7c') else f'{k} を確定できない。');reason('target_month_undeterminable' if k=='target_month' else 'missing_required_field',k,idx,a)
+  if r['line_items'] and (s:=sum(i['amount'] for i in r['line_items']))!=r['billed_amount']:reason('inconsistent_values','billed_amount',idx,f"加算明細の合計 {s:,} 円と印字請求額 {r['billed_amount']} 円が不一致。")
+ print(name,iss,d['status'],[(x['code'],x['field']) for x in d['review_reasons']]);print('  ',[(r['site_name'],r['customer_number'],r['contract_number'],r['target_month'],r['billing_date'],r['usage_start_date'],r['usage_end_date'],r['usage_amount'],r['billed_amount'],len(r['line_items'])) for r in d['records']][:3])
+out=dict(schema_version='1.0',documents=docs);jsonschema.Draft202012Validator(S).validate(out);(O/'results.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+PY
+python work/make.py
+08234ec931 グリーンフロー環境サービス株式会社 success []
+   [('ひかり第一工場', 'G-004410', None, '2025-01', None, None, None, 1806.9, 102941, 0), ('ひかり第一工場', 'G-004410', None, '2025-02', None, None, None, 2325.7, 126339, 0), ('ひかり第一工場', 'G-004410', None, '2025-03', None, None, None, 1663.0, 96451, 0)]
+08c4f1dc9e 東和電力サービス株式会社 success []
+   [('あさひ支店', '0012990172', 'K-2201-09185', '2025-08', '2025-09-03', '2025-07-29', '2025-08-27', 978, 44265, 6)]
+0cd8740a81 西海県いずみ広域水道企業団 success []
+   [('いずみ駅前店', '0211-40-0068', None, '2025-12', '2025-12-12', '2025-11-05', '2025-12-03', 29, 7057, 4)]
+0e9826b953 さくら電灯合同会社 success []
+   [('ひかり加工センター', '0004418263', 'SD-118-2275', '2025-04', '2025-04-22', '2025-03-18', '2025-04-16', 1936, 58643, 5)]
+1b59a261fe みなと新電力株式会社 success []
+   [('北部営業所', '7700381925', 'MS-0049217', '2025-09', '2025-09-24', '2025-08-21', '2025-09-19', 386, 16601, 6)]
+3c89623501 西海県いずみ広域水道企業団 success []
+   [('いずみ配送センター', '0207-55-0913', None, '2025-05', '2025-05-23', '2025-04-15', '2025-05-14', 112, 41848, 4)]
+3d85dd9863 北陽エナジー株式会社 success []
+   [('いずみ第一工場', '00087312', 'HV-31-000582', '2025-10', '2025-11-10', '2025-10-01', '2025-10-31', 98450, 2937498, 5)]
+437549ffe7 エコサイクル産業株式会社 needs_review [('target_month_undeterminable', 'target_month')]
+   [('いずみ第二工場', 'E-0110384', 'EC-2025-031', None, '2025-07-25', '2025-06-21', '2025-07-20', 3679.4, 254787, 8)]
+4519e0b491 株式会社クリーンリンク環境 success []
+   [('みなと第三倉庫', 'C-000529', 'WC-2025-0388', '2025-10', '2025-11-05', '2025-10-01', '2025-10-31', 2554.5, 132069, 7)]
+4f14ea5e68 エコサイクル産業株式会社 success []
+   [('いずみ食品工場', 'E-0091527', 'EC-2023-118', '2025-03', '2025-04-07', '2025-03-01', '2025-03-31', 2531.5, 123340, 6)]
+5c9fe319db みなと新電力株式会社 success []
+   [('みなと物流倉庫', '7700604418', 'MS-0062395', '2025-05', '2025-05-26', '2025-04-21', '2025-05-20', 1204, 55030, 6)]
+67e02f89a8 西海県いずみ広域水道企業団 success []
+   [('ひかり台クリニック', '0233-18-7240', None, '2025-09', '2025-10-06', '2025-08-26', '2025-09-25', 51, 14579, 4)]
+6895324fad グリーンフロー環境サービス株式会社 success []
+   [('ひかり資材置場', 'G-007219', 'GF-2024-0510', '2025-04', '2025-05-09', '2025-04-01', '2025-04-30', 1293.1, 61446, 7)]
+7787a6b95d みずほ台市上下水道局 success []
+   [('みずほ台営業所', '03-118-0457', None, '2025-07', '2025-07-18', '2025-06-10', '2025-07-09', 38, 10564, 4)]
+88f46d43ab あさひ市水道部 needs_review [('handwritten_correction', 'usage_amount')]
+   [('あさひ第三工場', '08-305-2218', None, '2025-06', '2025-06-20', '2025-05-13', '2025-06-11', 245, 97155, 4)]
+8ed9c136ee さくら電灯合同会社 success []
+   [('本社', '4400128376', 'SK-30018-01', '2025-02', '2025-03-10', '2025-01-30', '2025-02-27', 1288, 59694, 6), ('本社', '4400128376', 'SK-30018-02', '2025-02', '2025-03-10', '2025-01-30', '2025-02-27', 2650, 91579, 5), ('いずみ倉庫', '4400128376', 'SK-30018-03', '2025-02', '2025-03-10', '2025-01-30', '2025-02-27', 744, 31842, 6)]
+92901d068e 北陽エナジー株式会社 success []
+   [('いずみ製造棟', '0031902277', 'HY-0091-004', '2025-12', '2026-01-09', '2025-11-28', '2025-12-25', 2214, 69846, 5)]
+9b499a41ba 東和電力サービス株式会社 success []
+   [('みなと本社工場', '0055018827', 'K-7720-00315', '2024-04', None, None, None, 4307, 134260, 0), ('みなと本社工場', '0055018827', 'K-7720-00315', '2024-05', None, None, None, 2801, 101036, 0), ('みなと本社工場', '0055018827', 'K-7720-00315', '2024-06', None, None, None, 3920, 135945, 0)]
+aa65b6dee4 株式会社クリーンリンク環境 success []
+   [('第二物流センター', 'C-000318', 'WC-2024-0042', '2025-07', '2025-08-05', '2025-07-01', '2025-07-31', 2214.6, 122666, 8)]
+c314043c3a さくら電灯合同会社 needs_review [('target_month_undeterminable', 'target_month')]
+   [('ひかり第二営業所', '0004430551', 'SD-118-3302', None, '2025-08-20', '2025-07-15', '2025-08-13', 1102, 50697, 6)]
+c55c937828 みずほ台市上下水道局 success []
+   [('南口店', '05-220-1187', None, '2025-08', '2025-09-08', '2025-07-29', '2025-08-27', 27, 6451, 4), ('北口店', '05-220-1194', None, '2025-08', '2025-09-08', '2025-07-29', '2025-08-27', 45, 12685, 4)]
+ca7c82df36 みずほ台市上下水道局 needs_review [('missing_required_field', 'usage_amount'), ('missing_required_field', 'usage_unit')]
+   [('みずほ台倉庫', '03-118-2264', None, '2025-11', '2025-11-17', '2025-10-09', '2025-11-07', None, 16853, 4)]
+cc38a8d12e グリーンフロー環境サービス株式会社 needs_review [('inconsistent_values', 'billed_amount')]
+   [('本社事務所', 'G-009032', 'GF-0111', '2025-09', '2025-10-03', '2025-09-01', '2025-09-30', 615.5, 42758, 4), ('生産管理棟', 'G-009032', 'GF-0112', '2025-09', '2025-10-03', '2025-09-01', '2025-09-30', 869.5, 40924, 4), ('資材倉庫', 'G-009032', 'GF-0113', '2025-09', '2025-10-03', '2025-09-01', '2025-09-30', 749.5, 38343, 4)]
+d2d6859b03 北陽エナジー株式会社 success []
+   [('いずみ営業所', '0031275906', 'HY-0072-118', '2025-07', '2025-08-18', '2025-07-10', '2025-08-07', 655, 28966, 6)]
+d9a3e0a42c あさひ市水道部 success []
+   [('あさひ市民センター前店', '000731842', None, '2025-02', '2025-02-20', '2025-01-16', '2025-02-13', 64, 18726, 4)]
+e0a3280579 東和電力サービス株式会社 success []
+   [('本社ビル', '0098812040', 'TW-5520-0101', '2025-10', '2025-11-12', '2025-09-26', '2025-10-27', 3120, 113077, 5), ('第一工場', '0098812040', 'TW-5520-0102', '2025-10', '2025-11-12', '2025-09-26', '2025-10-27', 18760, 554683, 5), ('物流センター', '0098812040', 'TW-5520-0103', '2025-10', '2025-11-12', '2025-09-26', '2025-10-27', 7410, 210993, 5)]
+e6e7707b15 東和電力サービス株式会社 success []
+   [('港南工場', '0012457830', 'K-2201-04471', '2025-06', '2025-06-19', '2025-05-14', '2025-06-12', 842, 36596, 6)]
+f22eef06ab みなと新電力株式会社 success []
+   [('あさひ研究棟', '7700512046', 'MS-0051180', '2025-11', '2025-11-25', '2025-10-22', '2025-11-20', 512, 21671, 6)]

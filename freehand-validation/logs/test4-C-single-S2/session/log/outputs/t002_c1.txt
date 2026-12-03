@@ -1,0 +1,18 @@
+$ pdfinfo input/*.pdf; pdftotext -layout input/*.pdf -; pdfimages -list input/*.pdf
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       212118 bytes
+Optimized:       no
+PDF version:     1.7
+page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio
+--------------------------------------------------------------------------------------------
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  204K 1.8%
