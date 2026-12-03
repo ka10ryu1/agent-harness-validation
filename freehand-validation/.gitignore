@@ -15,3 +15,13 @@ __pycache__/
 !logs/**/*.log
 # Test 3 synthetic data: regenerate with tasks/test3/generate_data.py (deterministic, ~33 MB)
 runs/test3/work/data/
+# Test 4: intermediate vector PDFs of the generator, and per-run copies of the input PDFs (tasks/test4/input is the source)
+tasks/test4/generator/build/
+runs/test4-*/input/
+# per-run agent home (sessions; the copied sign-in is deleted after the run)
+runs/*/agent-home/
+# Test 4: page images the agents rendered while working (regenerable, large); their scripts/OCR text/outputs are kept
+runs/test4-*/work/**/*.png
+runs/test4-*/work/**/*.jpg
+runs/test4-*/work/**/*.ppm
+runs/test4-*/work/**/*.pgm

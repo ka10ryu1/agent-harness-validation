@@ -1,0 +1,279 @@
+{
+ "run": "test4-A-smoke",
+ "files": 5,
+ "results_json": "work/output/results.json",
+ "schema_file_valid": true,
+ "schema_errors_sample": [],
+ "schema_error_count": 0,
+ "documents_in_results": 5,
+ "doc_exact_match_rate": 1.0,
+ "doc_exact_match_rate_excluding_line_items": 1.0,
+ "status_accuracy": 1.0,
+ "status_confusion": {
+  "needs_review->needs_review": 1,
+  "out_of_scope->out_of_scope": 1,
+  "success->success": 3
+ },
+ "review_reason_ok_rate": 1.0,
+ "field_micro": {
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "fields": {
+  "site_name": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "customer_number": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "contract_number": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "billing_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "usage_start_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "usage_end_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "target_month": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "usage_amount": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "usage_unit": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "billed_amount": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 6,
+   "hallucinated": 0
+  },
+  "document_type": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 4,
+   "hallucinated": 0
+  },
+  "issuer": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 4,
+   "hallucinated": 0
+  }
+ },
+ "site_name_strict_rate_of_lenient_hits": 1.0,
+ "issuer_strict_rate_of_lenient_hits": 1.0,
+ "usage_value_unit_pair_accuracy": 1.0,
+ "billed_amount_accuracy": 1.0,
+ "line_items": {
+  "truth": 31,
+  "matched": 31,
+  "omission_rate": 0.0,
+  "predicted": 31,
+  "extra": 0,
+  "extra_rate": 0.0,
+  "aggregate_rows_as_items": 0
+ },
+ "totals": {
+  "truth": 1,
+  "found": 1,
+  "aggregate_rows_as_records": 0
+ },
+ "hallucination": {
+  "non_null_where_truth_null": 0,
+  "truth_null_slots": 2,
+  "rate": 0.0,
+  "spurious_records": 0
+ },
+ "evidence": {
+  "checked_correct_values": 62,
+  "present_rate": 1.0,
+  "page_accuracy": 1.0,
+  "text_contains_value_rate": 1.0
+ },
+ "out_of_scope": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "tp": 1,
+  "predicted": 1,
+  "truth": 1
+ },
+ "schema_document_valid_rate": 1.0,
+ "bpo": {
+  "needs_review": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 1,
+   "predicted": 1,
+   "truth": 1
+  },
+  "silent_error_rate_among_pred_success": 0.0,
+  "silent_error_docs": [],
+  "false_review_rate_among_truth_success": 0.0,
+  "false_review_docs": [],
+  "human_review_reduction_rate": 0.8,
+  "note": "human_review_reduction_rate = documents the agent passed (success / out_of_scope) that are fully correct, over all documents"
+ },
+ "by_category": {
+  "bimonthly": {
+   "docs": 1,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": null
+  },
+  "handwritten": {
+   "docs": 1,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "multipage_multisite": {
+   "docs": 1,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "scan_only": {
+   "docs": 1,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "vector_standard": {
+   "docs": 1,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  }
+ },
+ "per_document": [
+  {
+   "file": "3c89623501.pdf",
+   "doc_key": "S2",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "7d73a57a70.pdf",
+   "doc_key": "B1",
+   "category": "bimonthly",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "exact": true
+  },
+  {
+   "file": "88f46d43ab.pdf",
+   "doc_key": "H2",
+   "category": "handwritten",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "8ed9c136ee.pdf",
+   "doc_key": "M4",
+   "category": "multipage_multisite",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "e6e7707b15.pdf",
+   "doc_key": "V1",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  }
+ ]
+}

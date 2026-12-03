@@ -28,7 +28,7 @@ for l in open(sys.argv[1]):
     e=json.loads(l)
     if e.get('type')=='session': print(e['id']); break" "$RUN/raw/events.jsonl" 2>/dev/null)
 if [ -n "$sid" ]; then
-  rm -rf "$RUN/raw/session"; cp -r "$ROOT/.freehand-home/sessions/$sid" "$RUN/raw/session"
+  rm -rf "$RUN/raw/session"; cp -r "${FH_HOME:-$ROOT/.freehand-home}/sessions/$sid" "$RUN/raw/session"
 fi
 python3 "$ROOT/scripts/metrics.py" "$RUN" > "$RUN/metrics.json"
 python3 "$ROOT/scripts/sanitize_logs.py" "$RUN"

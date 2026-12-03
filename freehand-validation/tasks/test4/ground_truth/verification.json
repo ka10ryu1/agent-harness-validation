@@ -1,0 +1,49 @@
+{
+ "problems": [],
+ "scan_ocr_qa": {
+  "S1": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 2
+  },
+  "S2": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 3
+  },
+  "S3": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 1
+  },
+  "S4": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 3
+  },
+  "S5": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 0
+  },
+  "M3": {
+   "numeric_tokens": 7,
+   "found_by_plain_tesseract": 0
+  },
+  "H1": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 2
+  },
+  "H2": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 2
+  },
+  "R1": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 0
+  },
+  "R2": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 2
+  },
+  "R3": {
+   "numeric_tokens": 3,
+   "found_by_plain_tesseract": 2
+  }
+ }
+}

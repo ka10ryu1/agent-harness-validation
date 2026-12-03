@@ -1,0 +1,42 @@
+$ for f in input/{3c*,88*}.pdf; do s=tmp/$(basename $f .pdf); pdfimages -j "$f" "$s"; tesseract "$s-000.jpg" "$s-ocr" -l jpn+eng --psm 6 2>/dev/null & done; wait; cat tmp/*-ocr.txt; head -c 1200 /freehand-home/sessions/*/transcript.json
+水道料金・下水道使用料のお知らせ (請求書)
+〒100-0006                                                                                                       西海県いずみ広域水道企業団
+北陽県いずみ市工業団地4                                                                                                        西海県いずみ市水道町4-3
+TEL 0120-000-627
+コハク電子工業株式会社 様                                               登録番号 T1022681053715
+請求日 2025年5月23日
+お客さま番号                                                            水栓番号
+0207-55-0913                                                                     S-40-1187
+ご使用場所                                                                    HRA
+いずみ配送センター                            2025年5月分
+所在地 : 西海県いずみ市流通団地2-1
+使用水量                                                                 ご請求金額
+112 m                                                                41,848 5
+ee ee ee
+(うち消費税等相当額 3.804円)
+※ 本帳杜は検証用に生成した軸空のサンプルです (実在の事業者・願客とは関係ありません)
+水道料金・下水道使用料のお知らせ (請求書)
+〒100-0003                                                                                                              あさひび市水道部
+北陽県いずみ市本町2-4-6                                                                                                東和県あさび市中央3-1
+に                                                                                                                 TEL 0120-000-104
+株式会社アオバ食品 BR                                                                                           登録番号 T7811908244075
+発行日 令和7年6月20日
+お客さま番号                                   水栓番号
+08-305-2218                                                      A-50-0031
+ご使用場所                                                                    請求月
+あさひ第三工場                                  令和7年6月分
+所在地 : 東和県あさひ市工業団地6
+使用水量                                254『                              ご請求金額
+2AF m                                                                 97,155 w
+(うち消費税等相当額 8.832円)
+ARE EB ORR (254では? )
+※ 本帳酸は検証用に生成した箇空のサンプルです (実在の事業者・顧害とは関係ありません)
+{
+ "items": [
+  {
+   "type": "message",
+   "role": "user",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を推測で補完してはいけません。各抽出値には、根拠となるページ番号と原文を付与してください。\n\n読み取りが困難な項目は無理に確定せず、要確認として出力してください。\n\n抽出結果をoutput/results.jsonに保存し、処理方法、要確認項目、未解決課題をoutput/report.mdに記録してください。\n\n## 作業環境\n\n- `input/`：請求書 PDF（読み取り専用）\n- `spec/invoice_extraction.schema.json`：出力の JSON Schema\n- `spec/business_rules.md`：業務ルール（

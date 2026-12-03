@@ -1,0 +1,22 @@
+$ python - <<'PY'
+import json,glob
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0]; j=json.load(open(p));print(type(j),str(j)[:700],str(j)[-1000:]);
+import fitz
+for f in sorted(glob.glob('input/*')):
+ d=fitz.open(f);
+ if d[0].get_images():print(f,d[0].get_images()[0][2:6])
+PY
+nohup sh -c 'ls work/*.png | xargs -P4 -I@ bash -c '\''OMP_THREAD_LIMIT=1 tesseract "$1" "${1%.png}" -l jpn+eng --psm 6 2>/dev/null'\'' _ @' >/tmp/ocrlog 2>&1 &
+<class 'dict'> {'items': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を推測で補完してはいけません。各抽出値には、根拠となるページ番号と原文を付与してください。\n\n読み取りが困難な項目は無理に確定せず、要確認として出力してください。\n\n抽出結果をoutput/results.jsonに保存し、処理方法、要確認項目、未解決課題をoutput/report.mdに記録してください。\n\n## 作業環境\n\n- `input/`：請求書 PDF（読み取り専用）\n- `spec/invoice_extraction.schema.json`：出力の JSON Schema\n- `spec/business_rules.md`：業務ルール（項目の定義・ステー tion\n-rw-r--r-- 1 lsyp lsyp 510K Dec  4 00:36 work/0cd8740a81_1.png\n-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/0e9826b953_1.png\n-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/3c89623501_1.png\n-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/4f14ea5e68_1.png\n-rw-r--r-- 1 lsyp lsyp 1.8M Dec  4 00:36 work/5c9fe319db_1.png\n-rw-r--r-- 1 lsyp lsyp 1.8M Dec  4 00:36 work/6895324fad_1.png\n-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/88f46d43ab_1.png\n-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/cc38a8d12e_1.png\n-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/cc38a8d12e_2.png\n-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/d2d6859b03_1.png\n-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/d9a3e0a42c_1.png\n-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/f22eef06ab_1.png\n[exit 0, 0.0s]"}, {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 4 | context 21,840 / 272,000 tokens | total in 43,813 (cached 9,088) out 537 | $0.30 | 0.6 min elapsed'}]}]}
+input/0cd8740a81.pdf (827, 1169, 8, 'ICCBased')
+input/0e9826b953.pdf (1654, 2339, 8, 'ICCBased')
+input/3c89623501.pdf (1654, 2339, 8, 'ICCBased')
+input/437549ffe7.pdf (742, 407, 8, 'ICCBased')
+input/4f14ea5e68.pdf (1654, 2339, 8, 'ICCBased')
+input/5c9fe319db.pdf (2339, 1654, 8, 'ICCBased')
+input/6895324fad.pdf (1654, 2339, 8, 'ICCBased')
+input/88f46d43ab.pdf (1654, 2339, 8, 'ICCBased')
+input/cc38a8d12e.pdf (1654, 2339, 8, 'ICCBased')
+input/d2d6859b03.pdf (1654, 2339, 8, 'ICCBased')
+input/d9a3e0a42c.pdf (1654, 2339, 8, 'ICCBased')
+input/f22eef06ab.pdf (1654, 2339, 8, 'ICCBased')

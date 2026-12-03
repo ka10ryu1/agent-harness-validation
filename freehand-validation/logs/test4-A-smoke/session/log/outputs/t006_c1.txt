@@ -1,0 +1,8 @@
+$ python - <<'PY'
+p='tmp/extract.py';s=open(p).read().replace("'ご使用量 842 kWh'","'ご使用量\\n842 kWh'").replace("'ご請求金額（税込） 36,596 円'","'ご請求金額（税込）\\n36,596 円'");open(p,'w').write(s)
+PY
+python tmp/extract.py
+ls -l output
+[('3c89623501.pdf', 1, [4]), ('7d73a57a70.pdf', 0, []), ('88f46d43ab.pdf', 1, [4]), ('8ed9c136ee.pdf', 3, [6, 5, 6]), ('e6e7707b15.pdf', 1, [6])]
+total 24
+-rw-r--r-- 1 lsyp lsyp 22463 Dec  4 00:28 results.json

@@ -1,0 +1,63 @@
+date: 2026-12-04T00:00:41+09:00
+## unpacked Ubuntu packages (.tools/ocr/root)
+Package: fonts-ipaexfont-gothic Version: 00401-5ubuntu1
+Package: fonts-ipaexfont-mincho Version: 00401-5ubuntu1
+Package: fonts-klee Version: 1.000-20210121-3
+Package: fonts-mplus Version: 063+git20221017+ds-2
+Package: fonts-seto Version: 6.20-8build1
+Package: libarchive13t64 Version: 3.8.5-1ubuntu2.3
+Package: libdeflate0 Version: 1.23-2ubuntu1
+Package: libgif7 Version: 5.2.2-1ubuntu3.2
+Package: libgomp1 Version: 16-20260322-1ubuntu1
+Package: libgpgme45 Version: 2.0.1-2ubuntu0.1
+Package: libgpgmepp7 Version: 2.0.0-2
+Package: libicu78 Version: 78.2-2ubuntu1
+Package: libjbig0 Version: 2.1-6.1ubuntu3
+Package: libjpeg-turbo8 Version: 2.1.5-4ubuntu4
+Package: libjpeg8 Version: 8c-2ubuntu12
+Package: libleptonica6 Version: 1.86.0-1
+Package: liblerc4 Version: 4.0.0+ds-5ubuntu2
+Package: libnspr4 Version: 2:4.38.2-1ubuntu1
+Package: libnss3 Version: 2:3.120-1ubuntu2.2
+Package: libopenjp2-7 Version: 2.5.4-1ubuntu0.1
+Package: libpoppler156 Version: 26.01.0-2ubuntu0.3
+Package: libtesseract5 Version: 5.5.0-1build1
+Package: libtiff6 Version: 4.7.0-3ubuntu5.2
+Package: libwebp7 Version: 1.5.0-0.1build1
+Package: libwebpmux3 Version: 1.5.0-0.1build1
+Package: poppler-utils Version: 26.01.0-2ubuntu0.3
+Package: tesseract-ocr-eng Version: 1:4.1.0-2build1
+Package: tesseract-ocr-jpn-vert Version: 1:4.1.0-2build1
+Package: tesseract-ocr-jpn Version: 1:4.1.0-2build1
+Package: tesseract-ocr-osd Version: 1:4.1.0-2build1
+Package: tesseract-ocr Version: 5.5.0-1build1
+## tools
+tesseract 5.5.0
+tesseract languages: eng jpn jpn_vert osd
+pdftoppm version 26.01.0
+## .tools/ocr-venv (agent)
+attrs==26.1.0
+jsonschema==4.25.1
+jsonschema-specifications==2025.9.1
+numpy==2.2.6
+opencv-python-headless==4.12.0.88
+packaging==26.4
+pillow==12.0.0
+pymupdf==1.26.5
+pytesseract==0.3.13
+referencing==0.37.0
+rpds-py==2026.9.1
+typing-extensions==4.16.0
+## .tools/gen-venv (host: generator / evaluator)
+attrs==26.1.0
+charset-normalizer==3.5.3
+jsonschema==4.25.1
+jsonschema-specifications==2025.9.1
+numpy==2.2.6
+opencv-python-headless==4.12.0.88
+pillow==12.0.0
+pymupdf==1.26.5
+referencing==0.37.0
+reportlab==4.4.4
+rpds-py==2026.9.1
+typing-extensions==4.16.0

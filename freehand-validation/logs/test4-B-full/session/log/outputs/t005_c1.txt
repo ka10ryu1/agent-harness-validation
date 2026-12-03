@@ -1,0 +1,8 @@
+$ identify tmp/5c*.jpg; tesseract tmp/5c*jpg stdout --psm 0 2>/dev/null; python tmp/view.py 689 88f cc3 d2d d9a f22
+/usr/bin/bash: line 1: identify: command not found
+Page number: 0
+Orientation in degrees: 90
+Rotate: 270
+Orientation confidence: 3.17
+Script: Latin
+Script confidence: 0.20

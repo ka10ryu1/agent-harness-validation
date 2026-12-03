@@ -22,13 +22,24 @@ for l in (raw / "events.jsonl").read_text().splitlines():
 if result:
     m["status"] = result.get("status"); m["usage"] = result.get("usage")
 calls, reasoning = 0, 0
+edits, view_edits, images_viewed, failed_calls = 0, 0, 0, 0
 j = raw / "session/log/journal.jsonl"
 if j.exists():
     for l in j.read_text().splitlines():
         e = json.loads(l)
         if e.get("kind") == "model_call":
             calls += 1; reasoning += e.get("reasoning_tokens") or 0
+            failed_calls += e.get("status") not in (None, "completed")
+        elif e.get("kind") == "transcript_edit":
+            # the model editing its own context; an edit that only adds images is how it views an image
+            if e.get("viewed"):
+                view_edits += 1; images_viewed += len(e["viewed"])
+            else:
+                edits += 1
 m["journal_model_calls"] = calls; m["reasoning_tokens"] = reasoning
+m["model_calls_not_completed"] = failed_calls
+m["context_self_edits"] = edits                 # transcript.json edits other than adding images
+m["image_view_edits"] = view_edits; m["images_viewed"] = images_viewed
 ctx = [int(x.replace(",", "")) for x in re.findall(r"context ([\d,]+) /", (raw / "session/log/harness.log").read_text())] \
     if (raw / "session/log/harness.log").exists() else []
 m["context_max_tokens"] = max(ctx) if ctx else None

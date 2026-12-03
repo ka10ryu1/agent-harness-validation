@@ -1,0 +1,8 @@
+$ python - <<'PY'
+import json,glob,base64,io
+from PIL import Image
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open(p)); c=j['items'][0]['content'];
+for f in sorted(glob.glob('tmp/*.jpg')):
+ im=Image.open(f); im=im.crop((50,50,1610,1910)); im.thumbnail((1300,1600)); b=io.BytesIO(); im.save(b,'JPEG',quality=87);c.extend([{'type':'input_text','text':f},{'type':'input_image','image_url':'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()}]);
+json.dump(j,open(p,'w'),ensure_ascii=False)
+PY

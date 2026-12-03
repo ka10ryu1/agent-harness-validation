@@ -1,10 +1,11 @@
-"""Write a sanitized copy (opaque encrypted reasoning blobs removed) of a run's raw logs to logs/<run>/ (emails, bearer/JWT tokens, API-key-like strings masked).
+"""Write a sanitized copy (opaque encrypted reasoning blobs and base64 image payloads removed) of a run's raw logs to logs/<run>/ (emails, bearer/JWT tokens, API-key-like strings masked).
 auth.json is never in a session directory; raw/ itself stays git-ignored."""
 import re, shutil, sys
 from pathlib import Path
 
 run = Path(sys.argv[1]); out = run.parents[1] / "logs" / run.name
 PAT = [(re.compile(r'"encrypted_content"\s*:\s*"[^"]*"'), '"encrypted_content": "<encrypted>"'),
+       (re.compile(r"data:image/([a-z]+);base64,[A-Za-z0-9+/=]{64,}"), r"data:image/\1;base64,<image omitted>"),
        (re.compile(r"[A-Za-z0-9._%+-]+@(?!example\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "<email>"),
        (re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"), "<jwt>"),
        (re.compile(r"(?i)bearer\s+[A-Za-z0-9._-]{16,}"), "Bearer <token>"),
