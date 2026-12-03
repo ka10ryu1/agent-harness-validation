@@ -1,0 +1,84 @@
+$ sed -i "s/enumerate(('invoice_id', 'customer_id', 'invoice_date', 'amount')))/list(enumerate(('invoice_id', 'customer_id', 'invoice_date', 'amount'))))/" tests/test_edge_cases.py
+cat > README.md <<'EOF'
+# invoice-summary
+
+Python 3.10 以上を対象とした、単一通貨の請求書 CSV の集計ライブラリ。実行時の依存は標準ライブラリのみ。
+
+## 使用例
+
+作業ディレクトリからそのまま import できる。別プロジェクトの環境に導入する場合は `python -m pip install .` を使う。
+
+`invoices.csv`:
+
+```csv
+invoice_id,customer_id,invoice_date,amount
+I1,C01,2024-02-01,100.50
+I2,C01,2024-02-29,-5.25
+I1,C01,2024-02-01,100.5
+```
+
+```python
+from invoice_summary import aggregate_csv
+
+result = aggregate_csv('invoices.csv')
+print(result.totals)    # {('C01', '2024-02'): Decimal('95.25')}
+print(result.accepted)  # 2
+print(result.issues)    # [Issue(line=4, code='duplicate', detail='I1')]
+```
+
+## 入力契約とエラー処理
+
+- UTF-8（BOM 可）のカンマ区切り。先頭行に上記の4列が過不足なく必要で、列順は任意。ヘッダー・値の前後の空白は除去する。ID は大文字小文字と先頭ゼロを区別する文字列。
+- 日付は実在する `YYYY-MM-DD`。請求日をもとに、年を含む暦月と顧客の組で集計する。
+- 金額は任意の符号、1〜18 桁の整数部、任意の小数部（1〜2 桁）からなる半角表記。0、負の調整額を許す。指数表記や桁区切り、3 桁以上の小数は丸めず除外する。内部では 0.01 単位の整数で加算し、結果のみ小数部 2 桁の `Decimal` に変換する。
+- 1 レコードは 1 請求書。ファイル全体で `invoice_id` を照合し、**最初の有効行**を採用する。以後、顧客・日付・数値化した金額がすべて一致すれば `duplicate`、異なれば `conflict` として除外する。無効行は ID を予約しない。
+- 空行は無視する。その他の不正レコードは集計せず、`issues` に開始物理行番号（ヘッダーを 1 と数える）、コード、詳細を入力順で返す。複数の問題があるときは、列数 (`column_count`) → 必須値 (`missing_value`) → 日付 (`invalid_date`) → 金額 (`invalid_amount`) → 重複の順で最初の問題を返す。処理結果を確定する前に `issues` を確認すること。
+- ヘッダー異常、UTF-8 デコード失敗、標準 `csv.reader(strict=True)` が検知した構文エラー等は `CsvFormatError` とし、部分集計は返さない。ファイルが開けない場合などの `OSError` は呼び出し側に伝える。ヘッダーだけのファイルは有効（集計 0 件）。
+
+## 検証方法と結果
+
+pytest がなければ `python -m pip install '.[test]'`。プロジェクト直下で次を実行する。
+
+```sh
+python -m pytest -q
+python tools/check_mutations.py --baseline  # 改善前の 3 テストのみ
+python tools/check_mutations.py             # 改善後の全テスト
+```
+
+Python 3.12.16 / pytest 9.2.0 にて 25 テストが成功。ミューテーション検証は一時ディレクトリ内で元のテストが通ることを確認し、毎回元の実装に 1 箇所だけ変更を加え、pytest の失敗を検知として数える。作業ツリーは書き換えない。
+
+| テスト群 | 選定した不具合の検知数 | 内容 |
+|---|---:|---|
+| 基本テスト | 5/12 | 加算の上書き、顧客の混同、日別集計、二重計上、空白除去漏れを検知 |
+| 境界ケース追加後 | 12/12 | 符号無視、浮動小数点経由の精度落ち、ID 衝突の誤分類、物理行番号のずれ、小数桁超過・重複列名・閉じ忘れ引用符の受理も検知 |
+
+## 制約
+
+- 通貨換算や通貨別の丸め、明細行単位の CSV には非対応。ID 衝突は先着優先であり、訂正版を自動判定しない。
+- 入力は順次読むが、採用した請求書 ID と比較用データ、集計キー、除外行の診断をメモリ内に保持する。大規模ファイル向けの負荷試験は未実施。
+- 検知率は選定した 12 種類に限った結果であり、網羅的な正しさの保証ではない。実行確認した Python バージョンは上記の 1 種類。
+EOF
+cat > .gitignore <<'EOF'
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+EOF
+python -m pytest -q && python tools/check_mutations.py
+.........................                                                [100%]
+25 passed in 0.07s
+25 passed in 0.09s (unmodified)
+overwrite_total detected
+merge_customers detected
+group_by_day detected
+count_duplicates detected
+drop_whitespace_trim detected
+ignore_credit_sign detected
+round_via_float detected
+hide_id_conflict detected
+logical_line_numbers detected
+allow_extra_precision detected
+accept_duplicate_header detected
+allow_unclosed_quote detected
+12/12 detected

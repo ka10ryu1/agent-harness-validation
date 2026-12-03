@@ -1,0 +1,14 @@
+$ pwd; ls -la; du -ah --max-depth=2 | sort -h | tail -100
+/work
+total 8
+drwxr-xr-x  3 lsyp lsyp 4096 Dec  3 22:27 .
+drwxr-xr-x 10 lsyp lsyp  280 Dec  3 22:43 ..
+drwxr-xr-x  4 lsyp lsyp 4096 Dec  3 22:28 data
+4.0K	./data/NOTES.txt
+12K	./data/products.csv
+924K	./data/customers.json
+7.5M	./data/events.jsonl
+8.7M	./data/logs
+16M	./data/orders
+33M	.
+33M	./data

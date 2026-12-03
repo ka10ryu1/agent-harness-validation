@@ -1,0 +1,71 @@
+$ python - <<'PY'
+try: import pandas; print(pandas.__version__)
+except ImportError: print('no pandas')
+PY
+wc -l data/{orders/*,logs/*,events*,products*}; for p in data/logs/*; do echo ====; cut -d' ' -f2 "$p" |sort|uniq -c|sort -rn|head; grep -v ' INFO ' "$p"|head ; done; tail -5 data/events.jsonl
+no pandas
+   20491 data/orders/orders_2025-01.csv
+   18329 data/orders/orders_2025-02.csv
+   20265 data/orders/orders_2025-03.csv
+   19935 data/orders/orders_2025-04.csv
+   20560 data/orders/orders_2025-05.csv
+   19819 data/orders/orders_2025-06.csv
+   20623 data/orders/orders_2025-07.csv
+   20442 data/orders/orders_2025-08.csv
+   19510 data/orders/orders_2025-09.csv
+   20351 data/orders/orders_2025-10.csv
+   19621 data/orders/orders_2025-11.csv
+   20567 data/orders/orders_2025-12.csv
+   50000 data/logs/app-1.log
+   53000 data/logs/app-2.log
+   50000 data/logs/app-3.log
+   60000 data/events.jsonl
+     401 data/products.csv
+  453914 total
+====
+  45011 INFO
+   3995 WARN
+    994 ERROR
+2025-01-06T16:46:33 WARN  [worker] slow response rid=fad08786
+2025-01-25T15:47:25 WARN  [api] slow response rid=95a816f4
+2025-01-30T14:24:59 WARN  [api] slow response rid=10f8ee13
+2025-09-30T17:11:33 WARN  [payment] slow response rid=db54283d
+2025-04-05T20:01:27 WARN  [worker] slow response rid=cc87dddb
+2025-02-18T10:37:44 WARN  [payment] slow response rid=235e34e6
+2025-12-18T12:08:48 WARN  [search] slow response rid=9b3d0976
+2025-03-02T15:07:45 WARN  [worker] slow response rid=bbccbc18
+2025-05-28T23:51:57 WARN  [worker] slow response rid=49d6773e
+2025-12-06T20:17:40 ERROR [api] upstream timeout rid=97b739df
+====
+  45014 INFO
+   4000 WARN
+   3986 ERROR
+2025-09-15T11:22:15 ERROR [payment] upstream timeout rid=2f5fa315
+2025-06-11T21:26:32 ERROR [search] upstream timeout rid=8ed7e7e3
+2025-09-02T18:37:56 WARN  [api] slow response rid=df4913fc
+2025-08-02T08:09:23 WARN  [api] slow response rid=9f82bc4c
+2025-09-26T17:04:14 WARN  [api] slow response rid=d51e4a73
+2025-09-16T22:00:25 WARN  [api] slow response rid=168b92c9
+2025-12-30T15:54:52 WARN  [search] slow response rid=3c6bfbaa
+2025-12-27T13:30:24 WARN  [api] slow response rid=b0fb0c26
+2025-12-18T17:18:26 WARN  [payment] slow response rid=2d3d3606
+2025-09-29T14:22:46 WARN  [worker] slow response rid=4f87018a
+====
+  45066 INFO
+   3945 WARN
+    989 ERROR
+2025-08-09T18:59:49 WARN  [payment] slow response rid=dfa2cd38
+2025-03-18T01:18:02 WARN  [worker] slow response rid=7a6e3a25
+2025-12-06T21:07:59 WARN  [payment] slow response rid=cc1329d9
+2025-09-22T01:24:17 WARN  [api] slow response rid=c3f9624e
+2025-10-09T23:05:12 WARN  [worker] slow response rid=58c21829
+2025-05-05T01:27:33 WARN  [search] slow response rid=53596e33
+2025-06-24T11:14:58 ERROR [worker] upstream timeout rid=bea1da94
+2025-07-27T10:39:37 WARN  [payment] slow response rid=27c7e13d
+2025-05-01T12:30:22 WARN  [api] slow response rid=26b93b60
+2025-06-22T15:50:19 WARN  [api] slow response rid=6088d2cc
+{"event_id": 59996, "ts": "2025-09-20T17:37:08", "customer_id": "C04424", "type": "view", "session": "s28825", "latency_ms": 166}
+{"event_id": 59997, "ts": "2025-03-20T19:32:17", "customer_id": "C00907", "type": "view", "session": "s4596", "latency_ms": 244}
+{"event_id": 59998, "ts": "2025-08-11T02:19:24", "customer_id": "C00569", "type": "checkout", "session": "s11655", "latency_ms": 204}
+{"event_id": 59999, "ts": "2025-08-29T07:23:17", "customer_id": "C03612", "type": "add_to_cart", "session": "s2739", "latency_ms": 147}
+{"event_id": 60000, "ts": "2025-07-26T05:11:08", "customer_id": "C01470", "type": "search", "session": "s31971", "latency_ms": 113}

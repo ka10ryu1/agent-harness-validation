@@ -1,0 +1,15 @@
+$ python3 - <<'PY'
+p='analyze.py'
+s=open(p).read().replace('gross, clean, amounts, cats = Counter(), Counter(), [], Counter()', 'gross, clean, amounts, cats = Counter(), Counter(), [], Counter()\n    held = defaultdict(Counter); years = Counter(); extremes = []').replace("m.update(dict(delimiter=dialect.delimiter, payment_column=hdr[-2]))", "m['delimiter'] = dialect.delimiter; m['payment_column'] = hdr[-2]").replace('flags.update(issues)', 'flags.update(sorted(issues))').replace('unique_flags.update(issues)','unique_flags.update(sorted(issues))').replace("if issues: unique_flags['any']+=1", "if issues: unique_flags['any']+=1\n                if 'outside_FY' in issues: years[t.year]+=1\n                if 'qty_extreme' in issues: extremes.append(q)").replace("if not issues.intersection({'qty_extreme','price_mismatch','product_unknown'}):", "reasons = sorted(issues.intersection({'qty_extreme','price_mismatch','product_unknown'}))\n                    if reasons:\n                        part=held['+'.join(reasons)]; part['n']+=1; part['sum100']+=a\n                    else:").replace('price=stats(prices), ts_range=', 'held=held, outside_years=years, extreme_qty_range=[min(extremes),max(extremes)] if extremes else [], price=stats(prices), ts_range=')
+open(p,'w').write(s)
+PY
+python3 analyze.py && python3 - <<'PY'
+import json,calendar
+r=json.load(open('metrics.json'));o=r['orders'];f=o['files'];print(o['held'],o['outside_years']);print([(m,round(x['unique']/calendar.monthrange(2025,int(m[-2:]))[1],1)) for m,x in f.items()]);print('diff',(o['gross']['sum100']-o['clean']['sum100'])/100,1-o['clean']['sum100']/o['gross']['sum100']);print('clean shares', {k:round(v/o['clean']['sum100']*100,2) for k,v in o['category_sum100'].items()});print('logs',5969/153000,3012/3419,(5969-3012)/(153000-3419));print({k:sum(x[k] for x in f.values()) for k in ['unique','raw','extra','clean_n','clean_sum100']})
+PY
+{'qty_extreme': {'n': 35, 'sum100': 48026661435}, 'product_unknown': {'n': 179, 'sum100': 239507910}, 'price_mismatch': {'n': 27, 'sum100': 4349788500}} {'2031': 60}
+[('2025-01', 659.3), ('2025-02', 653.6), ('2025-03', 652.1), ('2025-04', 663.2), ('2025-05', 661.9), ('2025-06', 659.1), ('2025-07', 663.7), ('2025-08', 657.9), ('2025-09', 649.3), ('2025-10', 655.2), ('2025-11', 652.4), ('2025-12', 662.0)]
+diff 526159578.45 0.14119360586414031
+clean shares {'Electronics': 53.74, 'Books': 3.85, 'Home': 14.09, 'Toys': 6.36, 'Food': 2.76, 'Sports': 19.19}
+logs 0.039013071895424835 0.8809593448376718 0.019768553492756434
+{'unique': 240000, 'raw': 240501, 'extra': 500, 'clean_n': 214581, 'clean_sum100': 320035179740}
