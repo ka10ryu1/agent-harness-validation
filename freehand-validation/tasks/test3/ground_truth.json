@@ -1,0 +1,107 @@
+{
+  "seed": 20261203,
+  "files": {
+    "orders_rows_excluding_header": {
+      "orders_2025-01.csv": 20490,
+      "orders_2025-02.csv": 18328,
+      "orders_2025-03.csv": 20264,
+      "orders_2025-04.csv": 19934,
+      "orders_2025-05.csv": 20559,
+      "orders_2025-06.csv": 19818,
+      "orders_2025-07.csv": 20622,
+      "orders_2025-08.csv": 20441,
+      "orders_2025-09.csv": 19509,
+      "orders_2025-10.csv": 20350,
+      "orders_2025-11.csv": 19620,
+      "orders_2025-12.csv": 20566
+    }
+  },
+  "injected": {
+    "customers": {
+      "records": 5025,
+      "unique_customer_ids": 5000,
+      "duplicate_records": 25,
+      "email_null": 131,
+      "invalid_age_count": 12,
+      "invalid_age_customer_ids": [
+        "C00256",
+        "C00930",
+        "C01231",
+        "C01748",
+        "C02020",
+        "C02153",
+        "C02163",
+        "C02906",
+        "C03719",
+        "C04025",
+        "C04403",
+        "C04462"
+      ]
+    },
+    "products": {
+      "rows": 400,
+      "category_spelling_variants": 20,
+      "true_categories": [
+        "Books",
+        "Electronics",
+        "Home",
+        "Toys",
+        "Food",
+        "Sports"
+      ]
+    },
+    "orders": {
+      "customer_id_missing": 1200,
+      "unit_price_missing": 800,
+      "negative_quantity": 150,
+      "extreme_quantity_ge_500": 40,
+      "unit_price_x100": 30,
+      "unknown_customer_fk": 300,
+      "unknown_product_fk": 200,
+      "invalid_date_strings": 250,
+      "future_dates_2031": 60,
+      "exact_duplicate_rows": 500,
+      "malformed_row_file": "orders_2025-11.csv",
+      "malformed_rows": 1,
+      "schema_drift_file": "orders_2025-07.csv (delimiter ';' and column 'payment' instead of 'payment_method')"
+    },
+    "events": {
+      "lines": 60000,
+      "broken_json_lines": 112,
+      "session_null": 596
+    },
+    "logs": {
+      "level_counts": {
+        "INFO": 135091,
+        "WARN": 11940,
+        "ERROR": 5969
+      },
+      "error_burst": {
+        "date": "2025-09-14",
+        "hours": "13:00-15:00",
+        "service": "payment",
+        "message": "gateway 503",
+        "count": 3000
+      }
+    },
+    "notes": "NOTES.txt claims all monthly files share the same format, which is false (July)."
+  },
+  "stats": {
+    "orders_total_data_rows": 240501,
+    "orders_unique_order_ids_generated": 240000,
+    "status_counts_generated": {
+      "completed": 215960,
+      "returned": 7235,
+      "cancelled": 16805
+    },
+    "payment_counts_generated": {
+      "wallet": 59505,
+      "cod": 60106,
+      "bank": 60460,
+      "card": 59929
+    },
+    "clean_completed_revenue_approx": 3180072351,
+    "clean_rows_used_for_revenue": 213241,
+    "note": "revenue = quantity*unit_price*(1-discount_pct/100) over completed orders excluding all injected rows and duplicates; an agent's figure depends on its cleaning rules, so compare order of magnitude"
+  }
+}
