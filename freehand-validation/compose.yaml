@@ -1,0 +1,27 @@
+# Docker alternative to scripts/fh-sandbox.sh (Docker is not installed on this machine yet; see README).
+#   WORKDIR=runs/test1 docker compose run --rm freehand -p "..."
+# Sign in on the host first with scripts/login.sh (the ChatGPT callback cannot reach a container), which writes
+# ./.freehand-home; it is mounted here as the container's Freehand home.
+services:
+  freehand:
+    build:
+      context: docker
+      args:
+        FREEHAND_VERSION: "0.1.1"
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+    image: freehand-validation:0.1.1
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /work
+    volumes:
+      - "${WORKDIR:-./runs/scratch}:/work"     # only the task directory
+      - "./.freehand-home:/freehand-home"      # sign-in, sessions (never your real ~/.freehand)
+    environment:
+      FREEHAND_HOME: /freehand-home
+    # hardening: no privileges, no extra capabilities, no published ports, no docker socket
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp", "/home/agent"]
+    stdin_open: true
+    tty: true
