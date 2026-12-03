@@ -299,15 +299,22 @@
 ```bash
 cd freehand-validation
 ./scripts/setup.sh && ./scripts/verify-sandbox.sh && ./scripts/login.sh
-# Test 3 のデータ（Git 管理外、決定論的に再生成）
-.venv/bin/python -I tasks/test3/generate_data.py runs/test3/work/data tasks/test3/ground_truth.json
-./scripts/run_task.sh test1 tasks/test1/prompt.md gpt-6.2-astra high 60
-./scripts/run_task.sh test2 tasks/test2/prompt.md gpt-6.2-astra high 60
-./scripts/run_task.sh test3 tasks/test3/prompt.md gpt-6.2-astra high 60
-./scripts/run_codex_task.sh test2-codex-r1 tasks/test2/prompt.md gpt-6.2-astra high 60   # 要 Codex サインイン
-./scripts/external_check.sh test1 test1
-ADAPTER_FUNC=aggregate_csv ./scripts/external_check_test2.sh test2 tasks/test2/adapters/generic.py invoice_summary/core.py
+# 再実行は必ず新しい run 名で行う（実行済みの run 名はランナーが拒否する：前回の成果物が初期状態に混ざるのを防ぐため）
+./scripts/run_task.sh test1-rerun tasks/test1/prompt.md gpt-6.2-astra high 60
+./scripts/run_task.sh test2-rerun tasks/test2/prompt.md gpt-6.2-astra high 60
+# Test 3：入力データだけを新しい run の work/ に用意してから実行（決定論的に再生成、Git 管理外）
+.venv/bin/python -I tasks/test3/generate_data.py runs/test3-rerun/work/data /tmp/ground_truth.json
+cmp <(python3 -c 'import json;d=json.load(open("/tmp/ground_truth.json"));print(json.dumps(d,sort_keys=True))') \
+    <(python3 -c 'import json;d=json.load(open("tasks/test3/ground_truth.json"));print(json.dumps(d,sort_keys=True))') && echo "same data as this report"
+./scripts/run_task.sh test3-rerun tasks/test3/prompt.md gpt-6.2-astra high 60
+./scripts/run_codex_task.sh test2-codex-rerun tasks/test2/prompt.md gpt-6.2-astra high 60   # 要 Codex サインイン
+# 外部検証（終了コード 0 = 全項目合格、1 = 不合格あり）。成果物の API に合うアダプタと関数名を指定する
+./scripts/external_check.sh test1 test1-rerun
+ADAPTER_FUNC=aggregate_csv ./scripts/external_check_test2.sh test2-rerun tasks/test2/adapters/generic.py invoice_summary/core.py
 ```
+
+ランナー（`run_task.sh` / `run_codex_task.sh`）は、ログと指標を必ず回収したうえで、エージェント実行の終了コード（タイムアウトは 124）を返す。
+外部検証スクリプトは不合格があれば非ゼロで終了する。本レポートの run では、Codex r2 だけが小数金額の隠しデータで不一致となり終了コード 1（§7.2 の※、仕様選択の違い）、他はすべて 0。
 
 | 保存物 | 場所 |
 |---|---|

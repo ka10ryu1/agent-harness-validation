@@ -110,6 +110,10 @@ W=runs/myproject                                         # Freehand に触らせ
 - Web UI は WSL の 127.0.0.1 で待ち受ける。表示された `http://127.0.0.1:8123/?token=...` を Windows のブラウザで開く（token の無いアクセスは 403）。
 - 検証タスクの実行：`./scripts/run_task.sh <run名> <prompt.md> [model] [effort] [timeout分]`
   → `runs/<run名>/work` が作業場所、`metrics.json` が指標、`logs/<run名>/` がマスク済みログ。
+  - run 名は毎回新しくする（実行済みの run 名は拒否される）。`work/` に事前に置いたファイルは、エージェントの初期状態としてそのまま渡される。
+  - 終了コードはエージェント実行のもの（成功 0、タイムアウト 124）。ログと指標は失敗時も回収される。
+- 外部検証：`./scripts/external_check.sh <test> <run名>`（Test 1）、`./scripts/external_check_test2.sh <run名> <adapter> "<ソース>"`（Test 2）。
+  サンドボックス内で実行し、不合格があれば非ゼロで終了する。
 
 ## 6. セキュリティ上の注意
 
