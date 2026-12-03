@@ -1,0 +1,14 @@
+$ python tools/check_mutations.py
+overwrite_subtotal: detected
+omit_customer: detected
+drop_month: detected
+count_duplicates: detected
+keep_conflicting_id: detected
+ignore_day_in_duplicate: detected
+lose_negative_sign: detected
+misread_tenths: detected
+accept_compact_date: detected
+keep_whitespace: detected
+allow_duplicate_header: detected
+round_large_amount: detected
+Detected 12/12
