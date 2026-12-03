@@ -1,8 +1,11 @@
-agent tests (pytest): 29 passed in 0.08s
+agent tests (pytest): 29 passed in 0.09s
 hidden (decimal amounts) totals match: False
   got={'A|2025-02': '10.00', 'B|2025-01': '200.00', 'C|2024-12': '5.00'}
   exp={'A|2025-01': '150.50', 'A|2025-02': '10.00', 'B|2025-01': '200.00', 'C|2025-03': '-20.25', 'C|2024-12': '5.00'}
-hidden (decimal amounts) accepted/excluded: None / 10 (expected 6 / 7)
+hidden (decimal amounts) accepted/excluded: None / 10 (expected 6 / 7; accepted is skipped when the library does not report it)
+FAIL: hidden (decimal amounts): totals differs
+FAIL: hidden (decimal amounts): excluded count differs
 hidden (integer amounts) totals match: True
-hidden (integer amounts) accepted/excluded: None / 7 (expected 6 / 7)
+hidden (integer amounts) accepted/excluded: None / 7 (expected 6 / 7; accepted is skipped when the library does not report it)
 independent mutation: {"mutants_total_sites": 33, "mutants_run": 33, "killed": 30, "survived": 3, "mutation_score": 0.909, "by_result": {"survived": 3, "killed": 30}}
+external checks: FAIL (1)

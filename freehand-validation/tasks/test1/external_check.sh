@@ -26,3 +26,4 @@ d=json.loads(sys.argv[1]); assert d['count']==300000 and d['sum']==sum(vals), d"
 out=$(python3 /work/csv_summary.py --help) && ok "--help works" || ng "--help"
 grep -rqE "^\s*(import|from) (pandas|numpy|click|typer)" /work/*.py && ng "uses non-stdlib" || ok "stdlib only"
 echo "external: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
