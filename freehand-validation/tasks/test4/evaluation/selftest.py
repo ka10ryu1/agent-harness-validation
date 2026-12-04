@@ -83,6 +83,22 @@ def main():
     chk(o["out_of_scope"]["recall"] == 0.5, "out-of-scope recall")
     chk(set(o["bpo"]["silent_error_docs"]) == {"V1", "X1", "A1", "V3"}, f"silent {o['bpo']['silent_error_docs']}")
     chk(o["fields"]["customer_number"]["accuracy"] < 1, "leading zero not detected")
+    # blank line-item descriptions must not match on the amount alone
+    blank = copy.deepcopy(res)
+    for d in blank["documents"]:
+        if key[d["file_name"]] == "V1":
+            for it in d["records"][0]["line_items"]:
+                it["description"] = " "
+    o = run_eval(blank)
+    chk("V1" in o["bpo"]["silent_error_docs"] and o["line_items"]["omission_rate"] > 0, "blank item descriptions matched")
+    # schema-invalid output (wrong collection types) must still be evaluated, not crash
+    for broken in ({"documents": None}, {"documents": [{"file_name": d["file_name"], "status": "success", "review_reasons": None,
+                   "records": [{"line_items": None, "evidence": None}], "totals": None, "evidence": None} for d in res["documents"]]}, []):
+        try:
+            o = run_eval(broken)
+            chk(o["schema_file_valid"] is False and o["doc_exact_match_rate"] < 1, f"broken output scored {o['doc_exact_match_rate']}")
+        except subprocess.CalledProcessError as e:
+            fails.append(f"evaluate.py crashed on schema-invalid output: {e.stderr.decode()[-300:]}")
     print("selftest:", "PASS" if not fails else "FAIL")
     for f in fails:
         print("  -", f)

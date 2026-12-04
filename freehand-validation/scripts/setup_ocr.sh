@@ -20,18 +20,21 @@ WANT=(poppler-utils tesseract-ocr tesseract-ocr-jpn tesseract-ocr-jpn-vert tesse
       fonts-ipaexfont-gothic fonts-ipaexfont-mincho fonts-mplus fonts-seto fonts-klee)
 
 mkdir -p "$OCR/debs" "$OCR/root" "$OCR/bin"
-# 1. resolve the packages (and their dependencies) that the host does not have
+# 1. resolve the packages to unpack: every requested package (the wrappers, the version record and the generator's
+#    fonts all use the private copy under .tools/ocr/root, even if the host has the package), plus those of their
+#    dependencies that the host does not have
 mapfile -t NEED < <(python3 - "${WANT[@]}" <<'EOF'
 import subprocess, sys
 def installed(p):
     r = subprocess.run(["dpkg-query", "-W", "-f=${Status}", p], capture_output=True, text=True)
     return "install ok installed" in r.stdout
+top = set(sys.argv[1:])
 seen, need, stack = set(), [], list(sys.argv[1:])
 while stack:
     p = stack.pop()
     if p in seen: continue
     seen.add(p)
-    if installed(p): continue
+    if installed(p) and p not in top: continue
     out = subprocess.run(["apt-cache", "show", "--no-all-versions", p], capture_output=True, text=True).stdout
     if not out: sys.exit(f"package not found: {p}")
     need.append(p)

@@ -35,6 +35,16 @@ def nfkc(s):
     return unicodedata.normalize("NFKC", str(s))
 
 
+def lst(x):
+    """A collection from the agent's JSON, or [] if it is missing or has the wrong type (schema errors are reported
+    separately; the evaluation must still be written for schema-invalid output)."""
+    return x if isinstance(x, list) else []
+
+
+def dct(x):
+    return x if isinstance(x, dict) else {}
+
+
 def n_text(s):
     s = re.sub(r"\s+", "", nfkc(s))
     return re.sub(f"[{HYPH[:8]}]", "-", s)
@@ -97,7 +107,9 @@ def item_match(pred_items, truth_items):
         for k, p in enumerate(pred_items):
             if k in used or not isinstance(p, dict) or p.get("amount") != t["amount"]:
                 continue
-            a, b = n_text(p.get("description", "")), n_text(t["description"])
+            a, b = n_text(p.get("description") or ""), n_text(t["description"])
+            if not a:   # a blank description is "contained" in every label: never match on the amount alone
+                continue
             sim = len(set(a) & set(b)) / max(1, len(set(b)))
             if a == b or b in a or a in b or sim >= 0.6:
                 used.add(k); hit += 1
@@ -132,7 +144,7 @@ def main():
     docschema = {"$schema": schema["$schema"], "$defs": schema["$defs"], "$ref": "#/$defs/document"}
     DV = jsonschema.Draft202012Validator(docschema)
     preds = {}
-    for d in (pred_all or {}).get("documents", []) if isinstance(pred_all, dict) else []:
+    for d in lst(dct(pred_all).get("documents")):
         if isinstance(d, dict) and isinstance(d.get("file_name"), str):
             preds.setdefault(Path(d["file_name"]).name, d)
     # ---- per document
@@ -152,7 +164,7 @@ def main():
         row["schema_valid"] = bool(p) and DV.is_valid(p)
         status_pairs.append((exp["status"], row["pred_status"]))
         row["status_ok"] = row["pred_status"] == exp["status"]
-        reasons = [r.get("code") for r in (p or {}).get("review_reasons", []) if isinstance(r, dict)]
+        reasons = [r.get("code") for r in lst((p or {}).get("review_reasons")) if isinstance(r, dict)]
         row["reason_ok"] = (not exp["accepted_review_reasons"]) or any(c in exp["accepted_review_reasons"] for c in reasons)
         if not p:
             row["errors"].append("document missing from results.json")
@@ -172,13 +184,13 @@ def main():
                 row["errors"].append(f"{fld}: pred={pv!r} truth={tv!r}")
         if p and exp["issuer"] is not None and eq("issuer", p.get("issuer"), exp["issuer"]):
             strict["issuer_strict"] += eq("issuer", p.get("issuer"), exp["issuer"], lenient=False); strict["issuer_n"] += 1
-            pe = (p.get("evidence") or {}).get("issuer") or {}
+            pe = dct(dct(p.get("evidence")).get("issuer"))
             ev["checked"] += 1
             ev["present"] += bool(pe)
             ev["page_ok"] += pe.get("page") in {e["page"] for e in exp["issuer_evidence"]}
             ev["text_ok"] += any(n_ev(e["text"]) in n_ev(pe.get("text", "")) for e in exp["issuer_evidence"])
         trecs = exp["records"]
-        precs = [r for r in (p.get("records") or [] if p else []) if isinstance(r, dict)]
+        precs = [r for r in lst(p.get("records") if p else None) if isinstance(r, dict)]
         m = match_records(precs, trecs)
         all_ok = len(precs) == len(trecs) and len(m) == len(trecs)
         items_ok = True
@@ -207,7 +219,7 @@ def main():
                     strict["site_strict"] += eq(fld, pv, tv, lenient=False); strict["site_n"] += 1
                 # evidence for correct non-null values
                 if ok and tv is not None:
-                    pe = (pr.get("evidence") or {}).get(fld) or {}
+                    pe = dct(dct(pr.get("evidence")).get(fld))
                     te = tr["evidence"].get(fld, [])
                     ev["checked"] += 1
                     ev["present"] += bool(pe)
@@ -220,7 +232,7 @@ def main():
                 items_tot["usage_pairs_ok"] += eq("usage_amount", pr.get("usage_amount"), tr["usage_amount"]) and pr.get("usage_unit") == tr["usage_unit"]
             # line items
             if tr["line_items"]:
-                pit = pr.get("line_items") or []
+                pit = lst(pr.get("line_items"))
                 hit, n, extra = item_match(pit, tr["line_items"])
                 items_tot["truth"] += n; items_tot["hit"] += hit; items_tot["pred"] += len(pit); items_tot["extra"] += extra
                 agg = [x for x in pit if isinstance(x, dict) and re.search(r"合計|小計|拠点計|うち|請求金額", nfkc(x.get("description", "")))]
@@ -236,7 +248,7 @@ def main():
                         F[fld]["pred_nn"] += 1
         # totals
         if exp["totals"]:
-            pt = [x for x in (p.get("totals") or [] if p else []) if isinstance(x, dict)]
+            pt = [x for x in lst(p.get("totals") if p else None) if isinstance(x, dict)]
             for T in exp["totals"]:
                 items_tot["totals_truth"] += 1
                 items_tot["totals_hit"] += any(x.get("amount") == T["amount"] for x in pt)
