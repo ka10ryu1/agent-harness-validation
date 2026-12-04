@@ -1,0 +1,175 @@
+{
+ "relations": [
+  {
+   "doc_key": "G4a-sum",
+   "group": "G4a",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G4c-ind2",
+   "group": "G4c",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G2d-a",
+   "group": "G2d",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G2c-reissue",
+   "group": "G2c",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G2b-scan",
+   "group": "G2b",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G2d-b",
+   "group": "G2d",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G2a-fax",
+   "group": "G2a",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G4c-sum",
+   "group": "G4c",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G3c-10",
+   "group": "G3c",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G3c-11",
+   "group": "G3c",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G1a-orig",
+   "group": "G1a",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  },
+  {
+   "doc_key": "G1b-orig",
+   "group": "G1b",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "status_ok": true,
+   "reason_ok": true,
+   "related_ok": true,
+   "related_extra": 0,
+   "missing_related": []
+  }
+ ],
+ "ledger": {
+  "truth": 1802803,
+  "pred": 1802803,
+  "over": 0,
+  "under": 0,
+  "over_items": [],
+  "under_items": []
+ },
+ "groups": {
+  "G1a": true,
+  "G1b": true,
+  "G1c": true,
+  "G2a": true,
+  "G2b": true,
+  "G2c": true,
+  "G2d": true,
+  "G3a": true,
+  "G3b": true,
+  "G3c": true,
+  "G3d": true,
+  "G4a": true,
+  "G4b": true,
+  "G4c": true
+ },
+ "summary": {
+  "relation_docs": 12,
+  "relation_status_ok": 12,
+  "relation_reason_ok": 12,
+  "relation_related_ok": 12,
+  "relation_related_extra": 0,
+  "ledger_truth_yen": 1802803,
+  "ledger_pred_yen": 1802803,
+  "over_booked_yen": 0,
+  "under_booked_yen": 0,
+  "over_booked_records": 0,
+  "under_booked_records": 0,
+  "groups": 14,
+  "groups_correct": 14
+ }
+}

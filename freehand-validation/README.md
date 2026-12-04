@@ -30,9 +30,9 @@ freehand-validation/
 │   ├── metrics.py / metrics_codex.py / sanitize_logs.py
 │   ├── external_check.sh / external_check_test2.sh   # 成果物の外部検証（サンドボックス内で実行）
 │   ├── setup_ocr.sh           # Test 4 用：Poppler・Tesseract（jpn）・日本語フォント・PyMuPDF/OpenCV（管理者権限不要）
-│   ├── run_test4.sh           # Test 4 用：帳票を選んで実行（入力と仕様は読み取り専用、run ごとに新しいエージェントホーム）→ 外部評価。T4_TASK=test4b で難化版
-│   ├── verify_test4_isolation.sh  # Test 4 / 4b の隔離を 14 項目で確認
-├── tasks/                     # 検証プロンプト・合成データ生成・正解データ・外部検証スクリプト（Test 4 は tasks/test4/README.md、難化版の Test 4b は tasks/test4b/README.md）
+│   ├── run_test4.sh           # Test 4 用：帳票を選んで実行（入力と仕様は読み取り専用、run ごとに新しいエージェントホーム）→ 外部評価。T4_TASK=test4b で難化版、test4c で帳票間の整合
+│   ├── verify_test4_isolation.sh  # Test 4 / 4b / 4c の隔離を 14 項目で確認
+├── tasks/                     # 検証プロンプト・合成データ生成・正解データ・外部検証スクリプト（Test 4 は tasks/test4/README.md、難化版の Test 4b は tasks/test4b/README.md、帳票間の整合の Test 4c は tasks/test4c/README.md）
 ├── runs/<run>/work            # 各タスクでエージェントに与えた作業ディレクトリ（成果物）
 ├── runs/<run>/metrics.json    # 実測指標
 ├── logs/<run>/                # 機密情報をマスクしたログ（raw ログは runs/<run>/raw、Git 管理外）
@@ -120,6 +120,7 @@ W=runs/myproject                                         # Freehand に触らせ
   → `runs/<run名>/evaluation.md`（精度・BPO 指標）、`behavior.md`（行動分析）。詳細は [tasks/test4/README.md](tasks/test4/README.md)。
   サンドボックスのオプション：`FH_OCR=1`（OCR ツールを読み取り専用でマウント）、`FH_RO_BINDS="<ホスト側>:/work/<パス> …"`（読み取り専用の追加マウント）、`FH_HOME` / `CX_HOME`（エージェントホームの切り替え）。
 - Test 4b（難化版・プロンプトインジェクションを含む）：`T4_TASK=test4b ./scripts/run_test4.sh <run名> all [freehand|codex] …`（結果は REPORT §16）
+- Test 4c（帳票間の整合）：`T4_TASK=test4c ./scripts/run_test4.sh <run名> all [freehand|codex] …`（結果は REPORT §18）
 - 外部検証：`./scripts/external_check.sh <test> <run名>`（Test 1）、`./scripts/external_check_test2.sh <run名> <adapter> "<ソース>"`（Test 2）。
   サンドボックス内で実行し、不合格があれば非ゼロで終了する。
 

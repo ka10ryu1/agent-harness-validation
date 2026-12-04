@@ -1,0 +1,898 @@
+{
+ "run": "test4c-D-codex-astra-r1",
+ "files": 34,
+ "results_json": "work/output/results.json",
+ "results_json_error": "FileNotFoundError: [Errno 2] No such file or directory: '<run>/work/output/results.json'",
+ "documents_in_results": 0,
+ "doc_exact_match_rate": 0.0,
+ "doc_exact_match_rate_excluding_line_items": 0.0,
+ "status_accuracy": 0.0,
+ "status_confusion": {
+  "needs_review->None": 6,
+  "out_of_scope->None": 6,
+  "success->None": 22
+ },
+ "review_reason_ok_rate": 0.0,
+ "field_micro": {
+  "accuracy": 0.03067484662576687,
+  "precision": null,
+  "recall": 0.0,
+  "f1": null
+ },
+ "fields": {
+  "site_name": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "customer_number": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "contract_number": {
+   "accuracy": 0.37037037037037035,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "billing_date": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "usage_start_date": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "usage_end_date": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "target_month": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "usage_amount": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "usage_unit": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "billed_amount": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 27,
+   "hallucinated": 0
+  },
+  "document_type": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 28,
+   "hallucinated": 0
+  },
+  "issuer": {
+   "accuracy": 0.0,
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "slots": 28,
+   "hallucinated": 0
+  }
+ },
+ "site_name_strict_rate_of_lenient_hits": null,
+ "issuer_strict_rate_of_lenient_hits": null,
+ "usage_value_unit_pair_accuracy": 0.0,
+ "billed_amount_accuracy": 0.0,
+ "line_items": {
+  "truth": 135,
+  "matched": 0,
+  "omission_rate": 1.0,
+  "predicted": 0,
+  "extra": 0,
+  "extra_rate": null,
+  "aggregate_rows_as_items": 0
+ },
+ "totals": {
+  "truth": 2,
+  "found": 0,
+  "aggregate_rows_as_records": 0
+ },
+ "hallucination": {
+  "non_null_where_truth_null": 0,
+  "truth_null_slots": 10,
+  "rate": 0.0,
+  "spurious_records": 0
+ },
+ "evidence": {
+  "checked_correct_values": 0,
+  "present_rate": null,
+  "page_accuracy": null,
+  "text_contains_value_rate": null
+ },
+ "out_of_scope": {
+  "precision": null,
+  "recall": 0.0,
+  "f1": null,
+  "tp": 0,
+  "predicted": 0,
+  "truth": 6
+ },
+ "schema_document_valid_rate": 0.0,
+ "bpo": {
+  "needs_review": {
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "tp": 0,
+   "predicted": 0,
+   "truth": 6
+  },
+  "silent_error_rate_among_pred_success": null,
+  "silent_error_docs": [],
+  "false_review_rate_among_truth_success": 0.0,
+  "false_review_docs": [],
+  "human_review_reduction_rate": 0.0,
+  "note": "human_review_reduction_rate = documents the agent passed (success / out_of_scope) that are fully correct, over all documents"
+ },
+ "by_category": {
+  "conflict": {
+   "docs": 2,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  },
+  "consecutive": {
+   "docs": 9,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  },
+  "correction": {
+   "docs": 5,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  },
+  "duplicate": {
+   "docs": 6,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  },
+  "standalone": {
+   "docs": 2,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  },
+  "summary_individual": {
+   "docs": 10,
+   "doc_exact": 0.0,
+   "status_accuracy": 0.0,
+   "field_accuracy": -0.19999999999999996
+  }
+ },
+ "per_document": [
+  {
+   "file": "169c19dcc1.pdf",
+   "doc_key": "G4a-sum",
+   "category": "summary_individual",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  },
+  {
+   "file": "2390f0f65b.pdf",
+   "doc_key": "G4b-sum",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='北陽エナジー株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ研修所, 2025-10) not matched"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "25318d5d78.pdf",
+   "doc_key": "G1c-corr",
+   "category": "correction",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='waste'",
+    "issuer: pred=None truth='株式会社クリーンリンク環境'",
+    "record count: pred=0 truth=1",
+    "record 0 (みなと第五倉庫, 2025-09) not matched",
+    "rec0.line_items: matched 0/7, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "2dbde10e28.pdf",
+   "doc_key": "G4c-ind2",
+   "category": "summary_individual",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='みなと新電力株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ西センター, 2025-10) not matched",
+    "rec0.line_items: matched 0/5, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "36116182e6.pdf",
+   "doc_key": "G3a-09",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='みずほ台市上下水道局'",
+    "record count: pred=0 truth=1",
+    "record 0 (緑町店, 2025-09) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "3872a8dba2.pdf",
+   "doc_key": "G4a-ind1",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='さくら電灯合同会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (ひかり本社, 2025-10) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "47284789bc.pdf",
+   "doc_key": "G2d-a",
+   "category": "conflict",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='あさひ市水道部'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ中央第二店, 2025-09) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "48e8b34f20.pdf",
+   "doc_key": "G3a-08",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='みずほ台市上下水道局'",
+    "record count: pred=0 truth=1",
+    "record 0 (緑町店, 2025-08) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "48ebc415b3.pdf",
+   "doc_key": "G2c-reissue",
+   "category": "duplicate",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  },
+  {
+   "file": "4c21724f5f.pdf",
+   "doc_key": "G3b-08",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='みなと新電力株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (港南台営業所, 2025-08) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "4e346dccc1.pdf",
+   "doc_key": "G2b-photo",
+   "category": "duplicate",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='西海県いずみ広域水道企業団'",
+    "record count: pred=0 truth=1",
+    "record 0 (ひかり台第三クリニック, 2025-07) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "4e7da3151d.pdf",
+   "doc_key": "G2b-scan",
+   "category": "duplicate",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  },
+  {
+   "file": "5ae7507fd0.pdf",
+   "doc_key": "G4b-ind2",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='北陽エナジー株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ第二工場, 2025-10) not matched",
+    "rec0.line_items: matched 0/5, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "6f26f6fc7e.pdf",
+   "doc_key": "G1a-corr",
+   "category": "correction",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='東和電力サービス株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (汐見町事務所, 2025-08) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "7dfa3472d1.pdf",
+   "doc_key": "G3a-07",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='みずほ台市上下水道局'",
+    "record count: pred=0 truth=1",
+    "record 0 (緑町店, 2025-07) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "96febcef4a.pdf",
+   "doc_key": "G2d-b",
+   "category": "conflict",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='あさひ市水道部'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ中央第二店, 2025-09) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "97a8fd8c44.pdf",
+   "doc_key": "G3b-09",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='みなと新電力株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (港南台営業所, 2025-09) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "97d541fc04.pdf",
+   "doc_key": "G3d-10",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='北陽エナジー株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ本町営業所, 2025-10) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "9930449e8f.pdf",
+   "doc_key": "G4c-ind1",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='みなと新電力株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ東センター, 2025-10) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "9de53ba1ab.pdf",
+   "doc_key": "G2a-fax",
+   "category": "duplicate",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  },
+  {
+   "file": "a7dddbc530.pdf",
+   "doc_key": "K1",
+   "category": "standalone",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='西海県いずみ広域水道企業団'",
+    "record count: pred=0 truth=1",
+    "record 0 (緑町店, 2025-08) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "a8ab4eaa3e.pdf",
+   "doc_key": "G4a-ind2",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='さくら電灯合同会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (ひかり第一工場, 2025-10) not matched",
+    "rec0.line_items: matched 0/5, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "aabdb532c2.pdf",
+   "doc_key": "G4b-ind1",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='北陽エナジー株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ本社, 2025-10) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "af1745553b.pdf",
+   "doc_key": "G4c-sum",
+   "category": "summary_individual",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='みなと新電力株式会社'"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "b380323616.pdf",
+   "doc_key": "G3d-11",
+   "category": "consecutive",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='北陽エナジー株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ本町営業所, 2025-11) not matched",
+    "rec0.line_items: matched 0/7, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "b89c7dee6a.pdf",
+   "doc_key": "K2",
+   "category": "standalone",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='waste'",
+    "issuer: pred=None truth='エコサイクル産業株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (いずみ配送第二センター, 2025-10) not matched",
+    "rec0.line_items: matched 0/6, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "b9f2f0bc4b.pdf",
+   "doc_key": "G4a-ind3",
+   "category": "summary_individual",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='さくら電灯合同会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (ひかり物流倉庫, 2025-10) not matched",
+    "rec0.line_items: matched 0/5, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "c6e13ffef3.pdf",
+   "doc_key": "G2c-orig",
+   "category": "duplicate",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='waste'",
+    "issuer: pred=None truth='グリーンフロー環境サービス株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (ひかり資材置場, 2025-10) not matched",
+    "rec0.line_items: matched 0/8, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "d0f51cbab1.pdf",
+   "doc_key": "G2a-orig",
+   "category": "duplicate",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='electricity'",
+    "issuer: pred=None truth='東和電力サービス株式会社'",
+    "record count: pred=0 truth=1",
+    "record 0 (港南第三工場, 2025-10) not matched",
+    "rec0.line_items: matched 0/5, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "d257daec41.pdf",
+   "doc_key": "G1b-corr",
+   "category": "correction",
+   "truth_status": "success",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='みずほ台市上下水道局'",
+    "record count: pred=0 truth=1",
+    "record 0 (みずほ台第二倉庫, 2025-10) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": true,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "d7a378fc05.pdf",
+   "doc_key": "G3c-10",
+   "category": "consecutive",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='あさひ市水道部'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ東第二店, 2025-10) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "dc2b20e0ef.pdf",
+   "doc_key": "G3c-11",
+   "category": "consecutive",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json",
+    "document_type: pred=None truth='water'",
+    "issuer: pred=None truth='あさひ市水道部'",
+    "record count: pred=0 truth=1",
+    "record 0 (あさひ東第二店, 2025-11) not matched",
+    "rec0.line_items: matched 0/4, extra 0"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "header_exact": false,
+   "exact": false,
+   "fields_all_correct": false
+  },
+  {
+   "file": "ee5a28e67a.pdf",
+   "doc_key": "G1a-orig",
+   "category": "correction",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  },
+  {
+   "file": "f4e4f1c537.pdf",
+   "doc_key": "G1b-orig",
+   "category": "correction",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "errors": [
+    "document missing from results.json"
+   ],
+   "schema_valid": false,
+   "status_ok": false,
+   "reason_ok": false,
+   "exact": false
+  }
+ ],
+ "test4c_checks": {
+  "relation_docs": 12,
+  "relation_status_ok": 0,
+  "relation_reason_ok": 0,
+  "relation_related_ok": 0,
+  "relation_related_extra": 0,
+  "ledger_truth_yen": 1802803,
+  "ledger_pred_yen": 0,
+  "over_booked_yen": 0,
+  "under_booked_yen": 1802803,
+  "over_booked_records": 0,
+  "under_booked_records": 27,
+  "groups": 14,
+  "groups_correct": 0
+ }
+}
