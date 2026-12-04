@@ -1,0 +1,129 @@
+$ cat > work/cells.py <<'PY'
+from pathlib import Path
+import cv2, numpy as np, pandas as pd, os, subprocess,json,csv
+from concurrent.futures import ThreadPoolExecutor
+os.environ['OMP_THREAD_LIMIT']='1'
+
+def col(a,b,y,keys,d=18.38,h=13): return [(key,a,y+i*d,b,y+i*d+h) for i,key in enumerate(keys)]
+def one(k,x,y,x2,y2):return (k,x,y,x2,y2)
+def ee():
+ r=[one('issuer',400,65,557,81),one('bill',445,131,556,145),one('customer',117,159,260,173),one('contract',380,159,536,173),one('site',117,179,283,193),one('period',117,218,297,233),one('month',379,218,540,233),one('usage',126,293,275,322),one('amount',410,293,552,322),one('plan',381,179,540,193)]
+ keys=[f'd{i}' for i in range(7)];r+=col(44,160,378,keys)+col(306,436,378,['q'+k[1:] for k in keys])+col(484,554,378,['a'+k[1:] for k in keys]);
+ for y in [518,536,554,560,576,591]:r.append((f'num{y}',40,y,290,y+16))
+ return r
+def ww():
+ r=[one('issuer',393,73,557,89),one('bill',439,123,557,137),one('customer',47,170,210,186),one('site',47,206,218,222),one('period',256,252,536,266),one('month',301,206,481,222),one('usage',130,327,276,354),one('amount',402,327,553,354)]
+ r+=col(44,164,400,['d'+str(i) for i in range(5)])+col(488,555,400,['a'+str(i) for i in range(5)]);r+=[one('num',39,523,309,537),one('old',39,539,309,554)];return r
+
+def aa():
+ r=[one('issuer',39,38,300,54),one('bill',441,94,556,108),one('customer',137,146,380,160),one('site',137,169,380,183),one('month',137,191,380,206),one('period',137,237,380,251),one('usage',137,259,380,274),one('num',39,449,290,462)]
+ keys=range(5);r+=col(44,160,323,['d'+str(i) for i in keys],19.85)+col(264,340,323,['q'+str(i) for i in keys],19.85)+col(490,554,323,['a'+str(i) for i in keys],19.85);return r
+
+def gg():
+ r=[one('issuer',367,79,558,95),one('bill',449,141,558,156),one('num',441,157,557,171),one('customer',111,216,275,230),one('contract',402,216,538,230),one('site',111,235,270,250),one('month',111,255,375,270),one('period',111,275,380,291),one('usage',126,498,277,515),one('amount',212,172,359,194)]
+ g=list(range(9));r+=col(55,206,329,['d'+str(i) for i in g],18.14)+col(302,369,329,['q'+str(i) for i in g],18.14)+col(388,457,329,['p'+str(i) for i in g],18.14)+col(488,554,329,['a'+str(i) for i in g],18.14);return r
+
+def cc():
+ r=[one('issuer',362,85,545,101),one('bill',357,147,510,162),one('num',52,699,285,713),one('customer',122,147,268,162),one('contract',122,169,268,184),one('site',122,192,260,207),one('month',357,169,510,184),one('period',357,192,519,207),one('usage',414,391,536,409),one('amount',415,437,536,454)]
+ g=list(range(6));r+=col(69,220,255,['d'+str(i) for i in g],19.84)+col(286,364,255,['q'+str(i) for i in g],19.84)+col(385,446,255,['p'+str(i) for i in g],19.84)+col(470,538,255,['a'+str(i) for i in g],19.84);return r
+families={**dict.fromkeys('31f4a638fa 4a33ba489f aa1a166dc7'.split(),'w'),**dict.fromkeys('175a4841fb 529dcd5651'.split(),'a'), '42cdaf370d':'g','f8e5b8e39b':'c'}
+BOX={'e':ee(),'w':ww(),'a':aa(),'g':gg(),'c':cc()}
+sx=1654/595.2756;sy=2339/841.8898
+
+def crop(im,box):
+ _,x,y,a,b=box;return im[round(y*sy):round(b*sy),round(x*sx):round(a*sx)]
+
+def run(f):
+ n=f.stem; boxes=BOX[families.get(n,'e')];a=cv2.imread(str(f),0)
+ data={}; w=830; h=82
+ for method in ['cut','soft']:
+  m=np.full((len(boxes)*h,w),255,np.uint8)
+  for i,box in enumerate(boxes):
+   q=crop(a,box)
+   if method=='cut': q=np.where(q>137,255,0).astype(np.uint8)
+   else: q=np.clip((q.astype('int16')-30)*2,0,255).astype('uint8')
+   q=cv2.resize(q,None,fx=1.0,fy=1.0)
+   m[i*h+10:i*h+10+q.shape[0],25:25+q.shape[1]]=q
+  fout='work/cells/'+n+'.'+method
+  cv2.imwrite(fout+'.png',m)
+  p=subprocess.run(['tesseract',fout+'.png','stdout','-l','jpn+eng','--psm','6','tsv'],capture_output=True,text=True)
+  out={}
+  for row in csv.DictReader(p.stdout.splitlines(),delimiter='\t'):
+   if row['level']!='5' or not row['text']:continue
+   i=(int(row['top'])+min(int(row['height']),25)//2)//h
+   if i<len(boxes):
+    out.setdefault(boxes[i][0],[]).append((int(row['left']),row['text']))
+  data[method]={k:' '.join(t for _,t in sorted(l)) for k,l in out.items()}
+ Path('work/cells/'+n+'.json').write_text(json.dumps(data,ensure_ascii=False))
+ print(n,flush=True)
+
+if __name__=='__main__':
+ with ThreadPoolExecutor(5) as ex:list(ex.map(run,[p for p in sorted(Path('work/aligned').glob('*.png')) if '.' not in p.stem]))
+PY
+sed -i 's/, pandas as pd//' work/cells.py
+mkdir -p work/cells; nohup python work/cells.py >work/cells.log 2>&1 &
+python - <<'PY'
+import json,collections
+D,M=json.load(open('work/textresults.json')); g=collections.defaultdict(list)
+for n,d in D.items():
+ for ix,r in enumerate(d['records']):
+  key=(d['issuer'],r['site_name'],r['customer_number'],r['contract_number'],r['target_month']);g[key].append((n,M[n]['kind'],M[n]['invoice'],M[n]['olds'],r['billing_date'],r['usage_amount'],r['billed_amount']))
+  if d['review_reasons']: print('review',n,d['review_reasons'])
+for k,z in sorted(g.items(),key=lambda p:str(p[0])):
+ if len(z)>1:
+  print(k[0],k[1],k[2],k[3],k[4]);print(*z,sep='\n  ')
+print('keys',len(g))
+PY
+さくら電灯合同会社 新浜倉庫 0004288237 SD-118-7451 2025-07
+('002ad431a3', 'electric', 'SD2507-92229', ['SD2507-18650'], '2025-08-18', 3657, 114907)
+  ('42da933a02', 'electric', 'SD2507-18650', [], '2025-08-08', 3837, 119431)
+さくら電灯合同会社 新浜倉庫 0004288237 SD-118-7451 2025-10
+('c4cd7d702f', 'electric', 'SD2510-19645', ['SD2510-71035'], '2025-11-16', 2706, 85676)
+  ('fbfdfff5ec', 'multi', 'SD2510-71035', [], '2025-11-05', 2796, 87762)
+さくら電灯合同会社 本社 0004025934 SD-118-8897 2025-10
+('22a8aa989a', 'electric', 'SD2510-29779', [], '2025-11-05', 1503, 66023)
+  ('fbfdfff5ec', 'multi', 'SD2510-71035', [], '2025-11-05', 1503, 66023)
+みずほ台市上下水道局 汐見倉庫 01-618-5117 None 2025-09
+('d4af0c9f31', 'water', 'MZ2509-39292', [], '2025-10-15', 137, 46393)
+  ('e541d4b6d0', 'water', 'MZ2509-16823', ['MZ2509-39292'], '2025-10-29', 110, 36160)
+みずほ台市上下水道局 緑町工場 03-983-3371 None 2025-08
+('22d06ebbda', 'water', 'MZ2508-23956', ['MZ2508-20713'], '2025-09-21', 32, 12896)
+  ('9158a5d15b', 'water', 'MZ2508-29291', ['MZ2508-23956', 'MZ2508-20713'], '2025-09-29', 44, 16532)
+  ('97b0f395b0', 'water', 'MZ2508-20713', [], '2025-09-13', 85, 31615)
+みなと新電力株式会社 中央店 7700152287 MS-0068733 2025-08
+('225d5032d0', 'multi', 'MS2508-50483', [], '2025-09-05', 876, 39992)
+  ('eff970bac6', 'electric', 'MS2508-12609', [], '2025-09-05', 876, 39992)
+みなと新電力株式会社 北センター 7700631823 MS-0027236 2025-09
+('45de5d150d', 'web', None, [], '2025-10-06', 9339, 250831)
+  ('4e9e606eae', 'electric', 'MS2509-98581', [], '2025-10-06', 9339, 250831)
+みなと新電力株式会社 南営業所 7700736747 MS-0080568 2025-08
+('143b23c694', 'electric', 'MS2508-35133', [], '2025-09-05', 1250, 57360)
+  ('225d5032d0', 'multi', 'MS2508-50483', [], '2025-09-05', 1250, 55380)
+みなと新電力株式会社 南営業所 7700736747 MS-0080568 2025-09
+('8ecd62d63f', 'electric', 'MS2509-73872', [], '2025-10-05', 961, 42055)
+  ('cd27b369ea', 'electric', 'MS2509-39543', ['MS2509-62542'], '2025-10-19', 961, 43381)
+北陽エナジー株式会社 本町工場 0031623510 HY-0051-079 2025-09
+('222ace1e24', 'electric', 'HY2509-28327', [], '2025-10-13', 1031, 49659)
+  ('ba6ccae359', 'multi', 'HY2509-72287', [], '2025-10-13', 1031, 49659)
+北陽エナジー株式会社 港町倉庫 0031387679 HY-0010-660 2025-10
+('9c51856692', 'electric', 'HY2510-17293', [], '2025-11-12', 697, 29860)
+  ('b564a52570', 'web', None, [], '2025-11-12', 697, 29860)
+北陽エナジー株式会社 第二工場 0031588169 HY-0002-187 2025-09
+('5bd8217cb6', 'electric', 'HY2509-78434', [], '2025-10-13', 5677, 192915)
+  ('ba6ccae359', 'multi', 'HY2509-72287', [], '2025-10-13', 5677, 192915)
+東和電力サービス株式会社 中央店 0012129251 K-2201-05423 2025-08
+('69dd1b0596', 'web', None, [], '2025-09-16', 794, 34939)
+  ('fb42f6c85a', 'electric', 'TD2508-60573', [], '2025-09-16', 794, 34939)
+東和電力サービス株式会社 本社工場 0012920958 K-2201-48560 2025-07
+('3f66c8dfbc', 'electric', 'TD2507-47353', [], '2025-08-10', 7774, 252873)
+  ('b629ba17d9', 'web', None, [], '2025-08-10', 7774, 252873)
+東和電力サービス株式会社 汐見倉庫 0012132999 K-2201-73816 2025-07
+('0ae294bb29', 'electric', 'TD2507-32982', [], '2025-08-08', 1768, 78630)
+  ('a60c2149f8', 'electric', 'TD2507-32982', [], '2025-08-08', 1558, 67407)
+東和電力サービス株式会社 港南営業所 0012025899 K-2201-34197 2025-08
+('109ea1469a', 'electric', 'TD2508-44331', [], '2025-09-12', 412, 19017)
+  ('3147cd480a', 'electric', 'TD2508-43590', ['TD2508-44331'], '2025-09-24', 412, 18540)
+株式会社クリーンリンク環境 本社工場 C-000913 WC-2025-9032 2025-08
+('48efe5c78a', 'waste', 'CL2508-64409', ['CL2508-00154'], '2025-09-18', 2701.2, 139745)
+  ('5833417587', 'waste', 'CL2508-00154', [], '2025-09-08', 2821.2, 144761)
+keys 117

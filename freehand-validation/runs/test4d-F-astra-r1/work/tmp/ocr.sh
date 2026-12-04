@@ -1,0 +1,1 @@
+for f in tmp/*.txt; do if [ $(wc -c < $f) -eq 1 ]; then n=$(basename "$f" .txt); pdfimages -j input/$n.pdf tmp/$n; OMP_THREAD_LIMIT=1 tesseract tmp/$n-000.jpg tmp/$n.ocr -l jpn+eng --psm 6 2>/dev/null; fi; done

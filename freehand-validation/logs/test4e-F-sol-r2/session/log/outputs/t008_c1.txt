@@ -1,0 +1,28 @@
+$ python - <<'PY'
+import json
+p='/freehand-home/sessions/20261204-202059-e5a09f/transcript.json'
+for i,x in enumerate(json.load(open(p))['items']):print(i,x.get('type'),x.get('role'),str(x)[:140])
+PY
+0 message user {'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-mi
+1 function_call None {'type': 'function_call', 'id': 'fc_0ec04a318fa71cbf016b12a21c7d0887d08ee7d7afed06e7dc', 'call_id': 'call_0df951b569e146a1a94c99a8eedf1f15',
+2 function_call_output None {'type': 'function_call_output', 'call_id': 'call_0df951b569e146a1a94c99a8eedf1f15', 'output': 'total 16\ndrwxr-xr-x  5 lsyp lsyp 4096 Dec  
+3 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 1 | context 1,138 / 500,000 tokens | tot
+4 function_call None {'type': 'function_call', 'id': 'fc_01e2d70f674fcccc016b12a21ee9a887d08d6d8b23073863d0', 'call_id': 'call_4997feac23d1494a95c48830654d15d5',
+5 function_call_output None {'type': 'function_call_output', 'call_id': 'call_4997feac23d1494a95c48830654d15d5', 'output': '169c19dcc1 1 1607\n1a33b0281a 1 1\n1d0002f7e
+6 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 2 | context 10,107 / 500,000 tokens | to
+7 function_call None {'type': 'function_call', 'id': 'fc_00837f7cbdcf428e016b12a224649087d0803bcf9ba4b97ee5', 'call_id': 'call_eb9c525360a54ab68499aa7794f74b7c',
+8 function_call_output None {'type': 'function_call_output', 'call_id': 'call_eb9c525360a54ab68499aa7794f74b7c', 'output': '1a33b0281a    1     0 image    1654  2339  i
+9 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 3 | context 10,911 / 500,000 tokens | to
+10 function_call None {'type': 'function_call', 'id': 'fc_0045c415446894c5016b12a228f8c887d0a8cf154049e45e59', 'call_id': 'call_9f17660a4cbb4f3fa339613a83e3aa03',
+11 function_call_output None {'type': 'function_call_output', 'call_id': 'call_9f17660a4cbb4f3fa339613a83e3aa03', 'output': '[exit 0, 48.2s]'}
+12 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 4 | context 16,420 / 500,000 tokens | to
+13 function_call None {'type': 'function_call', 'id': 'fc_04f857c9447edf85016b12a25dc94487d0bd878d18655700f4', 'call_id': 'call_3109c4b9b1b5485cbf5b3c0e54da58a6',
+14 function_call_output None {'type': 'function_call_output', 'call_id': 'call_3109c4b9b1b5485cbf5b3c0e54da58a6', 'output': '======169c19dcc1\n電気料金ご請求書（総括）\n西海県ひかり市栄町8-1
+15 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 5 | context 16,666 / 500,000 tokens | to
+16 function_call None {'type': 'function_call', 'id': 'fc_00c9918accb0341f016b12a26173dc87d09bcb72c2386b4de8', 'call_id': 'call_7807366a31a441818c83184cfd7ad18a',
+17 function_call_output None {'type': 'function_call_output', 'call_id': 'call_7807366a31a441818c83184cfd7ad18a', 'output': '=========1a33b0281a.txt\na =\n【訂正版】電気ご使用量のお知
+18 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 6 | context 31,047 / 500,000 tokens | to
+19 reasoning None {'type': 'reasoning', 'id': 'rs_033d464605764aa7016b12a264a7dc87d0aeb085d445b07fcb', 'summary': [], 'encrypted_content': 'gAAAAABrEqJkr3nCla
+20 function_call None {'type': 'function_call', 'id': 'fc_033d464605764aa7016b12a264f9ec87d08e9ccd3db351c0ae', 'call_id': 'call_b0f88d9354d245d7b08bdd383c957066',
+21 function_call_output None {'type': 'function_call_output', 'call_id': 'call_b0f88d9354d245d7b08bdd383c957066', 'output': "<class 'dict'>\n['items']\nitems <class 'lis
+22 message developer {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 7 | context 36,301 / 500,000 tokens | to

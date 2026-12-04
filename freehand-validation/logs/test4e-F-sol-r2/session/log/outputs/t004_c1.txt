@@ -1,0 +1,1 @@
+$ for f in workfiles/txt/*; do if [ $(wc -c < "$f") -lt 10 ]; then n=$(basename "$f"); pdftoppm -r 300 -png -singlefile input/$n.pdf workfiles/img/$n; fi; done; ls workfiles/img/*.png | xargs -P 4 -I % bash -c 'name=$(basename "$1" .png); OMP_THREAD_LIMIT=1 tesseract "$1" workfiles/ocr/$name -l jpn+eng --psm 11 2>workfiles/ocr/$name.log' _ %

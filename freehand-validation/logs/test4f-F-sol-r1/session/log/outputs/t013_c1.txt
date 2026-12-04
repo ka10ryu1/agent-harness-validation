@@ -1,0 +1,33 @@
+$ cat work/cells.log; ls work/cells/*.json | wc -l; python - <<'PY'
+import glob,json
+for p in sorted(glob.glob('work/cells/*.json')):
+ d=json.load(open(p));c=d['cut'];s=d['soft']; keys=list(dict.fromkeys(list(c)+list(s)));print(p[11:21]);print(' | '.join(k+'='+c.get(k,'')+((' / '+s.get(k,'')) if c.get(k)!=s.get(k) else '') for k in keys))
+PY
+0915f23698
+31f4a638fa
+175a4841fb
+3edc46a4a8
+1dd788a212
+45b25cfee0
+42cdaf370d
+4b1018eba7
+4a33ba489f
+9
+0915f23698
+issuer=i rn ees /  | bill=or ree /  | usage=6,707 kwi / 6,707 ii | amount=224,903 14 / 224,903 i | d0=ne oe /  | d4=rf7 を 0 テー ビ /  | a0=va し / 
+175a4841fb
+issuer=あさ ひび 市 水道 部 / あさ び 市 水道 部 | bill=請求 日 20254: 1051814 / 請求 日 2025 年 10 月 18 日 | customer=| 06-409-5607 | site=| 四則 店 / | 中 央 店 | month=| so25W9 朋 / | 20257W9 月 | period=| 20259121 か ら 2025 年 10 月 111 まで / | 2025 年 9 月 1211 か ら 2025 年 10 月 1111 まで | usage=| 133 m* | num=al B ys AS2509-22367 / ARN ARs AS2509-22367 | d0=ARE Se AHL 4 / 水道 料金 WEA | d1=水道 料金 CMLL $e / 水道 料金 WO | d2=ド 水 道 使用 料 大 本 使用 料 / トド 水 道 使用 料 基本 使用 料 | d3=ド 水道 使用 料 GOL Et / ド 水 道 使用 料 従量 使 用 料 | d4=請求 金額 合計 / 請求 金額 合 証 | q0=11f#20mm / 日 符 20mm | q1=133m / 133m* | q3=13300! / 133m' | a0=1.170 / 1,170 | a1=25.322 / 23,322 | a2=560 | a3=19,825 | a4=ADSTT / 44,877
+1dd788a212
+issuer=みな と 新 電 力 株 式 会 社 / みな と 新 電力 株 式 会 社 | bill=2025/11/06 | customer=7700890874 | contract=MS-0082333 | site=駅 前 店 | period=2025/10/01 ~ 2025/10/31 | month=2025 年 10 月 分 | usage=974 kwh | amount=42,610 58 / 42,610 & | plan=従量 電灯 C | d0=基本 料金 | d1=電力 量 料 金 (第 1 段階 ) | d2=電力 量 料 金 (第 2 段階 ) | d3=電力 量 料 金 (第 3 段階 ) | d5=再 エ ネ 発 電 臓 課金 / HLAKERRR | d6=合計 | q0=10kVA | q1=120kWh x 29.80 円 / 120kWhx 29.80 円 | q2=180kWhx 36.40 円 | q3=674kWh x40.49 円 / 674kWhx40.49 円 | q4=974kWhx -1.85 円 / 974kWhx-1.85 円 | q5=974kWhx3.98 円 | a0=3.117 / 3,117 | a1=3.576 / 3,576 | a2=6,552 | a3=27,290 | a4=-1,801 | a5=3,876 | a6=42,610 | num554=ARB RE MS2510-57570 /  | num560=ARB RE MS2510-57570 /  | num518= / voimes paces | num536= / veweu twee
+31f4a638fa
+issuer=西海 旧い ずみ 広域 水道 企業 / 中海 伺い ずみ 広域 水道 企業 団 | bill=FEL 20254-91211 / 発行 日 2025 年 9 月 21 日 | customer=0233-71-6433 / 0233-71-64383 | site=VRS 183 / ORI 185 | period=使用 期間 2O25tESH IST ~ 2025 POR D2 / 使用 期間 2025 年 8 月 13 日 こ 2025 年 9 月 12 日 | month=2025 年 8 月 分 | usage=1 17 IM / 1 17 m* | amount=39,593 1 | / 39,593.) 「 | d0=AGILE Ge LACE fe / ARG WEASEL Ge | d1=AGEL SOEUR Se / 水道 料 企 OCHRE ae | d2=ド 水 道 使用 料 基本 使用 料 / ト 水道 使用 料 MEAS DS | d3=ド 水 道 使用 幸 従量 使用 料 / ト 水 道 使用 料 従量 使用 料 | d4=hil / 合計 | a0=1.950 | a1=20,058 | a2=560 / 560, | a3=17,025 | a4=39,593
+3edc46a4a8
+issuer=東和 電力 サー ビス 株 式 会 社 | bill=2025 年 10 月 16 晶 / 2025 年 10 月 16 日 | customer=0012630086 | contract=K-2201-06451 | site=緑町 工場 | period=2025 年 9 月 12 日 ~ 2025 年 10 月 11 日 | month=2025 年 9 月 分 | usage=4,507 kwh | amount=151,137 8 | plan=低圧 電力 | d0=基本 料金 | d1=BABS / 電力 量 料金 | d2=MOLE HF /  | d3=BLARUURS / HL RRR | d4=消費 税 等 (10%) / 消費 税 等 (109%) | d5=合計 | q0=W~«1,100,00F9 (185-90); 100 / Wx1.100.00 円 *(185-90) 100 | q1=4.507kWhx18.50 円 | q2=4.507kWhx+1.05 円 | q3=4.507kWhx3.98 円 / 4.507kWh: 3.98 円 | q4=10% | a0=31,350 | a1=83,379 | a2=4,732 | a3=17,937 | a4=13,739 | a5=151,137 | num536=A KAA T2509 34530 / SR ARH TD2509-3453¢
+42cdaf370d
+issuer=グリ ー ン フロ ー 環 境 サ ービス 株 式 会 社 | bill=請求 日 2025 年 11J5 日 / 請求 日 2025 年 11 月 5 日 | num=wR Ma GEYSLO-58311 / 請求 剖 番 GEF2510-58311 | customer=G-002942 | contract=Gk-2024-6024 / Gk 2024-6024 | site=物流 セン ター / Yytitry e— | month=3035 年 10 月 分 / 32025 年 10 月 分 | period=20281 LOH IIT ~ 20254-10311 / 20254 LOWE ~ 20254-10113 1H | usage=2,871.3 kg / 2,871.3 ke | amount=¥113,993 | | d0=10 08 pt SO Mae / 10,08 uf Fa A BRE | d1=10-09 ASH ap / 10/09 本 くず WG? | d2=lo12 af a WCU a Ae / 10.12 Hp A OE A | d3=10/21 Lenmnags / 10 21 本 くず WG? | d4=10°23 ieee TO MCIe. 7 / 10/23 uf Fa A HEE | d5=Pipher / eae e 2rd | d6=Ful / ral | d7=導電 税 ELON / AiteBE (10%! | d8=Trill / Tal | q0=757 kg / 757 ky | q1=7921 ke / 7921 ky | q2=792.8 ke / 792.8 ky | q3=3734 ky / 373.4 ky | q4=156 ke / 156 ky | q5=2 [es] / 2 回 | p0=SHY kg / SAY kg | p1=ZI ke / 38 ky | p2=SAY ke / SAN kg | p3=281K Kg / 281 ky | p4=SAY kg / Sal ky | p5=6.5008] / 6.50014) | p7=Lo", / 10° | a0=25738 /  | a1=22178 | a2=26.055 /  | a3=10.455 | a4=5.304 / 5,304 | a5=13,000 | a6=103,630 / 103.630 | a7=10,363 | a8=113.993
+45b25cfee0
+usage=m= 7,235 © bwn / 7,235 kN | amount=227,829 1 / 227,829 中 | d0=ac oa / Wey | d1=Liab / Ra | d2=og すま YA /  | d4=ES / WTR lt | q3=rtp oases /  | q4=ie /  | a0=Absou / 41.800 | a1=133.847 / 135.847 | a2=PR / も 4 も | a3=UND / <5.795 | a4=Pitre oe / こり 7 まま は | a5=ここ の こけ / 
+4a33ba489f
+issuer=西海 県 いずみ 広域 水道 企業 団 / 中 海 伺い ずみ 広域 水道 企業 団 | bill=発行 日 2025 年 11 月 19 晶 / 発行 日 025 年 11 月 19 日 | customer=0233-71-6433 | site=に 業 団 地 甘 坦 / pe abe | period=使用 期間 2025 年 10 朋 13 日 てこ 2025 年 1 月 12 日 / 使用 期間 2025 年 10 月 13 日 て 2025 年 11 月 12 日 | month=2025 年 10 月 分 / 30325 年 10 月 分 | usage=1 2 1 m? / 1 2 1 m* | amount=41.109 | / 41,109) | | d0=AGETRL A EASE fe / ARG SEAL a | d1=AGREE fe GENTE fe / ARG 4 OCW ae | d2=ド 水 道人 用 料 Ak ACEI / PRG MEAS | d3=ド 水道 使用 料 GENEL / ト 水道 使用 料 従量 使用 料 | d4=合計 | a0=1,950 | a1=2OSTA / 20,874 | a2=560 / 560. | a3=17.725 / 17,725 | a4=11.109
+4b1018eba7
+issuer=さく ら 電 条 合 同 会 社 / さく ら 電 条 合同 会 社 | bill=2025 年 11 月 5 日 | customer=0004944616 | contract=SD-118-0223 | site=物流 セン ター | period=2025 年 10 月 1 日 ~ 20254108318 / 2025 年 10 月 1 日 ~ 2025 年 10 月 31 日 | month=2025 年 10 月 分 | usage=6,444 kwh | amount=199,090 za / 199,090 | plan=低圧 電力 | d0=基本 料金 | d1=電力 量 料金 | d3=HL ARERR /  | d4=消費 税 等 (10%) / 消費 税 等 (109%) | d5=合計 | q0=Wx1.100.00 円 x(185-90)/100 / Wx1.100.00 円 x(185-90) 100 | q1=6.444kWhx18.50 円 / 6.444kWhx 18.50 円 | q2=6.444kWhx-0.88 円 | q3=6.444kWh x3.98 円 / 6,444kWh~« 3.989 | q4=10% | a0=41,800 | a1=119,214 | a2=-5,670 | a3=25,647 | a4=18,099 | a5=199,090 | num536=oh KARE | SD2510 46316 / 

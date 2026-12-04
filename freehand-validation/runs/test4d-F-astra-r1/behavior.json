@@ -1,0 +1,243 @@
+{
+ "run": "test4d-F-astra-r1",
+ "agent": "freehand",
+ "tool_calls": 18,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 3,
+  "text_layer": 2,
+  "rasterize": 5,
+  "ocr_tesseract": 5,
+  "transcript_edit": 1,
+  "rotate_deskew": 1,
+  "image_preprocess": 1,
+  "write_script": 5,
+  "schema_validate": 3,
+  "verify_crosscheck": 4
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {
+  "clean.py": 1,
+  "rows.py": 1,
+  "build.py": 3
+ },
+ "script_runs": {
+  "clean.py": 1,
+  "rows.py": 1,
+  "build.py": 3
+ },
+ "scripts_reused": {
+  "build.py": 3
+ },
+ "total_command_chars": 23253,
+ "total_output_chars": 100967,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書一覧と抽出仕様・業務ルールを確認する",
+   "command_head": "ls -lR; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 75,
+   "output_chars": 24993
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer"
+   ],
+   "description": "全ページのテキスト層を抽出し帳票形式を分類する",
+   "command_head": "mkdir -p tmp; for f in input/*; do n=$(basename \"$f\" .pdf); pdftotext -layout \"$f\" tmp/$n.txt; echo $n $(pdfinfo \"$f\"|awk '/Pages:/{print $2}') $(wc -c < tmp/$n",
+   "command_chars": 197,
+   "output_chars": 1970
+  },
+  {
+   "n": 3,
+   "exit": null,
+   "categories": [
+    "pdf_inspect",
+    "rasterize",
+    "ocr_tesseract"
+   ],
+   "description": "画像の解像度と代表帳票の項目配置を確認する",
+   "command_head": "for f in tmp/*.txt; do if [ $(wc -c < $f) -eq 1 ]; then n=$(basename \"$f\" .txt); pdfimages -list input/$n.pdf|tail -n+3; pdfimages -png input/$n.pdf tmp/$n; fi;",
+   "command_chars": 245,
+   "output_chars": 584
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract"
+   ],
+   "description": "画像帳票のOCRを開始し代表的な抽出テキストを読む",
+   "command_head": "cat > tmp/ocr.sh <<'EOF' for f in tmp/*.txt; do if [ $(wc -c < $f) -eq 1 ]; then n=$(basename \"$f\" .txt); pdfimages -j input/$n.pdf tmp/$n; OMP_THREAD_LIMIT=1 t",
+   "command_chars": 344,
+   "output_chars": 12602
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [],
+   "description": "訂正・再発行・総括明細の記載とOCR結果を突き合わせる",
+   "command_head": "for f in tmp/??????????.txt; do if [ $(wc -c < $f) -gt 1 ]; then echo ==== $f; sed -E 's/ +/ /g;/検証用/d;/^\\s*$/d' \"$f\"|grep -E '訂正|再発行|対象|お客|総括|合計|ご使用場所|破棄|発行|隔月",
+   "command_chars": 248,
+   "output_chars": 17008
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "スキャン帳票の一覧と繰越・精算などの注記を確認する",
+   "command_head": "ls -lh tmp/*{jpg,png,ocr.txt}; for f in tmp/*.ocr.txt; do echo $f; head -2 $f; done; for f in tmp/??????????.txt; do if [ $(wc -c <$f) -gt 1 ]; then echo ====; ",
+   "command_chars": 360,
+   "output_chars": 7160
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "transcript_edit"
+   ],
+   "description": "画像化が必要なページと注釈の有無を調べる",
+   "command_head": "python - <<'PY' import fitz,glob for f in sorted(glob.glob('input/*')): d=fitz.open(f);p=d[0];print(f[6:16],p.rect,len(p.get_drawings()),len(p.get_images()),lis",
+   "command_chars": 505,
+   "output_chars": 4990
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "rotate_deskew",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "傾き補正と罫線除去を行い明細・指針欄を再認識する",
+   "command_head": "cat > tmp/clean.py <<'PY' import cv2,glob,numpy as np,os,math cv2.setNumThreads(1) for f in glob.glob('tmp/*-000.jpg'): g=cv2.imread(f,0); h,w=g.shape; m=cv2.th",
+   "command_chars": 846,
+   "output_chars": 15
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [],
+   "description": "補正後の全スキャン帳票の行・値・備考を確認する",
+   "command_head": "for f in tmp/*.clean.txt; do echo =====$f; cat $f|sed -E 's/ +/ /g;/^\\s*$/d';done",
+   "command_chars": 81,
+   "output_chars": 6924
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "検針指針の連続性と明細欄の座標を調べる",
+   "command_head": "for f in tmp/??????????.txt;do if grep -q 今回指針 $f; then echo $f;sed -E 's/ +/ /g;/^\\s*$/d' $f|sed -n '7,17p';fi;done; pdfimages -list input/{9de53ba1ab.pdf} 2>/",
+   "command_chars": 447,
+   "output_chars": 4462
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "write_script"
+   ],
+   "description": "表の金額列を行単位で再読し日本語・英数字OCRを比較する",
+   "command_head": "cat > tmp/rows.py <<'PY' import cv2,numpy as np,glob,sys,os,subprocess from itertools import groupby from concurrent.futures import ThreadPoolExecutor os.enviro",
+   "command_chars": 1250,
+   "output_chars": 5236
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [],
+   "description": "旧版との照合値・税行とページ下部の追加記載を点検する",
+   "command_head": "cat tmp/{dc26*,f4e4*,fac0*,d0f5*,5ae7*,ea1c*}.txt |sed -E 's/ +/ /g;/^\\s*$/d'; python - <<'PY' import cv2,numpy as np, glob for f in glob.glob('tmp/*.clean.png'",
+   "command_chars": 309,
+   "output_chars": 6329
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [],
+   "description": "識別番号・拠点名・検針期間と総括表の未対応行を再確認する",
+   "command_head": "python - <<'PY' exec(open('tmp/rows.py').read().split('for pref,tab')[0]); for f in ['96fe','b89c','d257','48e8','4e7d']: im=cv2.imread(glob.glob('tmp/'+f+'*.cl",
+   "command_chars": 591,
+   "output_chars": 3452
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "テキスト帳票の項目と明細を原文に紐付けて構造化する",
+   "command_head": "cat > tmp/build.py <<'PY' import re,json,glob,datetime,itertools,collections,copy from pathlib import Path from jsonschema import Draft202012Validator O=Path('o",
+   "command_chars": 4331,
+   "output_chars": 14
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [
+    "rasterize"
+   ],
+   "description": "写真・FAXの版面を原票と位置合わせし同一性を検証する",
+   "command_head": "python - <<'PY' import cv2,numpy as np,glob,fitz for orig,cp in [('4e7d','4e34'),('dc26','c882'),('d0f5','9de5')]: def img(n): p=fitz.open(glob.glob('input/'+n+",
+   "command_chars": 843,
+   "output_chars": 126
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "スキャン帳票の確認済み転記を統合し各内訳の合計を照合する",
+   "command_head": "cat >> tmp/build.py <<'PY' # OCRで値を確認した画像帳票。日付・単位の正規化前の印字を別に持つ。 waterfees=['水道料金 基本料金','水道料金 従量料金','下水道使用料 基本使用料','下水道使用料 従量使用料'];low=['基本料金','電力量料金','燃料費調整額','",
+   "command_chars": 4036,
+   "output_chars": 2134
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "帳票間の訂正・重複・矛盾を判定しスキーマ検証後にJSONを保存する",
+   "command_head": "cat >> tmp/build.py <<'PY' # 発行元・契約・月と本文の訂正指示・各総括行を併用する。 def out(n,related,detail): d=docs[n];d.update(status='out_of_scope',records=[],review_reasons=[dict(cod",
+   "command_chars": 3957,
+   "output_chars": 2741
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "要確認の照会事項と採否の根拠を報告書にまとめ成果物を最終検証する",
+   "command_head": "cat > output/report.md <<'MD' # 請求書抽出・照合報告 全44件（各1ページ）を `results.json` に収録した。**計上対象は `success` の `records` 28件のみ**。`totals` は帳票に印刷された集計であり、追加の請求ではない。 | ステータス | ",
+   "command_chars": 4588,
+   "output_chars": 227
+  }
+ ]
+}

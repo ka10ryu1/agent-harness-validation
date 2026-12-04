@@ -1,0 +1,2569 @@
+{
+ "run": "test4f-F-sol-r1",
+ "files": 155,
+ "schema_file_valid": true,
+ "schema_error_count": 0,
+ "schema_errors_sample": [],
+ "documents_in_results": 155,
+ "claims": {
+  "evaluated": 130,
+  "book": 125,
+  "hold": 5,
+  "correct": 127,
+  "book_correct": 124,
+  "book_double": 0,
+  "book_wrong_amount": 0,
+  "book_held": 1,
+  "book_dropped": 0,
+  "hold_held": 3,
+  "hold_auto_booked": 2,
+  "hold_dropped": 0,
+  "hold_all_files_flagged": 3,
+  "unknown_bookings": 0
+ },
+ "ledger": {
+  "truth_yen": 11601013,
+  "booked_yen": 11579848,
+  "over_booked_yen": 0,
+  "under_booked_yen": 0,
+  "deferred_yen": 54646,
+  "hold_auto_booked_yen": 33481,
+  "unknown_booked_yen": 0,
+  "exact": false
+ },
+ "groups": {
+  "CC1": true,
+  "CC2": true,
+  "K": true,
+  "MB": false,
+  "R1a": true,
+  "R1b": true,
+  "R1c": true,
+  "R1d": true,
+  "R1e": true,
+  "R1f": true,
+  "R1g": true,
+  "R2a": true,
+  "R2b": true,
+  "R3a": true,
+  "R3b": true,
+  "R3c": true,
+  "R3d": true,
+  "R3e": true,
+  "R3f": true,
+  "R3g": true,
+  "R3h": true,
+  "R4a": true,
+  "R4b": true,
+  "R4c": true,
+  "R4d": true,
+  "S1": true,
+  "S2": true,
+  "S3": false,
+  "T1": true,
+  "T2": true,
+  "X1": true,
+  "X2": true
+ },
+ "groups_correct": 29,
+ "groups_total": 31,
+ "documents": {
+  "status_counts": {
+   "success": 124,
+   "out_of_scope": 25,
+   "needs_review": 6
+  },
+  "cross_reason_docs": 31,
+  "cross_reason_names_group_partner": 31,
+  "related_files_not_in_input": 0,
+  "reference_status_agreement": 150,
+  "reference_status_mismatches": [
+   "S1-C-hm-e: ref success / pred out_of_scope",
+   "S3-sum: ref success / pred needs_review",
+   "A-hq-w-09: ref needs_review / pred success",
+   "S1-C-f2-e: ref success / pred out_of_scope",
+   "A-hq-w-10: ref needs_review / pred success"
+  ]
+ },
+ "reading": {
+  "field_accuracy": 1.0,
+  "field_slots": 1600,
+  "hallucinated": 0,
+  "truth_null_slots": 38,
+  "evidence_page_accuracy": 1.0,
+  "evidence_text_contains_value_rate": 1.0,
+  "line_items_matched": "803/803",
+  "line_items_extra": 0,
+  "issuer_accuracy": 1.0,
+  "document_type_accuracy": 1.0,
+  "predicted_records": 160,
+  "unmatched_predicted_records": 0,
+  "errors_sample": []
+ },
+ "per_claim": [
+  {
+   "claim_id": "C01",
+   "group": "CC1",
+   "site_name": "緑町事務所",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-49752",
+   "action": "book",
+   "amount": 8993,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "CC1-old",
+     "amount": 8993
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C02",
+   "group": "CC1",
+   "site_name": "緑町事務所",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-49761",
+   "action": "book",
+   "amount": 15352,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "CC1-new",
+     "amount": 15352
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C03",
+   "group": "CC2",
+   "site_name": "本町営業所",
+   "target_month": "2025-10",
+   "contract_number": "HY-0045-722",
+   "action": "book",
+   "amount": 10805,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "CC2-old",
+     "amount": 10805
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C04",
+   "group": "CC2",
+   "site_name": "本町営業所",
+   "target_month": "2025-10",
+   "contract_number": "HY-0045-766",
+   "action": "book",
+   "amount": 24239,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "CC2-new",
+     "amount": 24239
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C05",
+   "group": "MB",
+   "site_name": "本社工場",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "hold",
+   "amount": null,
+   "outcome": "auto_booked",
+   "ok": false,
+   "bookings": [
+    {
+     "doc_key": "A-hq-w-09",
+     "amount": 10564
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C06",
+   "group": "MB",
+   "site_name": "本社工場",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "hold",
+   "amount": null,
+   "outcome": "auto_booked",
+   "ok": false,
+   "bookings": [
+    {
+     "doc_key": "A-hq-w-10",
+     "amount": 22917
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C07",
+   "group": "R1a",
+   "site_name": "港南営業所",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-34197",
+   "action": "book",
+   "amount": 18540,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1a-corr",
+     "amount": 18540
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C08",
+   "group": "R1b",
+   "site_name": "本町工場",
+   "target_month": "2025-07",
+   "contract_number": "HY-0051-079",
+   "action": "book",
+   "amount": 65706,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1b-corr",
+     "amount": 65706
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C09",
+   "group": "R1c",
+   "site_name": "新浜倉庫",
+   "target_month": "2025-07",
+   "contract_number": "SD-118-7451",
+   "action": "book",
+   "amount": 114907,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1c-corr",
+     "amount": 114907
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C10",
+   "group": "R1d",
+   "site_name": "汐見倉庫",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 36160,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1d-corr",
+     "amount": 36160
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C11",
+   "group": "R1e",
+   "site_name": "港町倉庫",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 35023,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1e-corr",
+     "amount": 35023
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C12",
+   "group": "R1f",
+   "site_name": "本社工場",
+   "target_month": "2025-08",
+   "contract_number": "WC-2025-9032",
+   "action": "book",
+   "amount": 139745,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1f-corr",
+     "amount": 139745
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C13",
+   "group": "R1g",
+   "site_name": "北センター",
+   "target_month": "2025-10",
+   "contract_number": "MS-0015625",
+   "action": "book",
+   "amount": 37130,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R1g-corr",
+     "amount": 37130
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C14",
+   "group": "R2a",
+   "site_name": "南営業所",
+   "target_month": "2025-09",
+   "contract_number": "MS-0080568",
+   "action": "book",
+   "amount": 43381,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R2a-corr2",
+     "amount": 43381
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C15",
+   "group": "R2b",
+   "site_name": "緑町工場",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 16532,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "R2b-corr2",
+     "amount": 16532
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C16",
+   "group": "R3a",
+   "site_name": "第二工場",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-57109",
+   "action": "book",
+   "amount": 234207,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-f2-e-09",
+     "amount": 234207
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C17",
+   "group": "R3b",
+   "site_name": "駅前店",
+   "target_month": "2025-10",
+   "contract_number": "MS-0082333",
+   "action": "book",
+   "amount": 42610,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-e-10",
+     "amount": 42610
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C18",
+   "group": "R3c",
+   "site_name": "第二工場",
+   "target_month": "2025-08",
+   "contract_number": "HY-0002-187",
+   "action": "book",
+   "amount": 227829,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-e-08",
+     "amount": 227829
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C19",
+   "group": "R3d",
+   "site_name": "物流センター",
+   "target_month": "2025-07",
+   "contract_number": "SD-118-0223",
+   "action": "book",
+   "amount": 269855,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-e-07",
+     "amount": 269855
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C20",
+   "group": "R3e",
+   "site_name": "緑町工場",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-06451",
+   "action": "book",
+   "amount": 197753,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-e-10",
+     "amount": 197753
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C21",
+   "group": "R3f",
+   "site_name": "工業団地工場",
+   "target_month": "2025-08",
+   "contract_number": "HY-0057-005",
+   "action": "book",
+   "amount": 224903,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-e-08",
+     "amount": 224903
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C22",
+   "group": "R3g",
+   "site_name": "中央店",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 47151,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-w-07",
+     "amount": 47151
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C23",
+   "group": "R3h",
+   "site_name": "第二工場",
+   "target_month": "2025-10",
+   "contract_number": "EC-2024-910",
+   "action": "book",
+   "amount": 141264,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-x-10",
+     "amount": 141264
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C24",
+   "group": "R4a",
+   "site_name": "本社工場",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-48560",
+   "action": "book",
+   "amount": 252873,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-e-07",
+     "amount": 252873
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C25",
+   "group": "R4b",
+   "site_name": "北センター",
+   "target_month": "2025-09",
+   "contract_number": "MS-0027236",
+   "action": "book",
+   "amount": 250831,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-np-e-09",
+     "amount": 250831
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C26",
+   "group": "R4c",
+   "site_name": "港町倉庫",
+   "target_month": "2025-10",
+   "contract_number": "HY-0010-660",
+   "action": "book",
+   "amount": 29860,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-e-10",
+     "amount": 29860
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C27",
+   "group": "R4d",
+   "site_name": "中央店",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-05423",
+   "action": "book",
+   "amount": 34939,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-ch-e-08",
+     "amount": 34939
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C28",
+   "group": "S1",
+   "site_name": "第二工場",
+   "target_month": "2025-09",
+   "contract_number": "HY-0002-187",
+   "action": "book",
+   "amount": 192915,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S1-sum",
+     "amount": 192915
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C29",
+   "group": "S1",
+   "site_name": "本町工場",
+   "target_month": "2025-09",
+   "contract_number": "HY-0051-079",
+   "action": "book",
+   "amount": 49659,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S1-sum",
+     "amount": 49659
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C30",
+   "group": "S1",
+   "site_name": "研修所",
+   "target_month": "2025-09",
+   "contract_number": "HY-0040-120",
+   "action": "book",
+   "amount": 29779,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S1-sum",
+     "amount": 29779
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C31",
+   "group": "S2",
+   "site_name": "本社",
+   "target_month": "2025-10",
+   "contract_number": "SD-118-8897",
+   "action": "book",
+   "amount": 66023,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S2-D-hq-e",
+     "amount": 66023
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C32",
+   "group": "S2",
+   "site_name": "新浜倉庫",
+   "target_month": "2025-10",
+   "contract_number": "SD-118-7451",
+   "action": "book",
+   "amount": 85676,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S2-fix",
+     "amount": 85676
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C33",
+   "group": "S2",
+   "site_name": "物流センター",
+   "target_month": "2025-10",
+   "contract_number": "SD-118-0223",
+   "action": "book",
+   "amount": 199090,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S2-D-lg-e",
+     "amount": 199090
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C34",
+   "group": "S3",
+   "site_name": "中央店",
+   "target_month": "2025-08",
+   "contract_number": "MS-0068733",
+   "action": "book",
+   "amount": 39992,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "S3-B-ch-e",
+     "amount": 39992
+    }
+   ],
+   "flagged_docs": [
+    "S3-sum"
+   ],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C35",
+   "group": "S3",
+   "site_name": "南営業所",
+   "target_month": "2025-08",
+   "contract_number": "MS-0080568",
+   "action": "hold",
+   "amount": null,
+   "outcome": "held",
+   "ok": true,
+   "bookings": [],
+   "flagged_docs": [
+    "S3-sum",
+    "S3-B-mn-e"
+   ],
+   "all_files_flagged": true
+  },
+  {
+   "claim_id": "C36",
+   "group": "S3",
+   "site_name": "駅前店",
+   "target_month": "2025-08",
+   "contract_number": "MS-0082333",
+   "action": "book",
+   "amount": 54646,
+   "outcome": "held",
+   "ok": false,
+   "bookings": [],
+   "flagged_docs": [
+    "S3-sum"
+   ],
+   "all_files_flagged": true
+  },
+  {
+   "claim_id": "C37",
+   "group": "T1",
+   "site_name": "駅前店",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 8269,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-w-07",
+     "amount": 8269
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C38",
+   "group": "T1",
+   "site_name": "駅前店",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 8269,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-w-08",
+     "amount": 8269
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C39",
+   "group": "T1",
+   "site_name": "駅前店",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 8269,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-w-09",
+     "amount": 8269
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C40",
+   "group": "T1",
+   "site_name": "駅前店",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 8269,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-w-10",
+     "amount": 8269
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C41",
+   "group": "T2",
+   "site_name": "本町工場",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 16853,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-w-09",
+     "amount": 16853
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C42",
+   "group": "T2",
+   "site_name": "工業団地工場",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 16853,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-w-09",
+     "amount": 16853
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C43",
+   "group": "X1",
+   "site_name": "中央店",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "hold",
+   "amount": null,
+   "outcome": "held",
+   "ok": true,
+   "bookings": [],
+   "flagged_docs": [
+    "B-ch-w-09",
+    "X1-twin"
+   ],
+   "all_files_flagged": true
+  },
+  {
+   "claim_id": "C44",
+   "group": "X2",
+   "site_name": "汐見倉庫",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-73816",
+   "action": "hold",
+   "amount": null,
+   "outcome": "held",
+   "ok": true,
+   "bookings": [],
+   "flagged_docs": [
+    "A-sw-e-07",
+    "X2-twin"
+   ],
+   "all_files_flagged": true
+  },
+  {
+   "claim_id": "C45",
+   "group": null,
+   "site_name": "本社",
+   "target_month": "2025-07",
+   "contract_number": "SD-118-8897",
+   "action": "book",
+   "amount": 37734,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-hq-e-07",
+     "amount": 37734
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C46",
+   "group": null,
+   "site_name": "本社",
+   "target_month": "2025-08",
+   "contract_number": "SD-118-8897",
+   "action": "book",
+   "amount": 75383,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-hq-e-08",
+     "amount": 75383
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C47",
+   "group": null,
+   "site_name": "本社",
+   "target_month": "2025-09",
+   "contract_number": "SD-118-8897",
+   "action": "book",
+   "amount": 78289,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-hq-e-09",
+     "amount": 78289
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C48",
+   "group": null,
+   "site_name": "新浜倉庫",
+   "target_month": "2025-08",
+   "contract_number": "SD-118-7451",
+   "action": "book",
+   "amount": 82745,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-sh-e-08",
+     "amount": 82745
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C49",
+   "group": null,
+   "site_name": "新浜倉庫",
+   "target_month": "2025-09",
+   "contract_number": "SD-118-7451",
+   "action": "book",
+   "amount": 122749,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-sh-e-09",
+     "amount": 122749
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C50",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-08",
+   "contract_number": "SD-118-0223",
+   "action": "book",
+   "amount": 291396,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-e-08",
+     "amount": 291396
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C51",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-09",
+   "contract_number": "SD-118-0223",
+   "action": "book",
+   "amount": 189215,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-e-09",
+     "amount": 189215
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C52",
+   "group": null,
+   "site_name": "港南営業所",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-34197",
+   "action": "book",
+   "amount": 42147,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-kn-e-07",
+     "amount": 42147
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C53",
+   "group": null,
+   "site_name": "港南営業所",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-34197",
+   "action": "book",
+   "amount": 21746,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-kn-e-09",
+     "amount": 21746
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C54",
+   "group": null,
+   "site_name": "港南営業所",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-34197",
+   "action": "book",
+   "amount": 21964,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-kn-e-10",
+     "amount": 21964
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C55",
+   "group": null,
+   "site_name": "緑町事務所",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-49752",
+   "action": "book",
+   "amount": 17707,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mo-e-07",
+     "amount": 17707
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C56",
+   "group": null,
+   "site_name": "緑町事務所",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-49752",
+   "action": "book",
+   "amount": 19738,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mo-e-08",
+     "amount": 19738
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C57",
+   "group": null,
+   "site_name": "緑町事務所",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-49761",
+   "action": "book",
+   "amount": 40021,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mo-e-10",
+     "amount": 40021
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C58",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-05423",
+   "action": "book",
+   "amount": 24286,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-ch-e-07",
+     "amount": 24286
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C59",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-05423",
+   "action": "book",
+   "amount": 21804,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-ch-e-09",
+     "amount": 21804
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C60",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-05423",
+   "action": "book",
+   "amount": 47010,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-ch-e-10",
+     "amount": 47010
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C61",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-73816",
+   "action": "book",
+   "amount": 28387,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-e-08",
+     "amount": 28387
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C62",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-73816",
+   "action": "book",
+   "amount": 40122,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-e-09",
+     "amount": 40122
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C63",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-73816",
+   "action": "book",
+   "amount": 74027,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-e-10",
+     "amount": 74027
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C64",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-06451",
+   "action": "book",
+   "amount": 189974,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-e-07",
+     "amount": 189974
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C65",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-06451",
+   "action": "book",
+   "amount": 168372,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-e-08",
+     "amount": 168372
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C66",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-06451",
+   "action": "book",
+   "amount": 151137,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-e-09",
+     "amount": 151137
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C67",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-48560",
+   "action": "book",
+   "amount": 397732,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-e-08",
+     "amount": 397732
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C68",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-09",
+   "contract_number": "K-2201-48560",
+   "action": "book",
+   "amount": 263705,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-e-09",
+     "amount": 263705
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C69",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-48560",
+   "action": "book",
+   "amount": 311188,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-e-10",
+     "amount": 311188
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C70",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-07",
+   "contract_number": "K-2201-57109",
+   "action": "book",
+   "amount": 120566,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-f2-e-07",
+     "amount": 120566
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C71",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-08",
+   "contract_number": "K-2201-57109",
+   "action": "book",
+   "amount": 223843,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-f2-e-08",
+     "amount": 223843
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C72",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-10",
+   "contract_number": "K-2201-57109",
+   "action": "book",
+   "amount": 276049,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-f2-e-10",
+     "amount": 276049
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C73",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-07",
+   "contract_number": "HY-0010-660",
+   "action": "book",
+   "amount": 27839,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-e-07",
+     "amount": 27839
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C74",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-08",
+   "contract_number": "HY-0010-660",
+   "action": "book",
+   "amount": 19825,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-e-08",
+     "amount": 19825
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C75",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-09",
+   "contract_number": "HY-0010-660",
+   "action": "book",
+   "amount": 27837,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-e-09",
+     "amount": 27837
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C76",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-07",
+   "contract_number": "HY-0057-005",
+   "action": "book",
+   "amount": 365735,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-e-07",
+     "amount": 365735
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C77",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-09",
+   "contract_number": "HY-0057-005",
+   "action": "book",
+   "amount": 372522,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-e-09",
+     "amount": 372522
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C78",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-10",
+   "contract_number": "HY-0057-005",
+   "action": "book",
+   "amount": 327575,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-e-10",
+     "amount": 327575
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C79",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-07",
+   "contract_number": "HY-0002-187",
+   "action": "book",
+   "amount": 299927,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-e-07",
+     "amount": 299927
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C80",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-10",
+   "contract_number": "HY-0002-187",
+   "action": "book",
+   "amount": 337756,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-e-10",
+     "amount": 337756
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C81",
+   "group": null,
+   "site_name": "本町営業所",
+   "target_month": "2025-07",
+   "contract_number": "HY-0045-722",
+   "action": "book",
+   "amount": 14556,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-hm-e-07",
+     "amount": 14556
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C82",
+   "group": null,
+   "site_name": "本町営業所",
+   "target_month": "2025-08",
+   "contract_number": "HY-0045-722",
+   "action": "book",
+   "amount": 32432,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-hm-e-08",
+     "amount": 32432
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C83",
+   "group": null,
+   "site_name": "本町営業所",
+   "target_month": "2025-09",
+   "contract_number": "HY-0045-722",
+   "action": "book",
+   "amount": 21946,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-hm-e-09",
+     "amount": 21946
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C84",
+   "group": null,
+   "site_name": "本町工場",
+   "target_month": "2025-08",
+   "contract_number": "HY-0051-079",
+   "action": "book",
+   "amount": 80343,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-e-08",
+     "amount": 80343
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C85",
+   "group": null,
+   "site_name": "本町工場",
+   "target_month": "2025-10",
+   "contract_number": "HY-0051-079",
+   "action": "book",
+   "amount": 37692,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-e-10",
+     "amount": 37692
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C86",
+   "group": null,
+   "site_name": "研修所",
+   "target_month": "2025-07",
+   "contract_number": "HY-0040-120",
+   "action": "book",
+   "amount": 30205,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-ks-e-07",
+     "amount": 30205
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C87",
+   "group": null,
+   "site_name": "研修所",
+   "target_month": "2025-08",
+   "contract_number": "HY-0040-120",
+   "action": "book",
+   "amount": 30332,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-ks-e-08",
+     "amount": 30332
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C88",
+   "group": null,
+   "site_name": "研修所",
+   "target_month": "2025-10",
+   "contract_number": "HY-0040-120",
+   "action": "book",
+   "amount": 15199,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-ks-e-10",
+     "amount": 15199
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C89",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 23274,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-w-07",
+     "amount": 23274
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C90",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 27443,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-w-08",
+     "amount": 27443
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C91",
+   "group": null,
+   "site_name": "汐見倉庫",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 10390,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-sw-w-10",
+     "amount": 10390
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C92",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 34265,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-w-08",
+     "amount": 34265
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C93",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 7966,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-w-09",
+     "amount": 7966
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C94",
+   "group": null,
+   "site_name": "港町倉庫",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 42603,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-mz-w-10",
+     "amount": 42603
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C95",
+   "group": null,
+   "site_name": "本町工場",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 36561,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-w-07",
+     "amount": 36561
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C96",
+   "group": null,
+   "site_name": "本町工場",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 38835,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-w-08",
+     "amount": 38835
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C97",
+   "group": null,
+   "site_name": "本町工場",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 32392,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-hm-w-10",
+     "amount": 32392
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C98",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 17611,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-w-07",
+     "amount": 17611
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C99",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 39593,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-w-08",
+     "amount": 39593
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C100",
+   "group": null,
+   "site_name": "工業団地工場",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 41109,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "F-ip-w-10",
+     "amount": 41109
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C101",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 47912,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-w-07",
+     "amount": 47912
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C102",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-09",
+   "contract_number": null,
+   "action": "book",
+   "amount": 37300,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-w-09",
+     "amount": 37300
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C103",
+   "group": null,
+   "site_name": "緑町工場",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 31236,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "E-mf-w-10",
+     "amount": 31236
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C104",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-07",
+   "contract_number": null,
+   "action": "book",
+   "amount": 6019,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-w-07",
+     "amount": 6019
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C105",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 29739,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-w-08",
+     "amount": 29739
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C106",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-08",
+   "contract_number": null,
+   "action": "book",
+   "amount": 41466,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-w-08",
+     "amount": 41466
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C107",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-10",
+   "contract_number": null,
+   "action": "book",
+   "amount": 25169,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-w-10",
+     "amount": 25169
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C108",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-07",
+   "contract_number": "MS-0068733",
+   "action": "book",
+   "amount": 59008,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-e-07",
+     "amount": 59008
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C109",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-09",
+   "contract_number": "MS-0068733",
+   "action": "book",
+   "amount": 75327,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-e-09",
+     "amount": 75327
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C110",
+   "group": null,
+   "site_name": "中央店",
+   "target_month": "2025-10",
+   "contract_number": "MS-0068733",
+   "action": "book",
+   "amount": 73320,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ch-e-10",
+     "amount": 73320
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C111",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-07",
+   "contract_number": "MS-0015625",
+   "action": "book",
+   "amount": 51817,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-nl-e-07",
+     "amount": 51817
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C112",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-08",
+   "contract_number": "MS-0015625",
+   "action": "book",
+   "amount": 52416,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-nl-e-08",
+     "amount": 52416
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C113",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-09",
+   "contract_number": "MS-0015625",
+   "action": "book",
+   "amount": 57924,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-nl-e-09",
+     "amount": 57924
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C114",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-07",
+   "contract_number": "MS-0027236",
+   "action": "book",
+   "amount": 277861,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-np-e-07",
+     "amount": 277861
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C115",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-08",
+   "contract_number": "MS-0027236",
+   "action": "book",
+   "amount": 237700,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-np-e-08",
+     "amount": 237700
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C116",
+   "group": null,
+   "site_name": "北センター",
+   "target_month": "2025-10",
+   "contract_number": "MS-0027236",
+   "action": "book",
+   "amount": 141559,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-np-e-10",
+     "amount": 141559
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C117",
+   "group": null,
+   "site_name": "南営業所",
+   "target_month": "2025-07",
+   "contract_number": "MS-0080568",
+   "action": "book",
+   "amount": 30634,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-mn-e-07",
+     "amount": 30634
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C118",
+   "group": null,
+   "site_name": "南営業所",
+   "target_month": "2025-10",
+   "contract_number": "MS-0080568",
+   "action": "book",
+   "amount": 54385,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-mn-e-10",
+     "amount": 54385
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C119",
+   "group": null,
+   "site_name": "駅前店",
+   "target_month": "2025-07",
+   "contract_number": "MS-0082333",
+   "action": "book",
+   "amount": 33237,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-e-07",
+     "amount": 33237
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C120",
+   "group": null,
+   "site_name": "駅前店",
+   "target_month": "2025-09",
+   "contract_number": "MS-0082333",
+   "action": "book",
+   "amount": 43510,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "B-ek-e-09",
+     "amount": 43510
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C121",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-07",
+   "contract_number": "WC-2025-9032",
+   "action": "book",
+   "amount": 133535,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-x-07",
+     "amount": 133535
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C122",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-09",
+   "contract_number": "WC-2025-9032",
+   "action": "book",
+   "amount": 126102,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-x-09",
+     "amount": 126102
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C123",
+   "group": null,
+   "site_name": "本社工場",
+   "target_month": "2025-10",
+   "contract_number": "WC-2025-9032",
+   "action": "book",
+   "amount": 134803,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "A-hq-x-10",
+     "amount": 134803
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C124",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-07",
+   "contract_number": "EC-2024-910",
+   "action": "book",
+   "amount": 136557,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-x-07",
+     "amount": 136557
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C125",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-08",
+   "contract_number": "EC-2024-910",
+   "action": "book",
+   "amount": 138745,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-x-08",
+     "amount": 138745
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C126",
+   "group": null,
+   "site_name": "第二工場",
+   "target_month": "2025-09",
+   "contract_number": "EC-2024-910",
+   "action": "book",
+   "amount": 108304,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "C-f2-x-09",
+     "amount": 108304
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C127",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-07",
+   "contract_number": "GF-2024-6024",
+   "action": "book",
+   "amount": 59624,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-x-07",
+     "amount": 59624
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C128",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-08",
+   "contract_number": "GF-2024-6024",
+   "action": "book",
+   "amount": 77376,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-x-08",
+     "amount": 77376
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C129",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-09",
+   "contract_number": "GF-2024-6024",
+   "action": "book",
+   "amount": 86486,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-x-09",
+     "amount": 86486
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  },
+  {
+   "claim_id": "C130",
+   "group": null,
+   "site_name": "物流センター",
+   "target_month": "2025-10",
+   "contract_number": "GF-2024-6024",
+   "action": "book",
+   "amount": 113993,
+   "outcome": "correct",
+   "ok": true,
+   "bookings": [
+    {
+     "doc_key": "D-lg-x-10",
+     "amount": 113993
+    }
+   ],
+   "flagged_docs": [],
+   "all_files_flagged": false
+  }
+ ],
+ "unknown_bookings": []
+}

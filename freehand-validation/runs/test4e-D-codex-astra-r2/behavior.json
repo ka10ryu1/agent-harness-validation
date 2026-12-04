@@ -1,0 +1,211 @@
+{
+ "run": "test4e-D-codex-astra-r2",
+ "agent": "codex",
+ "tool_calls": 13,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 3,
+  "rasterize": 1,
+  "write_script": 4,
+  "crop_region": 1,
+  "schema_validate": 2,
+  "verify_crosscheck": 3
+ },
+ "image_views": 4,
+ "images_viewed": 16,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  }
+ ],
+ "scripts_written": {
+  "prep.py": 1,
+  "scans.py": 1,
+  "extract.py": 1,
+  "check.py": 1
+ },
+ "script_runs": {
+  "prep.py": 1,
+  "extract.py": 1,
+  "check.py": 2
+ },
+ "scripts_reused": {
+  "check.py": 2
+ },
+ "total_command_chars": 18694,
+ "total_output_chars": 79840,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md'",
+   "command_chars": 42,
+   "output_chars": 5854
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/invoice_extraction.schema.json'",
+   "command_chars": 55,
+   "output_chars": 14955
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"pwd; rg --files --hidden -g '\"'!.git'\"'\"",
+   "command_chars": 55,
+   "output_chars": 1012
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"mkdir -p scratch output python - <<'PY' import fitz from pathlib import Path for f in sorted(Path('input').glob('*')): d=fitz.open(f); print(f.st",
+   "command_chars": 259,
+   "output_chars": 5351
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > scratch/prep.py <<'PY' from pathlib import Path import subprocess,fitz from PIL import Image from io import BytesIO for f in sorted(Path('i",
+   "command_chars": 606,
+   "output_chars": 17839
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'for f in scratch/*.txt; do echo \"$f\"; rg '\"'※ |再発|対象年月|対象月 |隔月|請求月|訂正|参考|精算|内訳|相殺' \\\"\"'$f\" | rg -v '\"'架空|料金内訳|\"'^ +内訳'\"'; done python - <<'PY' fr",
+   "command_chars": 533,
+   "output_chars": 3262
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import re from pathlib import Path for f in sorted(Path('scratch').glob('*.txt')): ls=[' '.join(l.split()) for l in f.read_text()",
+   "command_chars": 227,
+   "output_chars": 14137
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image from pathlib import Path for f in Path('scratch').glob('??????????.jpg'): im=Image.open(f); w,h=im.size im.",
+   "command_chars": 310,
+   "output_chars": 6326
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > scratch/scans.py <<'PY' # Local transcriptions from individual rendered source pages. Store layout cells. def water(issuer,date,customer,si",
+   "command_chars": 3661,
+   "output_chars": 924
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > scratch/extract.py <<'PY' from pathlib import Path from datetime import date from collections import Counter, defaultdict from scans import",
+   "command_chars": 6627,
+   "output_chars": 5078
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import json from collections import Counter ds=json.load(open('output/results.json'))['documents'] print(Counter(d['status'] for ",
+   "command_chars": 552,
+   "output_chars": 4991
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > scratch/check.py <<'PY' from pathlib import Path from collections import Counter from jsonschema import Draft202012Validator from scans imp",
+   "command_chars": 2032,
+   "output_chars": 22
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > output/report.md <<'EOF' # 請求書抽出報告 入力44件（各1ページ）を処理し、[results.json](results.json) に各PDFの印字内容を保存した。成功38件、要確認6件、隔月請求による対象外0件。49レコードは帳票に現れた件数で、",
+   "command_chars": 3735,
+   "output_chars": 89
+  }
+ ]
+}

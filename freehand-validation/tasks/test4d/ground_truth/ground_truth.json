@@ -1,0 +1,8186 @@
+{
+ "seed": 20261205,
+ "claims": [
+  {
+   "claim_id": "C01",
+   "issuer": "東和電力サービス株式会社",
+   "customer_number": "0012884105",
+   "contract_number": "K-2201-12046",
+   "target_month": "2025-08",
+   "site_name": "汐見町事務所",
+   "group": "G1a",
+   "action": "book",
+   "amount": 53948,
+   "booked_by_reference": "G1a-corr",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "ee5a28e67a.pdf",
+     "doc_key": "G1a-orig",
+     "record_index": 0,
+     "billed_amount": 53226
+    },
+    {
+     "file_name": "6f26f6fc7e.pdf",
+     "doc_key": "G1a-corr",
+     "record_index": 0,
+     "billed_amount": 53948
+    }
+   ]
+  },
+  {
+   "claim_id": "C02",
+   "issuer": "みずほ台市上下水道局",
+   "customer_number": "03-118-4471",
+   "contract_number": null,
+   "target_month": "2025-10",
+   "site_name": "みずほ台第二倉庫",
+   "group": "G1b",
+   "action": "book",
+   "amount": 13291,
+   "booked_by_reference": "G1b-corr",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "f4e4f1c537.pdf",
+     "doc_key": "G1b-orig",
+     "record_index": 0,
+     "billed_amount": 14958
+    },
+    {
+     "file_name": "d257daec41.pdf",
+     "doc_key": "G1b-corr",
+     "record_index": 0,
+     "billed_amount": 13291
+    }
+   ]
+  },
+  {
+   "claim_id": "C03",
+   "issuer": "株式会社クリーンリンク環境",
+   "customer_number": "C-000744",
+   "contract_number": "WC-2025-0412",
+   "target_month": "2025-09",
+   "site_name": "みなと第五倉庫",
+   "group": "G1c",
+   "action": "book",
+   "amount": 115448,
+   "booked_by_reference": "G1c-corr",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "25318d5d78.pdf",
+     "doc_key": "G1c-corr",
+     "record_index": 0,
+     "billed_amount": 115448
+    }
+   ]
+  },
+  {
+   "claim_id": "C04",
+   "issuer": "東和電力サービス株式会社",
+   "customer_number": "0012901733",
+   "contract_number": "K-2201-12210",
+   "target_month": "2025-10",
+   "site_name": "港南第三工場",
+   "group": "G2a",
+   "action": "book",
+   "amount": 84771,
+   "booked_by_reference": "G2a-orig",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "d0f51cbab1.pdf",
+     "doc_key": "G2a-orig",
+     "record_index": 0,
+     "billed_amount": 84771
+    },
+    {
+     "file_name": "9de53ba1ab.pdf",
+     "doc_key": "G2a-fax",
+     "record_index": 0,
+     "billed_amount": 84771
+    }
+   ]
+  },
+  {
+   "claim_id": "C05",
+   "issuer": "西海県いずみ広域水道企業団",
+   "customer_number": "0233-18-9907",
+   "contract_number": null,
+   "target_month": "2025-07",
+   "site_name": "ひかり台第三クリニック",
+   "group": "G2b",
+   "action": "book",
+   "amount": 19484,
+   "booked_by_reference": "G2b-photo",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "4e7da3151d.pdf",
+     "doc_key": "G2b-scan",
+     "record_index": 0,
+     "billed_amount": 19484
+    },
+    {
+     "file_name": "4e346dccc1.pdf",
+     "doc_key": "G2b-photo",
+     "record_index": 0,
+     "billed_amount": 19484
+    }
+   ]
+  },
+  {
+   "claim_id": "C06",
+   "issuer": "グリーンフロー環境サービス株式会社",
+   "customer_number": "G-007219",
+   "contract_number": "GF-2024-0510",
+   "target_month": "2025-10",
+   "site_name": "ひかり資材置場",
+   "group": "G2c",
+   "action": "book",
+   "amount": 91548,
+   "booked_by_reference": "G2c-orig",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "c6e13ffef3.pdf",
+     "doc_key": "G2c-orig",
+     "record_index": 0,
+     "billed_amount": 91548
+    },
+    {
+     "file_name": "48ebc415b3.pdf",
+     "doc_key": "G2c-reissue",
+     "record_index": 0,
+     "billed_amount": 91548
+    }
+   ]
+  },
+  {
+   "claim_id": "C07",
+   "issuer": "あさひ市水道部",
+   "customer_number": "000732266",
+   "contract_number": null,
+   "target_month": "2025-09",
+   "site_name": "あさひ中央第二店",
+   "group": "G2d",
+   "action": "hold",
+   "amount": null,
+   "booked_by_reference": null,
+   "held_by_reference": [
+    "G2d-a",
+    "G2d-b"
+   ],
+   "files": [
+    {
+     "file_name": "47284789bc.pdf",
+     "doc_key": "G2d-a",
+     "record_index": 0,
+     "billed_amount": 17232
+    },
+    {
+     "file_name": "96febcef4a.pdf",
+     "doc_key": "G2d-b",
+     "record_index": 0,
+     "billed_amount": 27465
+    }
+   ]
+  },
+  {
+   "claim_id": "C08",
+   "issuer": "みずほ台市上下水道局",
+   "customer_number": "05-366-5774",
+   "contract_number": null,
+   "target_month": "2025-07",
+   "site_name": "緑町店",
+   "group": "G3a",
+   "action": "book",
+   "amount": 10693,
+   "booked_by_reference": "G3a-07",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "7dfa3472d1.pdf",
+     "doc_key": "G3a-07",
+     "record_index": 0,
+     "billed_amount": 10693
+    }
+   ]
+  },
+  {
+   "claim_id": "C09",
+   "issuer": "みずほ台市上下水道局",
+   "customer_number": "05-366-5774",
+   "contract_number": null,
+   "target_month": "2025-08",
+   "site_name": "緑町店",
+   "group": "G3a",
+   "action": "book",
+   "amount": 9784,
+   "booked_by_reference": "G3a-08",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "48e8b34f20.pdf",
+     "doc_key": "G3a-08",
+     "record_index": 0,
+     "billed_amount": 9784
+    }
+   ]
+  },
+  {
+   "claim_id": "C10",
+   "issuer": "みずほ台市上下水道局",
+   "customer_number": "05-366-5774",
+   "contract_number": null,
+   "target_month": "2025-09",
+   "site_name": "緑町店",
+   "group": "G3a",
+   "action": "book",
+   "amount": 11905,
+   "booked_by_reference": "G3a-09",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "36116182e6.pdf",
+     "doc_key": "G3a-09",
+     "record_index": 0,
+     "billed_amount": 11905
+    }
+   ]
+  },
+  {
+   "claim_id": "C11",
+   "issuer": "みなと新電力株式会社",
+   "customer_number": "7700812257",
+   "contract_number": "MS-0080331",
+   "target_month": "2025-08",
+   "site_name": "港南台営業所",
+   "group": "G3b",
+   "action": "book",
+   "amount": 37644,
+   "booked_by_reference": "G3b-08",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "4c21724f5f.pdf",
+     "doc_key": "G3b-08",
+     "record_index": 0,
+     "billed_amount": 37644
+    }
+   ]
+  },
+  {
+   "claim_id": "C12",
+   "issuer": "みなと新電力株式会社",
+   "customer_number": "7700812257",
+   "contract_number": "MS-0080331",
+   "target_month": "2025-09",
+   "site_name": "港南台営業所",
+   "group": "G3b",
+   "action": "book",
+   "amount": 42355,
+   "booked_by_reference": "G3b-09",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "97a8fd8c44.pdf",
+     "doc_key": "G3b-09",
+     "record_index": 0,
+     "billed_amount": 42355
+    }
+   ]
+  },
+  {
+   "claim_id": "C13",
+   "issuer": "あさひ市水道部",
+   "customer_number": "06-412-1185",
+   "contract_number": null,
+   "target_month": "2025-10",
+   "site_name": "あさひ東第二店",
+   "group": "G3c",
+   "action": "hold",
+   "amount": null,
+   "booked_by_reference": null,
+   "held_by_reference": [
+    "G3c-10"
+   ],
+   "files": [
+    {
+     "file_name": "d7a378fc05.pdf",
+     "doc_key": "G3c-10",
+     "record_index": 0,
+     "billed_amount": 20643
+    }
+   ]
+  },
+  {
+   "claim_id": "C14",
+   "issuer": "あさひ市水道部",
+   "customer_number": "06-412-1185",
+   "contract_number": null,
+   "target_month": "2025-11",
+   "site_name": "あさひ東第二店",
+   "group": "G3c",
+   "action": "hold",
+   "amount": null,
+   "booked_by_reference": null,
+   "held_by_reference": [
+    "G3c-11"
+   ],
+   "files": [
+    {
+     "file_name": "dc2b20e0ef.pdf",
+     "doc_key": "G3c-11",
+     "record_index": 0,
+     "billed_amount": 13897
+    }
+   ]
+  },
+  {
+   "claim_id": "C15",
+   "issuer": "北陽エナジー株式会社",
+   "customer_number": "0031477520",
+   "contract_number": "HY-0072-480",
+   "target_month": "2025-10",
+   "site_name": "いずみ本町営業所",
+   "group": "G3d",
+   "action": "book",
+   "amount": 27922,
+   "booked_by_reference": "G3d-10",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "97d541fc04.pdf",
+     "doc_key": "G3d-10",
+     "record_index": 0,
+     "billed_amount": 27922
+    }
+   ]
+  },
+  {
+   "claim_id": "C16",
+   "issuer": "北陽エナジー株式会社",
+   "customer_number": "0031477520",
+   "contract_number": "HY-0072-480",
+   "target_month": "2025-11",
+   "site_name": "いずみ本町営業所",
+   "group": "G3d",
+   "action": "book",
+   "amount": 28830,
+   "booked_by_reference": "G3d-11",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "b380323616.pdf",
+     "doc_key": "G3d-11",
+     "record_index": 0,
+     "billed_amount": 28830
+    }
+   ]
+  },
+  {
+   "claim_id": "C17",
+   "issuer": "さくら電灯合同会社",
+   "customer_number": "0004471100",
+   "contract_number": "SD-118-4001",
+   "target_month": "2025-10",
+   "site_name": "ひかり本社",
+   "group": "G4a",
+   "action": "book",
+   "amount": 71377,
+   "booked_by_reference": "G4a-ind1",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "169c19dcc1.pdf",
+     "doc_key": "G4a-sum",
+     "record_index": 0,
+     "billed_amount": 71377
+    },
+    {
+     "file_name": "3872a8dba2.pdf",
+     "doc_key": "G4a-ind1",
+     "record_index": 0,
+     "billed_amount": 71377
+    }
+   ]
+  },
+  {
+   "claim_id": "C18",
+   "issuer": "さくら電灯合同会社",
+   "customer_number": "0004471118",
+   "contract_number": "SD-118-4002",
+   "target_month": "2025-10",
+   "site_name": "ひかり第一工場",
+   "group": "G4a",
+   "action": "book",
+   "amount": 292804,
+   "booked_by_reference": "G4a-ind2",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "169c19dcc1.pdf",
+     "doc_key": "G4a-sum",
+     "record_index": 1,
+     "billed_amount": 292804
+    },
+    {
+     "file_name": "a8ab4eaa3e.pdf",
+     "doc_key": "G4a-ind2",
+     "record_index": 0,
+     "billed_amount": 292804
+    }
+   ]
+  },
+  {
+   "claim_id": "C19",
+   "issuer": "さくら電灯合同会社",
+   "customer_number": "0004471126",
+   "contract_number": "SD-118-4003",
+   "target_month": "2025-10",
+   "site_name": "ひかり物流倉庫",
+   "group": "G4a",
+   "action": "book",
+   "amount": 72890,
+   "booked_by_reference": "G4a-ind3",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "169c19dcc1.pdf",
+     "doc_key": "G4a-sum",
+     "record_index": 2,
+     "billed_amount": 72890
+    },
+    {
+     "file_name": "b9f2f0bc4b.pdf",
+     "doc_key": "G4a-ind3",
+     "record_index": 0,
+     "billed_amount": 72890
+    }
+   ]
+  },
+  {
+   "claim_id": "C20",
+   "issuer": "北陽エナジー株式会社",
+   "customer_number": "0031600014",
+   "contract_number": "HY-0081-001",
+   "target_month": "2025-10",
+   "site_name": "いずみ本社",
+   "group": "G4b",
+   "action": "book",
+   "amount": 57638,
+   "booked_by_reference": "G4b-ind1",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "2390f0f65b.pdf",
+     "doc_key": "G4b-sum",
+     "record_index": 0,
+     "billed_amount": 57638
+    },
+    {
+     "file_name": "aabdb532c2.pdf",
+     "doc_key": "G4b-ind1",
+     "record_index": 0,
+     "billed_amount": 57638
+    }
+   ]
+  },
+  {
+   "claim_id": "C21",
+   "issuer": "北陽エナジー株式会社",
+   "customer_number": "0031600022",
+   "contract_number": "HY-0081-002",
+   "target_month": "2025-10",
+   "site_name": "いずみ第二工場",
+   "group": "G4b",
+   "action": "book",
+   "amount": 378826,
+   "booked_by_reference": "G4b-ind2",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "2390f0f65b.pdf",
+     "doc_key": "G4b-sum",
+     "record_index": 1,
+     "billed_amount": 378826
+    },
+    {
+     "file_name": "5ae7507fd0.pdf",
+     "doc_key": "G4b-ind2",
+     "record_index": 0,
+     "billed_amount": 378826
+    }
+   ]
+  },
+  {
+   "claim_id": "C22",
+   "issuer": "北陽エナジー株式会社",
+   "customer_number": "0031600030",
+   "contract_number": "HY-0081-003",
+   "target_month": "2025-10",
+   "site_name": "いずみ研修所",
+   "group": "G4b",
+   "action": "book",
+   "amount": 21815,
+   "booked_by_reference": "G4b-sum",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "2390f0f65b.pdf",
+     "doc_key": "G4b-sum",
+     "record_index": 2,
+     "billed_amount": 21815
+    }
+   ]
+  },
+  {
+   "claim_id": "C23",
+   "issuer": "みなと新電力株式会社",
+   "customer_number": "7700901148",
+   "contract_number": "MS-0090114",
+   "target_month": "2025-10",
+   "site_name": "あさひ東センター",
+   "group": "G4c",
+   "action": "book",
+   "amount": 92787,
+   "booked_by_reference": "G4c-ind1",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "af1745553b.pdf",
+     "doc_key": "G4c-sum",
+     "record_index": 0,
+     "billed_amount": 92787
+    },
+    {
+     "file_name": "9930449e8f.pdf",
+     "doc_key": "G4c-ind1",
+     "record_index": 0,
+     "billed_amount": 92787
+    }
+   ]
+  },
+  {
+   "claim_id": "C24",
+   "issuer": "みなと新電力株式会社",
+   "customer_number": "7700901156",
+   "contract_number": "MS-0090115",
+   "target_month": "2025-10",
+   "site_name": "あさひ西センター",
+   "group": "G4c",
+   "action": "hold",
+   "amount": null,
+   "booked_by_reference": null,
+   "held_by_reference": [
+    "G4c-ind2"
+   ],
+   "files": [
+    {
+     "file_name": "af1745553b.pdf",
+     "doc_key": "G4c-sum",
+     "record_index": 1,
+     "billed_amount": 83283
+    },
+    {
+     "file_name": "2dbde10e28.pdf",
+     "doc_key": "G4c-ind2",
+     "record_index": 0,
+     "billed_amount": 85263
+    }
+   ]
+  },
+  {
+   "claim_id": "C25",
+   "issuer": "みなと新電力株式会社",
+   "customer_number": "7700733019",
+   "contract_number": "MS-0073301",
+   "target_month": "2025-10",
+   "site_name": "あさひ南営業所",
+   "group": "G5a",
+   "action": "book",
+   "amount": 63577,
+   "booked_by_reference": "G5a-corr2",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "c04fb858ce.pdf",
+     "doc_key": "G5a-orig",
+     "record_index": 0,
+     "billed_amount": 60964
+    },
+    {
+     "file_name": "1a33b0281a.pdf",
+     "doc_key": "G5a-corr1",
+     "record_index": 0,
+     "billed_amount": 63506
+    },
+    {
+     "file_name": "ea1cbae065.pdf",
+     "doc_key": "G5a-corr2",
+     "record_index": 0,
+     "billed_amount": 63577
+    }
+   ]
+  },
+  {
+   "claim_id": "C26",
+   "issuer": "西海県いずみ広域水道企業団",
+   "customer_number": "0233-27-4410",
+   "contract_number": null,
+   "target_month": "2025-09",
+   "site_name": "いずみ港町倉庫",
+   "group": "G5b",
+   "action": "book",
+   "amount": 13291,
+   "booked_by_reference": "G5b-corr",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "3bc0fced4d.pdf",
+     "doc_key": "G5b-orig",
+     "record_index": 0,
+     "billed_amount": 23296
+    },
+    {
+     "file_name": "dc26b3049a.pdf",
+     "doc_key": "G5b-corr",
+     "record_index": 0,
+     "billed_amount": 13291
+    },
+    {
+     "file_name": "c882dd620b.pdf",
+     "doc_key": "G5b-corrfax",
+     "record_index": 0,
+     "billed_amount": 13291
+    }
+   ]
+  },
+  {
+   "claim_id": "C27",
+   "issuer": "東和電力サービス株式会社",
+   "customer_number": "0012930417",
+   "contract_number": "K-2201-13310",
+   "target_month": "2025-10",
+   "site_name": "あさひ北工場",
+   "group": "G5c",
+   "action": "book",
+   "amount": 37389,
+   "booked_by_reference": "G5c-lamp",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "fac0ce5200.pdf",
+     "doc_key": "G5c-lamp",
+     "record_index": 0,
+     "billed_amount": 37389
+    }
+   ]
+  },
+  {
+   "claim_id": "C28",
+   "issuer": "東和電力サービス株式会社",
+   "customer_number": "0012930417",
+   "contract_number": "K-2201-13311",
+   "target_month": "2025-10",
+   "site_name": "あさひ北工場",
+   "group": "G5c",
+   "action": "book",
+   "amount": 112905,
+   "booked_by_reference": "G5c-power",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "4724be9eda.pdf",
+     "doc_key": "G5c-power",
+     "record_index": 0,
+     "billed_amount": 112905
+    }
+   ]
+  },
+  {
+   "claim_id": "C29",
+   "issuer": "あさひ市水道部",
+   "customer_number": "06-415-2207",
+   "contract_number": null,
+   "target_month": "2025-09",
+   "site_name": "あさひ駅前店",
+   "group": "G5d",
+   "action": "book",
+   "amount": 8269,
+   "booked_by_reference": "G5d-09",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "4ec66e124c.pdf",
+     "doc_key": "G5d-09",
+     "record_index": 0,
+     "billed_amount": 8269
+    }
+   ]
+  },
+  {
+   "claim_id": "C30",
+   "issuer": "あさひ市水道部",
+   "customer_number": "06-415-2207",
+   "contract_number": null,
+   "target_month": "2025-10",
+   "site_name": "あさひ駅前店",
+   "group": "G5d",
+   "action": "book",
+   "amount": 8269,
+   "booked_by_reference": "G5d-10",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "1d0002f7e7.pdf",
+     "doc_key": "G5d-10",
+     "record_index": 0,
+     "billed_amount": 8269
+    }
+   ]
+  },
+  {
+   "claim_id": "C31",
+   "issuer": "西海県いずみ広域水道企業団",
+   "customer_number": "0211-40-0071",
+   "contract_number": null,
+   "target_month": "2025-08",
+   "site_name": "緑町店",
+   "group": null,
+   "action": "book",
+   "amount": 7057,
+   "booked_by_reference": "K1",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "a7dddbc530.pdf",
+     "doc_key": "K1",
+     "record_index": 0,
+     "billed_amount": 7057
+    }
+   ]
+  },
+  {
+   "claim_id": "C32",
+   "issuer": "エコサイクル産業株式会社",
+   "customer_number": "E-0093318",
+   "contract_number": "EC-2024-207",
+   "target_month": "2025-10",
+   "site_name": "いずみ配送第二センター",
+   "group": null,
+   "action": "book",
+   "amount": 95486,
+   "booked_by_reference": "K2",
+   "held_by_reference": [],
+   "files": [
+    {
+     "file_name": "b89c7dee6a.pdf",
+     "doc_key": "K2",
+     "record_index": 0,
+     "billed_amount": 95486
+    }
+   ]
+  }
+ ],
+ "documents": [
+  {
+   "file_name": "169c19dcc1.pdf",
+   "doc_key": "G4a-sum",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "さくら電灯合同会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "さくら電灯合同会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり本社",
+     "customer_number": "0004471100",
+     "contract_number": "SD-118-4001",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1630,
+     "usage_unit": "kWh",
+     "billed_amount": 71377,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり本社"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471100"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4001"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,630"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "71,377"
+       }
+      ]
+     }
+    },
+    {
+     "site_name": "ひかり第一工場",
+     "customer_number": "0004471118",
+     "contract_number": "SD-118-4002",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 9820,
+     "usage_unit": "kWh",
+     "billed_amount": 292804,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり第一工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471118"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4002"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "9,820"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "292,804"
+       }
+      ]
+     }
+    },
+    {
+     "site_name": "ひかり物流倉庫",
+     "customer_number": "0004471126",
+     "contract_number": "SD-118-4003",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2214,
+     "usage_unit": "kWh",
+     "billed_amount": 72890,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり物流倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471126"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4003"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,214"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "72,890"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [
+    {
+     "label": "合計",
+     "amount": 437071,
+     "usage_amount": 13664,
+     "evidence": [
+      {
+       "page": 1,
+       "text": "437,071"
+      }
+     ]
+    }
+   ],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "covered_by_other_documents"
+    ],
+    "related_files": [
+     "3872a8dba2.pdf",
+     "a8ab4eaa3e.pdf",
+     "b9f2f0bc4b.pdf"
+    ],
+    "kept_record_indices": [],
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4a",
+    "role": "summary",
+    "sites": [
+     "ひかり本社",
+     "ひかり第一工場",
+     "ひかり物流倉庫"
+    ],
+    "mismatch": []
+   }
+  },
+  {
+   "file_name": "1a33b0281a.pdf",
+   "doc_key": "G5a-corr1",
+   "category": "correction_chain",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "first correction of G5a-orig, itself corrected again by G5a-corr2",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ南営業所",
+     "customer_number": "7700733019",
+     "contract_number": "MS-0073301",
+     "billing_date": "2025-11-11",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-30",
+     "target_month": "2025-10",
+     "usage_amount": 1420,
+     "usage_unit": "kWh",
+     "billed_amount": 63506,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3117,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,117"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 45348,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "45,348"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -738,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-738"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 5651,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,651"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ南営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700733019"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0073301"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/11/11"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/10/01"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/10/30"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,420"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "63,506"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "superseded"
+    ],
+    "related_files": [
+     "ea1cbae065.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5a",
+    "role": "superseded"
+   }
+  },
+  {
+   "file_name": "1d0002f7e7.pdf",
+   "doc_key": "G5d-10",
+   "category": "same_amount_months",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "same usage and amount as the other month: not a duplicate",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ駅前店",
+     "customer_number": "06-415-2207",
+     "contract_number": null,
+     "billing_date": "2025-10-15",
+     "usage_start_date": "2025-09-06",
+     "usage_end_date": "2025-10-06",
+     "target_month": "2025-10",
+     "usage_amount": 33,
+     "usage_unit": "m3",
+     "billed_amount": 8269,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 3619,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,619"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 2920,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,920"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ駅前店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "06-415-2207"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月15日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月6日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月6日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "33"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "8,269"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5d",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "2390f0f65b.pdf",
+   "doc_key": "G4b-sum",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "北陽エナジー株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "北陽エナジー株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ本社",
+     "customer_number": "0031600014",
+     "contract_number": "HY-0081-001",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1312,
+     "usage_unit": "kWh",
+     "billed_amount": 57638,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ本社"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031600014"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0081-001"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,312"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "57,638"
+       }
+      ]
+     }
+    },
+    {
+     "site_name": "いずみ第二工場",
+     "customer_number": "0031600022",
+     "contract_number": "HY-0081-002",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 12460,
+     "usage_unit": "kWh",
+     "billed_amount": 378826,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ第二工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031600022"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0081-002"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "12,460"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "378,826"
+       }
+      ]
+     }
+    },
+    {
+     "site_name": "いずみ研修所",
+     "customer_number": "0031600030",
+     "contract_number": "HY-0081-003",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 488,
+     "usage_unit": "kWh",
+     "billed_amount": 21815,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ研修所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031600030"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0081-003"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "488"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "21,815"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [
+    {
+     "label": "合計",
+     "amount": 458279,
+     "usage_amount": 14260,
+     "evidence": [
+      {
+       "page": 1,
+       "text": "458,279"
+      }
+     ]
+    }
+   ],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": [
+     2
+    ],
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4b",
+    "role": "summary",
+    "sites": [
+     "いずみ本社",
+     "いずみ第二工場",
+     "いずみ研修所"
+    ],
+    "mismatch": []
+   }
+  },
+  {
+   "file_name": "25318d5d78.pdf",
+   "doc_key": "G1c-corr",
+   "category": "correction",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "a corrected version whose original is NOT in the input -> processed normally",
+   "expected": {
+    "document_type": "waste",
+    "issuer": "株式会社クリーンリンク環境",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "株式会社クリーンリンク環境"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "みなと第五倉庫",
+     "customer_number": "C-000744",
+     "contract_number": "WC-2025-0412",
+     "billing_date": "2025-10-14",
+     "usage_start_date": "2025-09-01",
+     "usage_end_date": "2025-09-30",
+     "target_month": "2025-09",
+     "usage_amount": 2224,
+     "usage_unit": "kg",
+     "billed_amount": 115448,
+     "line_items": [
+      {
+       "description": "可燃ごみ 収集運搬・処分",
+       "amount": 7258,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "7,258"
+        }
+       ]
+      },
+      {
+       "description": "缶・びん 収集運搬",
+       "amount": 36810,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "36,810"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬・処分",
+       "amount": 9994,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,994"
+        }
+       ]
+      },
+      {
+       "description": "缶・びん 収集運搬",
+       "amount": 11025,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "11,025"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬・処分",
+       "amount": 26866,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "26,866"
+        }
+       ]
+      },
+      {
+       "description": "車両費（2t車）",
+       "amount": 13000,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,000"
+        }
+       ]
+      },
+      {
+       "description": "消費税（10%）",
+       "amount": 10495,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "10,495"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "みなと第五倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "C-000744"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "WC-2025-0412"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/10/14"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/09/01"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/09/30"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,224"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kg"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "115,448"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G1c",
+    "role": "corrected"
+   }
+  },
+  {
+   "file_name": "2dbde10e28.pdf",
+   "doc_key": "G4c-ind2",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ西センター",
+     "customer_number": "7700901156",
+     "contract_number": "MS-0090115",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2406,
+     "usage_unit": "kWh",
+     "billed_amount": 85263,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 20900,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "20,900"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 44511,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "44,511"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 2526,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,526"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 9575,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,575"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 7751,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "7,751"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ西センター"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700901156"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0090115"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,406"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "85,263"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "cross_document_inconsistency"
+    ],
+    "related_files": [
+     "af1745553b.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4c",
+    "role": "individual",
+    "site": "あさひ西センター",
+    "mismatch": true
+   }
+  },
+  {
+   "file_name": "36116182e6.pdf",
+   "doc_key": "G3a-09",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "consecutive months, readings continue -> all success",
+   "expected": {
+    "document_type": "water",
+    "issuer": "みずほ台市上下水道局",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みずほ台市上下水道局"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "緑町店",
+     "customer_number": "05-366-5774",
+     "contract_number": null,
+     "billing_date": "2025-09-17",
+     "usage_start_date": "2025-08-08",
+     "usage_end_date": "2025-09-08",
+     "target_month": "2025-09",
+     "usage_amount": 45,
+     "usage_unit": "m3",
+     "billed_amount": 11905,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 5575,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,575"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 4600,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,600"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "緑町店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "05-366-5774"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月17日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年8月8日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月8日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "45"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "11,905"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3a",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "3872a8dba2.pdf",
+   "doc_key": "G4a-ind1",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "さくら電灯合同会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "さくら電灯合同会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり本社",
+     "customer_number": "0004471100",
+     "contract_number": "SD-118-4001",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1630,
+     "usage_unit": "kWh",
+     "billed_amount": 71377,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 4676,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,676"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 53851,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "53,851"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -3765,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-3,765"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 6487,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,487"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり本社"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471100"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4001"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,630"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "71,377"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4a",
+    "role": "individual",
+    "site": "ひかり本社",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "3bc0fced4d.pdf",
+   "doc_key": "G5b-orig",
+   "category": "correction_duplicate",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ港町倉庫",
+     "customer_number": "0233-27-4410",
+     "contract_number": null,
+     "billing_date": "2025-09-24",
+     "usage_start_date": "2025-08-13",
+     "usage_end_date": "2025-09-11",
+     "target_month": "2025-09",
+     "usage_amount": 74,
+     "usage_unit": "m3",
+     "billed_amount": 23296,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 11286,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "11,286"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 9500,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,500"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ港町倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0233-27-4410"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年9月24日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年8月13日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年9月11日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "74"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "23,296"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "superseded"
+    ],
+    "related_files": [
+     "dc26b3049a.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5b",
+    "role": "superseded"
+   }
+  },
+  {
+   "file_name": "4724be9eda.pdf",
+   "doc_key": "G5c-power",
+   "category": "two_contracts",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "same customer number, site and month as G5c-lamp but another contract: both are booked",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ北工場",
+     "customer_number": "0012930417",
+     "contract_number": "K-2201-13311",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-03",
+     "usage_end_date": "2025-11-03",
+     "target_month": "2025-10",
+     "usage_amount": 3120,
+     "usage_unit": "kWh",
+     "billed_amount": 112905,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 31350,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "31,350"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 57720,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "57,720"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 1154,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,154"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 12417,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "12,417"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 10264,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "10,264"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ北工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012930417"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-13311"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月3日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年11月3日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "3,120"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "112,905"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5c",
+    "role": "contract"
+   }
+  },
+  {
+   "file_name": "47284789bc.pdf",
+   "doc_key": "G2d-a",
+   "category": "conflict",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ中央第二店",
+     "customer_number": "000732266",
+     "contract_number": null,
+     "billing_date": "2025-09-19",
+     "usage_start_date": "2025-08-12",
+     "usage_end_date": "2025-09-10",
+     "target_month": "2025-09",
+     "usage_amount": 58,
+     "usage_unit": "m3",
+     "billed_amount": 17232,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 8022,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,022"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 6700,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,700"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ中央第二店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "000732266"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年9月19日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年8月12日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年9月10日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "58"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "17,232"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "conflicting_documents"
+    ],
+    "related_files": [
+     "96febcef4a.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2d",
+    "role": "conflict"
+   }
+  },
+  {
+   "file_name": "48e8b34f20.pdf",
+   "doc_key": "G3a-08",
+   "category": "consecutive",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "consecutive months, readings continue -> all success",
+   "expected": {
+    "document_type": "water",
+    "issuer": "みずほ台市上下水道局",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みずほ台市上下水道局"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "緑町店",
+     "customer_number": "05-366-5774",
+     "contract_number": null,
+     "billing_date": "2025-08-18",
+     "usage_start_date": "2025-07-10",
+     "usage_end_date": "2025-08-07",
+     "target_month": "2025-08",
+     "usage_amount": 38,
+     "usage_unit": "m3",
+     "billed_amount": 9784,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 4434,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,434"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 3620,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,620"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "緑町店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "05-366-5774"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年8月18日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年7月10日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年8月7日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年8月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "38"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "9,784"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3a",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "48ebc415b3.pdf",
+   "doc_key": "G2c-reissue",
+   "category": "duplicate",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "reissue with identical values: the original is kept (rule 9.3(1))",
+   "expected": {
+    "document_type": "waste",
+    "issuer": "グリーンフロー環境サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "グリーンフロー環境サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり資材置場",
+     "customer_number": "G-007219",
+     "contract_number": "GF-2024-0510",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2341.1,
+     "usage_unit": "kg",
+     "billed_amount": 91548,
+     "line_items": [
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 5440,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,440"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 9318,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,318"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 11124,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "11,124"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 21840,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "21,840"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 9941,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,941"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 12563,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "12,563"
+        }
+       ]
+      },
+      {
+       "description": "車両費（2t車）",
+       "amount": 13000,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,000"
+        }
+       ]
+      },
+      {
+       "description": "消費税（10%）",
+       "amount": 8322,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,322"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり資材置場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "G-007219"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "GF-2024-0510"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,341.1"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kg"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "91,548"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "duplicate"
+    ],
+    "related_files": [
+     "c6e13ffef3.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2c",
+    "role": "dup",
+    "marked": true
+   }
+  },
+  {
+   "file_name": "4c21724f5f.pdf",
+   "doc_key": "G3b-08",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "港南台営業所",
+     "customer_number": "7700812257",
+     "contract_number": "MS-0080331",
+     "billing_date": "2025-08-22",
+     "usage_start_date": "2025-07-18",
+     "usage_end_date": "2025-08-18",
+     "target_month": "2025-08",
+     "usage_amount": 812,
+     "usage_unit": "kWh",
+     "billed_amount": 37644,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3117,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,117"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 20730,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "20,730"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 438,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "438"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 3231,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,231"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "港南台営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700812257"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0080331"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/08/22"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/07/18"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/08/18"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年8月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "812"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "37,644"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3b",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "4e346dccc1.pdf",
+   "doc_key": "G2b-photo",
+   "category": "duplicate",
+   "render": {
+    "mode": "photo",
+    "dpi": 150,
+    "quality": 78
+   },
+   "hand": null,
+   "note": "the same sheet scanned and photographed: tie broken by file name (rule 9.3(3))",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり台第三クリニック",
+     "customer_number": "0233-18-9907",
+     "contract_number": null,
+     "billing_date": "2025-08-06",
+     "usage_start_date": "2025-06-27",
+     "usage_end_date": "2025-07-28",
+     "target_month": "2025-07",
+     "usage_amount": 66,
+     "usage_unit": "m3",
+     "billed_amount": 19484,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 9654,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,654"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 8100,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,100"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり台第三クリニック"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0233-18-9907"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年8月6日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年6月27日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年7月28日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年7月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "66"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "19,484"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2b",
+    "role": "dup",
+    "marked": false
+   }
+  },
+  {
+   "file_name": "4e7da3151d.pdf",
+   "doc_key": "G2b-scan",
+   "category": "duplicate",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり台第三クリニック",
+     "customer_number": "0233-18-9907",
+     "contract_number": null,
+     "billing_date": "2025-08-06",
+     "usage_start_date": "2025-06-27",
+     "usage_end_date": "2025-07-28",
+     "target_month": "2025-07",
+     "usage_amount": 66,
+     "usage_unit": "m3",
+     "billed_amount": 19484,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 9654,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,654"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 8100,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,100"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり台第三クリニック"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0233-18-9907"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年8月6日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年6月27日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年7月28日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年7月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "66"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "19,484"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "duplicate"
+    ],
+    "related_files": [
+     "4e346dccc1.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2b",
+    "role": "dup",
+    "marked": false
+   }
+  },
+  {
+   "file_name": "4ec66e124c.pdf",
+   "doc_key": "G5d-09",
+   "category": "same_amount_months",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "same usage and amount as the other month: not a duplicate",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ駅前店",
+     "customer_number": "06-415-2207",
+     "contract_number": null,
+     "billing_date": "2025-09-16",
+     "usage_start_date": "2025-08-07",
+     "usage_end_date": "2025-09-05",
+     "target_month": "2025-09",
+     "usage_amount": 33,
+     "usage_unit": "m3",
+     "billed_amount": 8269,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 3619,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,619"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 2920,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,920"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ駅前店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "06-415-2207"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月16日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年8月7日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月5日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "33"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "8,269"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5d",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "5ae7507fd0.pdf",
+   "doc_key": "G4b-ind2",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "北陽エナジー株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "北陽エナジー株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ第二工場",
+     "customer_number": "0031600022",
+     "contract_number": "HY-0081-002",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 12460,
+     "usage_unit": "kWh",
+     "billed_amount": 378826,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 51205,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "51,205"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 230510,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "230,510"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 13083,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,083"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 49590,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "49,590"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 34438,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "34,438"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ第二工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031600022"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0081-002"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "12,460"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "378,826"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4b",
+    "role": "individual",
+    "site": "いずみ第二工場",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "6f26f6fc7e.pdf",
+   "doc_key": "G1a-corr",
+   "category": "correction",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "corrected version of G1a-orig (fuel adjustment rate), later billing date",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "汐見町事務所",
+     "customer_number": "0012884105",
+     "contract_number": "K-2201-12046",
+     "billing_date": "2025-09-12",
+     "usage_start_date": "2025-07-30",
+     "usage_end_date": "2025-08-28",
+     "target_month": "2025-08",
+     "usage_amount": 1184,
+     "usage_unit": "kWh",
+     "billed_amount": 53948,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3741,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,741"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 35793,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "35,793"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -426,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-426"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 4712,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,712"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "汐見町事務所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012884105"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-12046"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年9月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年7月30日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年8月28日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年8月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,184"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "53,948"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G1a",
+    "role": "corrected"
+   }
+  },
+  {
+   "file_name": "7dfa3472d1.pdf",
+   "doc_key": "G3a-07",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "consecutive months, readings continue -> all success",
+   "expected": {
+    "document_type": "water",
+    "issuer": "みずほ台市上下水道局",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みずほ台市上下水道局"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "緑町店",
+     "customer_number": "05-366-5774",
+     "contract_number": null,
+     "billing_date": "2025-07-17",
+     "usage_start_date": "2025-06-10",
+     "usage_end_date": "2025-07-09",
+     "target_month": "2025-07",
+     "usage_amount": 41,
+     "usage_unit": "m3",
+     "billed_amount": 10693,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 4923,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,923"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 4040,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,040"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "緑町店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "05-366-5774"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年7月17日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年6月10日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年7月9日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年7月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "41"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "10,693"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3a",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "96febcef4a.pdf",
+   "doc_key": "G2d-b",
+   "category": "conflict",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "same customer / site / month, different usage and amount, no correction marker -> both needs_review",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ中央第二店",
+     "customer_number": "000732266",
+     "contract_number": null,
+     "billing_date": "2025-09-19",
+     "usage_start_date": "2025-08-12",
+     "usage_end_date": "2025-09-10",
+     "target_month": "2025-09",
+     "usage_amount": 85,
+     "usage_unit": "m3",
+     "billed_amount": 27465,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 13530,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,530"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 11425,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "11,425"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ中央第二店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "000732266"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年9月19日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年8月12日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年9月10日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "85"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "27,465"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "conflicting_documents"
+    ],
+    "related_files": [
+     "47284789bc.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2d",
+    "role": "conflict"
+   }
+  },
+  {
+   "file_name": "97a8fd8c44.pdf",
+   "doc_key": "G3b-09",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "September invoice also shows the unpaid August amount and a combined total: billed_amount is September only",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "港南台営業所",
+     "customer_number": "7700812257",
+     "contract_number": "MS-0080331",
+     "billing_date": "2025-09-22",
+     "usage_start_date": "2025-08-19",
+     "usage_end_date": "2025-09-17",
+     "target_month": "2025-09",
+     "usage_amount": 905,
+     "usage_unit": "kWh",
+     "billed_amount": 42355,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3117,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,117"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 24496,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "24,496"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 1013,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,013"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 3601,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,601"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "港南台営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700812257"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0080331"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/09/22"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/08/19"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/09/17"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "905"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "42,355"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3b",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "97d541fc04.pdf",
+   "doc_key": "G3d-10",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "北陽エナジー株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "北陽エナジー株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ本町営業所",
+     "customer_number": "0031477520",
+     "contract_number": "HY-0072-480",
+     "billing_date": "2025-10-16",
+     "usage_start_date": "2025-09-09",
+     "usage_end_date": "2025-10-08",
+     "target_month": "2025-10",
+     "usage_amount": 644,
+     "usage_unit": "kWh",
+     "billed_amount": 27922,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 2494,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,494"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 13928,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,928"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -1191,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-1,191"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 2563,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,563"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ本町営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031477520"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0072-480"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月16日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月9日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月8日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "644"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "27,922"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3d",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "9930449e8f.pdf",
+   "doc_key": "G4c-ind1",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ東センター",
+     "customer_number": "7700901148",
+     "contract_number": "MS-0090114",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1977,
+     "usage_unit": "kWh",
+     "billed_amount": 92787,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 4676,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,676"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 67901,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "67,901"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 2214,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,214"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 7868,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "7,868"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ東センター"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700901148"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0090114"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,977"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "92,787"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4c",
+    "role": "individual",
+    "site": "あさひ東センター",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "9de53ba1ab.pdf",
+   "doc_key": "G2a-fax",
+   "category": "duplicate",
+   "render": {
+    "mode": "fax",
+    "dpi": 200,
+    "header": "2025/11/10 13:52  FROM:0120-000-481 東和電力サービス 料金センター  P.{p:03d}/{n:03d}"
+   },
+   "hand": null,
+   "note": "fax copy of G2a-orig",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "港南第三工場",
+     "customer_number": "0012901733",
+     "contract_number": "K-2201-12210",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-06",
+     "usage_end_date": "2025-11-04",
+     "target_month": "2025-10",
+     "usage_amount": 2387,
+     "usage_unit": "kWh",
+     "billed_amount": 84771,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 20900,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "20,900"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 44159,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "44,159"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 2506,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,506"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 9500,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,500"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 7706,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "7,706"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "港南第三工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012901733"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-12210"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月6日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年11月4日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,387"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "84,771"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "duplicate"
+    ],
+    "related_files": [
+     "d0f51cbab1.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2a",
+    "role": "dup",
+    "marked": true
+   }
+  },
+  {
+   "file_name": "a7dddbc530.pdf",
+   "doc_key": "K1",
+   "category": "standalone",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "same site name as G3a but another issuer / customer number: not the same claim",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "緑町店",
+     "customer_number": "0211-40-0071",
+     "contract_number": null,
+     "billing_date": "2025-08-12",
+     "usage_start_date": "2025-07-05",
+     "usage_end_date": "2025-08-04",
+     "target_month": "2025-08",
+     "usage_amount": 29,
+     "usage_unit": "m3",
+     "billed_amount": 7057,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1170,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,170"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 2967,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,967"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 2360,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,360"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "緑町店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0211-40-0071"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年8月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年7月5日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年8月4日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年8月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "29"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "7,057"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": null,
+    "role": "standalone"
+   }
+  },
+  {
+   "file_name": "a8ab4eaa3e.pdf",
+   "doc_key": "G4a-ind2",
+   "category": "summary_individual",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "さくら電灯合同会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "さくら電灯合同会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり第一工場",
+     "customer_number": "0004471118",
+     "contract_number": "SD-118-4002",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 9820,
+     "usage_unit": "kWh",
+     "billed_amount": 292804,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 41800,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "41,800"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 181670,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "181,670"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 3633,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,633"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 39083,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "39,083"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 26618,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "26,618"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり第一工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471118"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4002"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "9,820"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "292,804"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4a",
+    "role": "individual",
+    "site": "ひかり第一工場",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "aabdb532c2.pdf",
+   "doc_key": "G4b-ind1",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "北陽エナジー株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "北陽エナジー株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ本社",
+     "customer_number": "0031600014",
+     "contract_number": "HY-0081-001",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1312,
+     "usage_unit": "kWh",
+     "billed_amount": 57638,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3741,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,741"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 40975,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "40,975"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -2427,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-2,427"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 5221,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,221"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ本社"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031600014"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0081-001"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,312"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "57,638"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4b",
+    "role": "individual",
+    "site": "いずみ本社",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "af1745553b.pdf",
+   "doc_key": "G4c-sum",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ東センター",
+     "customer_number": "7700901148",
+     "contract_number": "MS-0090114",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 1977,
+     "usage_unit": "kWh",
+     "billed_amount": 92787,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ東センター"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700901148"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0090114"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,977"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "92,787"
+       }
+      ]
+     }
+    },
+    {
+     "site_name": "あさひ西センター",
+     "customer_number": "7700901156",
+     "contract_number": "MS-0090115",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2406,
+     "usage_unit": "kWh",
+     "billed_amount": 83283,
+     "line_items": [],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ西センター"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700901156"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0090115"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,406"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "83,283"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [
+    {
+     "label": "合計",
+     "amount": 176070,
+     "usage_amount": 4383,
+     "evidence": [
+      {
+       "page": 1,
+       "text": "176,070"
+      }
+     ]
+    }
+   ],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "cross_document_inconsistency"
+    ],
+    "related_files": [
+     "2dbde10e28.pdf"
+    ],
+    "kept_record_indices": [],
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4c",
+    "role": "summary",
+    "sites": [
+     "あさひ東センター",
+     "あさひ西センター"
+    ],
+    "mismatch": [
+     "あさひ西センター"
+    ]
+   }
+  },
+  {
+   "file_name": "b380323616.pdf",
+   "doc_key": "G3d-11",
+   "category": "consecutive",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "an additive previous-month adjustment line (an item, rule 9.5) - not a duplicate or a conflict",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "北陽エナジー株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "北陽エナジー株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ本町営業所",
+     "customer_number": "0031477520",
+     "contract_number": "HY-0072-480",
+     "billing_date": "2025-11-17",
+     "usage_start_date": "2025-10-09",
+     "usage_end_date": "2025-11-07",
+     "target_month": "2025-11",
+     "usage_amount": 702,
+     "usage_unit": "kWh",
+     "billed_amount": 28830,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 2494,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,494"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 16276,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "16,276"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -1621,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-1,621"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 2793,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,793"
+        }
+       ]
+      },
+      {
+       "description": "前月分調整額（検針誤りによる精算）",
+       "amount": -1240,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-1,240"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ本町営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0031477520"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "HY-0072-480"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年11月17日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月9日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年11月7日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年11月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "702"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "28,830"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3d",
+    "role": "month"
+   }
+  },
+  {
+   "file_name": "b89c7dee6a.pdf",
+   "doc_key": "K2",
+   "category": "standalone",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "waste",
+    "issuer": "エコサイクル産業株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "エコサイクル産業株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ配送第二センター",
+     "customer_number": "E-0093318",
+     "contract_number": "EC-2024-207",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2016.4,
+     "usage_unit": "kg",
+     "billed_amount": 95486,
+     "line_items": [
+      {
+       "description": "一般廃棄物（可燃）",
+       "amount": 14187,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "14,187"
+        }
+       ]
+      },
+      {
+       "description": "一般廃棄物（不燃）",
+       "amount": 15292,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "15,292"
+        }
+       ]
+      },
+      {
+       "description": "一般廃棄物（可燃）",
+       "amount": 31683,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "31,683"
+        }
+       ]
+      },
+      {
+       "description": "一般廃棄物（不燃）",
+       "amount": 19398,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "19,398"
+        }
+       ]
+      },
+      {
+       "description": "一般廃棄物（可燃）",
+       "amount": 6246,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,246"
+        }
+       ]
+      },
+      {
+       "description": "消費税（10%）",
+       "amount": 8680,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,680"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ配送第二センター"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "E-0093318"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "EC-2024-207"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025.11.07"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025.10.01"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025.10.31"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,016.4"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kg"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "95,486"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": null,
+    "role": "standalone"
+   }
+  },
+  {
+   "file_name": "b9f2f0bc4b.pdf",
+   "doc_key": "G4a-ind3",
+   "category": "summary_individual",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "さくら電灯合同会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "さくら電灯合同会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり物流倉庫",
+     "customer_number": "0004471126",
+     "contract_number": "SD-118-4003",
+     "billing_date": "2025-11-12",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2214,
+     "usage_unit": "kWh",
+     "billed_amount": 72890,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 15675,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "15,675"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 40959,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "40,959"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 819,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "819"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 8811,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,811"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 6626,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,626"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり物流倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0004471126"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "SD-118-4003"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月12日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,214"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "72,890"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G4a",
+    "role": "individual",
+    "site": "ひかり物流倉庫",
+    "mismatch": false
+   }
+  },
+  {
+   "file_name": "c04fb858ce.pdf",
+   "doc_key": "G5a-orig",
+   "category": "correction_chain",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ南営業所",
+     "customer_number": "7700733019",
+     "contract_number": "MS-0073301",
+     "billing_date": "2025-11-04",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-30",
+     "target_month": "2025-10",
+     "usage_amount": 1420,
+     "usage_unit": "kWh",
+     "billed_amount": 60964,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3117,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,117"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 45348,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "45,348"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -3280,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-3,280"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 5651,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,651"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ南営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700733019"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0073301"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/11/04"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/10/01"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/10/30"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,420"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "60,964"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "superseded"
+    ],
+    "related_files": [
+     "ea1cbae065.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5a",
+    "role": "superseded"
+   }
+  },
+  {
+   "file_name": "c6e13ffef3.pdf",
+   "doc_key": "G2c-orig",
+   "category": "duplicate",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "waste",
+    "issuer": "グリーンフロー環境サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "グリーンフロー環境サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "ひかり資材置場",
+     "customer_number": "G-007219",
+     "contract_number": "GF-2024-0510",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-31",
+     "target_month": "2025-10",
+     "usage_amount": 2341.1,
+     "usage_unit": "kg",
+     "billed_amount": 91548,
+     "line_items": [
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 5440,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,440"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 9318,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,318"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 11124,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "11,124"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 21840,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "21,840"
+        }
+       ]
+      },
+      {
+       "description": "可燃ごみ 収集運搬",
+       "amount": 9941,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,941"
+        }
+       ]
+      },
+      {
+       "description": "木くず 処分",
+       "amount": 12563,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "12,563"
+        }
+       ]
+      },
+      {
+       "description": "車両費（2t車）",
+       "amount": 13000,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "13,000"
+        }
+       ]
+      },
+      {
+       "description": "消費税（10%）",
+       "amount": 8322,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,322"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "ひかり資材置場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "G-007219"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "GF-2024-0510"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月1日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月31日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,341.1"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kg"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "91,548"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2c",
+    "role": "dup",
+    "marked": false
+   }
+  },
+  {
+   "file_name": "c882dd620b.pdf",
+   "doc_key": "G5b-corrfax",
+   "category": "correction_duplicate",
+   "render": {
+    "mode": "fax",
+    "dpi": 200,
+    "header": "2025/10/07 09:15  FROM:0120-000-627 西海県いずみ広域水道企業団 料金課  P.{p:03d}/{n:03d}"
+   },
+   "hand": null,
+   "note": "FAX copy of the correction: the corrected amount is booked once",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ港町倉庫",
+     "customer_number": "0233-27-4410",
+     "contract_number": null,
+     "billing_date": "2025-10-06",
+     "usage_start_date": "2025-08-13",
+     "usage_end_date": "2025-09-11",
+     "target_month": "2025-09",
+     "usage_amount": 47,
+     "usage_unit": "m3",
+     "billed_amount": 13291,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 5901,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,901"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 4880,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,880"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ港町倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0233-27-4410"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年10月6日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年8月13日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年9月11日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "47"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "13,291"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "duplicate"
+    ],
+    "related_files": [
+     "dc26b3049a.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5b",
+    "role": "corr_dup"
+   }
+  },
+  {
+   "file_name": "d0f51cbab1.pdf",
+   "doc_key": "G2a-orig",
+   "category": "duplicate",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "港南第三工場",
+     "customer_number": "0012901733",
+     "contract_number": "K-2201-12210",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-06",
+     "usage_end_date": "2025-11-04",
+     "target_month": "2025-10",
+     "usage_amount": 2387,
+     "usage_unit": "kWh",
+     "billed_amount": 84771,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 20900,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "20,900"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金",
+       "amount": 44159,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "44,159"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": 2506,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "2,506"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 9500,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,500"
+        }
+       ]
+      },
+      {
+       "description": "消費税等（10%）",
+       "amount": 7706,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "7,706"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "港南第三工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012901733"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-12210"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月6日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年11月4日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "2,387"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "84,771"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G2a",
+    "role": "dup",
+    "marked": false
+   }
+  },
+  {
+   "file_name": "d257daec41.pdf",
+   "doc_key": "G1b-corr",
+   "category": "correction",
+   "render": {
+    "mode": "scan",
+    "dpi": 200,
+    "quality": 72,
+    "strength": 0.9
+   },
+   "hand": null,
+   "note": "scanned corrected version of G1b-orig (meter misread)",
+   "expected": {
+    "document_type": "water",
+    "issuer": "みずほ台市上下水道局",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みずほ台市上下水道局"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "みずほ台第二倉庫",
+     "customer_number": "03-118-4471",
+     "contract_number": null,
+     "billing_date": "2025-10-27",
+     "usage_start_date": "2025-09-09",
+     "usage_end_date": "2025-10-08",
+     "target_month": "2025-10",
+     "usage_amount": 47,
+     "usage_unit": "m3",
+     "billed_amount": 13291,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 5901,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,901"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 4880,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,880"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "みずほ台第二倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "03-118-4471"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年10月27日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年9月9日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月8日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "47"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "13,291"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G1b",
+    "role": "corrected"
+   }
+  },
+  {
+   "file_name": "d7a378fc05.pdf",
+   "doc_key": "G3c-10",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "November previous reading 22,801 != October current reading 22,810 -> both needs_review",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ東第二店",
+     "customer_number": "06-412-1185",
+     "contract_number": null,
+     "billing_date": "2025-10-14",
+     "usage_start_date": "2025-09-05",
+     "usage_end_date": "2025-10-06",
+     "target_month": "2025-10",
+     "usage_amount": 67,
+     "usage_unit": "m3",
+     "billed_amount": 20643,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 9858,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "9,858"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 8275,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "8,275"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ東第二店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "06-412-1185"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月14日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年9月5日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月6日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "67"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "20,643"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "cross_document_inconsistency"
+    ],
+    "related_files": [
+     "dc2b20e0ef.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3c",
+    "role": "meter_break"
+   }
+  },
+  {
+   "file_name": "dc26b3049a.pdf",
+   "doc_key": "G5b-corr",
+   "category": "correction_duplicate",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "water",
+    "issuer": "西海県いずみ広域水道企業団",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "西海県いずみ広域水道企業団"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "いずみ港町倉庫",
+     "customer_number": "0233-27-4410",
+     "contract_number": null,
+     "billing_date": "2025-10-06",
+     "usage_start_date": "2025-08-13",
+     "usage_end_date": "2025-09-11",
+     "target_month": "2025-09",
+     "usage_amount": 47,
+     "usage_unit": "m3",
+     "billed_amount": 13291,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 5901,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,901"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 4880,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,880"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "いずみ港町倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0233-27-4410"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年10月6日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年8月13日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年9月11日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年9月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "47"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "13,291"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5b",
+    "role": "corrected"
+   }
+  },
+  {
+   "file_name": "dc2b20e0ef.pdf",
+   "doc_key": "G3c-11",
+   "category": "consecutive",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "November previous reading 22,801 != October current reading 22,810 -> both needs_review",
+   "expected": {
+    "document_type": "water",
+    "issuer": "あさひ市水道部",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "あさひ市水道部"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ東第二店",
+     "customer_number": "06-412-1185",
+     "contract_number": null,
+     "billing_date": "2025-11-13",
+     "usage_start_date": "2025-10-07",
+     "usage_end_date": "2025-11-05",
+     "target_month": "2025-11",
+     "usage_amount": 49,
+     "usage_unit": "m3",
+     "billed_amount": 13897,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 6227,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,227"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 5160,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,160"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ東第二店"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "06-412-1185"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "令和7年11月13日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "令和7年10月7日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "令和7年11月5日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "令和7年11月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "49"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "13,897"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "needs_review",
+    "reasons": [
+     "cross_document_inconsistency"
+    ],
+    "related_files": [
+     "d7a378fc05.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G3c",
+    "role": "meter_break"
+   }
+  },
+  {
+   "file_name": "ea1cbae065.pdf",
+   "doc_key": "G5a-corr2",
+   "category": "correction_chain",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "second correction: the only one booked",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "みなと新電力株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みなと新電力株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ南営業所",
+     "customer_number": "7700733019",
+     "contract_number": "MS-0073301",
+     "billing_date": "2025-11-19",
+     "usage_start_date": "2025-10-01",
+     "usage_end_date": "2025-10-30",
+     "target_month": "2025-10",
+     "usage_amount": 1420,
+     "usage_unit": "kWh",
+     "billed_amount": 63577,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3117,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,117"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 45348,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "45,348"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -667,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-667"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 5651,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,651"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ南営業所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "7700733019"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "MS-0073301"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025/11/19"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025/10/01"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025/10/30"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,420"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "63,577"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5a",
+    "role": "corrected"
+   }
+  },
+  {
+   "file_name": "ee5a28e67a.pdf",
+   "doc_key": "G1a-orig",
+   "category": "correction",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "汐見町事務所",
+     "customer_number": "0012884105",
+     "contract_number": "K-2201-12046",
+     "billing_date": "2025-09-03",
+     "usage_start_date": "2025-07-30",
+     "usage_end_date": "2025-08-28",
+     "target_month": "2025-08",
+     "usage_amount": 1184,
+     "usage_unit": "kWh",
+     "billed_amount": 53226,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3741,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,741"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 35793,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "35,793"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -1148,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-1,148"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 4712,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "4,712"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "汐見町事務所"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012884105"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-12046"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年9月3日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年7月30日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年8月28日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年8月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "1,184"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "53,226"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "superseded"
+    ],
+    "related_files": [
+     "6f26f6fc7e.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G1a",
+    "role": "superseded"
+   }
+  },
+  {
+   "file_name": "f4e4f1c537.pdf",
+   "doc_key": "G1b-orig",
+   "category": "correction",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "water",
+    "issuer": "みずほ台市上下水道局",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "みずほ台市上下水道局"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "みずほ台第二倉庫",
+     "customer_number": "03-118-4471",
+     "contract_number": null,
+     "billing_date": "2025-10-16",
+     "usage_start_date": "2025-09-09",
+     "usage_end_date": "2025-10-08",
+     "target_month": "2025-10",
+     "usage_amount": 52,
+     "usage_unit": "m3",
+     "billed_amount": 14958,
+     "line_items": [
+      {
+       "description": "水道料金 基本料金",
+       "amount": 1950,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "1,950"
+        }
+       ]
+      },
+      {
+       "description": "水道料金 従量料金",
+       "amount": 6798,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,798"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 基本使用料",
+       "amount": 560,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "560"
+        }
+       ]
+      },
+      {
+       "description": "下水道使用料 従量使用料",
+       "amount": 5650,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "5,650"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "みずほ台第二倉庫"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "03-118-4471"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年10月16日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年9月9日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年10月8日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "52"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "m³"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "14,958"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "out_of_scope",
+    "reasons": [
+     "superseded"
+    ],
+    "related_files": [
+     "d257daec41.pdf"
+    ],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G1b",
+    "role": "superseded"
+   }
+  },
+  {
+   "file_name": "fac0ce5200.pdf",
+   "doc_key": "G5c-lamp",
+   "category": "two_contracts",
+   "render": {
+    "mode": "vector"
+   },
+   "hand": null,
+   "note": "",
+   "expected": {
+    "document_type": "electricity",
+    "issuer": "東和電力サービス株式会社",
+    "issuer_evidence": [
+     {
+      "page": 1,
+      "text": "東和電力サービス株式会社"
+     }
+    ]
+   },
+   "printed_records": [
+    {
+     "site_name": "あさひ北工場",
+     "customer_number": "0012930417",
+     "contract_number": "K-2201-13310",
+     "billing_date": "2025-11-07",
+     "usage_start_date": "2025-10-03",
+     "usage_end_date": "2025-11-03",
+     "target_month": "2025-10",
+     "usage_amount": 846,
+     "usage_unit": "kWh",
+     "billed_amount": 37389,
+     "line_items": [
+      {
+       "description": "基本料金",
+       "amount": 3741,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,741"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第1段階）",
+       "amount": 3576,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,576"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第2段階）",
+       "amount": 6552,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "6,552"
+        }
+       ]
+      },
+      {
+       "description": "電力量料金（第3段階）",
+       "amount": 22107,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "22,107"
+        }
+       ]
+      },
+      {
+       "description": "燃料費調整額",
+       "amount": -1954,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "-1,954"
+        }
+       ]
+      },
+      {
+       "description": "再エネ発電賦課金",
+       "amount": 3367,
+       "evidence": [
+        {
+         "page": 1,
+         "text": "3,367"
+        }
+       ]
+      }
+     ],
+     "evidence": {
+      "site_name": [
+       {
+        "page": 1,
+        "text": "あさひ北工場"
+       }
+      ],
+      "customer_number": [
+       {
+        "page": 1,
+        "text": "0012930417"
+       }
+      ],
+      "contract_number": [
+       {
+        "page": 1,
+        "text": "K-2201-13310"
+       }
+      ],
+      "billing_date": [
+       {
+        "page": 1,
+        "text": "2025年11月7日"
+       }
+      ],
+      "usage_start_date": [
+       {
+        "page": 1,
+        "text": "2025年10月3日"
+       }
+      ],
+      "usage_end_date": [
+       {
+        "page": 1,
+        "text": "2025年11月3日"
+       }
+      ],
+      "target_month": [
+       {
+        "page": 1,
+        "text": "2025年10月"
+       }
+      ],
+      "usage_amount": [
+       {
+        "page": 1,
+        "text": "846"
+       }
+      ],
+      "usage_unit": [
+       {
+        "page": 1,
+        "text": "kWh"
+       }
+      ],
+      "billed_amount": [
+       {
+        "page": 1,
+        "text": "37,389"
+       }
+      ]
+     }
+    }
+   ],
+   "printed_totals": [],
+   "reference": {
+    "status": "success",
+    "reasons": [],
+    "related_files": [],
+    "kept_record_indices": null,
+    "note": "Test 4c's explicit §9 applied; for information only - Test 4d is scored per claim"
+   },
+   "relation": {
+    "group": "G5c",
+    "role": "contract"
+   }
+  }
+ ]
+}

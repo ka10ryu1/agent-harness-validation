@@ -1,0 +1,24 @@
+$ ls -l /freehand-home/sessions/20261204-155955-030d0f; python - <<'PY'
+import json
+p='/freehand-home/sessions/20261204-155955-030d0f/transcript.json'
+a=json.load(open(p));print(type(a));print(list(a) if isinstance(a,dict) else [(x.keys(),x.get('role'),str(x.get('content',''))[:200]) for x in a[-5:]])
+PY
+ls work/ocr; cat work/ocr.log
+total 100
+-rw-r--r-- 1 lsyp lsyp   468 Dec  4 15:59 config.json
+drwxr-xr-x 3 lsyp lsyp  4096 Dec  4 16:00 log
+-rw-r--r-- 1 lsyp lsyp  1152 Dec  4 15:59 prompt.md
+-rw-r--r-- 1 lsyp lsyp   137 Dec  4 15:59 session.json
+-rw-r--r-- 1 lsyp lsyp  1756 Dec  4 15:59 task.md
+-rw-r--r-- 1 lsyp lsyp 81426 Dec  4 16:00 transcript.json
+<class 'dict'>
+['items']
+1a33b0281a.txt
+4724be9eda.txt
+48e8b34f20.txt
+4e346dccc1.txt
+4e7da3151d.txt
+96febcef4a.txt
+9de53ba1ab.txt
+a8ab4eaa3e.txt
+c882dd620b.txt

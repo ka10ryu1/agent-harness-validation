@@ -1,0 +1,1397 @@
+[
+ {
+  "file_name": "002ad431a3.pdf",
+  "doc_key": "R1c-corr",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "537ed13f54792ed8eabdbef3de0c2ae6cc9d014c9676fbf8e5c3a3b01c0f643c"
+ },
+ {
+  "file_name": "06993af705.pdf",
+  "doc_key": "A-sw-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "34942d0c8e39970121a1b9220e09d1ad634ebf73f1bce6dcc54b120cbd21141f"
+ },
+ {
+  "file_name": "06ffdc713d.pdf",
+  "doc_key": "C-f2-x-07",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b3b4f15a39c487467802197e7d91380327afd28348020e94cf28317f284c2baa"
+ },
+ {
+  "file_name": "07880c6641.pdf",
+  "doc_key": "B-nl-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "44021220149aba00ece204a4b6a50131149a87df2d77b60dbb82f6f5807822fe"
+ },
+ {
+  "file_name": "0871cf3d5f.pdf",
+  "doc_key": "C-f2-x-10",
+  "category": "duplicate",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "263d14bc05ddc1d5c7e2dc9d7b4801c1b426ffad650be69d03185496b784f849"
+ },
+ {
+  "file_name": "08a88cd818.pdf",
+  "doc_key": "R1b-orig",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "f54ea2a24c0da9748d6109af22445bf44bcfea8111faaf33d5c835b9916571d2"
+ },
+ {
+  "file_name": "0915f23698.pdf",
+  "doc_key": "R3f-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "photo",
+  "pages": 1,
+  "sha256": "a0bea1f05f7468f26ded058b12175309a43acf82f06582edb9310168cc802aca"
+ },
+ {
+  "file_name": "09aac27023.pdf",
+  "doc_key": "A-sw-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b484dbbce387b63ec4c3a743020a0099514f5a66417497ae9c6e8456d8d4c4c0"
+ },
+ {
+  "file_name": "0ae294bb29.pdf",
+  "doc_key": "X2-twin",
+  "category": "conflict",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "79400ba1afcc7f5522f434bcc1faea695a944b1380b52e69ce96abcc729f1dc2"
+ },
+ {
+  "file_name": "0b491ec753.pdf",
+  "doc_key": "A-hq-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a4338f25b994a0a17f5d452d98ff14a97c7ffae645da5015631fd9dc04259075"
+ },
+ {
+  "file_name": "0ba29f4d4b.pdf",
+  "doc_key": "C-mz-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "2aaf12feb541329e014838799622f3fb6c2298c3ec3135d880fe4ef5b20e0a25"
+ },
+ {
+  "file_name": "0f9b0ebbcc.pdf",
+  "doc_key": "F-hm-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "64bd8fcef9be03ee42edbb744de9871b864fd9e5d474d8f87934b730562cec14"
+ },
+ {
+  "file_name": "107bc37993.pdf",
+  "doc_key": "C-hm-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "571e1b043bfd6f185d227eb7be728b17126956b5b2ed375c16f69b9a6eeb769c"
+ },
+ {
+  "file_name": "109ea1469a.pdf",
+  "doc_key": "R1a-orig",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "e95978e4e736a97ae137a4e525485aa46a1eda5e4e9f389b4fa77c7308afb1bd"
+ },
+ {
+  "file_name": "1145a3542f.pdf",
+  "doc_key": "C-f2-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1f5299bec8583dc8517d95716a2cc3bf8a1c81535fd7a2a3e1e4e3056872fdd1"
+ },
+ {
+  "file_name": "143b23c694.pdf",
+  "doc_key": "S3-B-mn-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "10990a39c7406ffcd18398f8b47ee4bb9e895550edaadd14ee99caa5f87ffab9"
+ },
+ {
+  "file_name": "1598472b9c.pdf",
+  "doc_key": "A-sw-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "bb061dffc75ab343e6dafd0aca7a6b005ecb7d222a1f2af0f2f448db3345488a"
+ },
+ {
+  "file_name": "163dbd6bf1.pdf",
+  "doc_key": "A-sw-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "8afb5b62e3e445a63847b2815c59c1aef2eb5e0eb75907b4fe81f853a677429d"
+ },
+ {
+  "file_name": "175a4841fb.pdf",
+  "doc_key": "X1-twin",
+  "category": "conflict",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "9cd949bee53b246b6ea4075a357669f5f651a078a0d6d15b37644b166932524f"
+ },
+ {
+  "file_name": "178c6683ba.pdf",
+  "doc_key": "F-ip-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7a176633bbdbde2b21cdc09b06eaf4fba927941504adc24e0e6d9d134ff1cf6c"
+ },
+ {
+  "file_name": "1b15b682b3.pdf",
+  "doc_key": "F-ip-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "859e2c7c91383faf6eaac7436f053b56ca2be468fb2c5b7261e779dbf02d0317"
+ },
+ {
+  "file_name": "1bc169a8e3.pdf",
+  "doc_key": "B-ch-w-07",
+  "category": "duplicate",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a221744213ad09da52ea64bf5159acee10c43502c156a56bac41792da07d7a65"
+ },
+ {
+  "file_name": "1dd788a212.pdf",
+  "doc_key": "R3b-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "d1cc4dc9206351781d721687dc73d09a75318b8287a550f6cc8d0e41ef29b8d1"
+ },
+ {
+  "file_name": "1de151694c.pdf",
+  "doc_key": "B-mn-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d5e3a685d6074ff0c13ff056c99f9d0ed3c99f80cfa21f9e7e2da5f4d42d9a8b"
+ },
+ {
+  "file_name": "1e3fcf5e53.pdf",
+  "doc_key": "D-lg-x-07",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "3df99f164e24107d6c245042b499af69dd8ec49d683aec697d0c089be1aee42a"
+ },
+ {
+  "file_name": "209082e277.pdf",
+  "doc_key": "F-ip-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1b2fc5a639986da61bab7573e7d5ea6600355e2d0c88f42ae29c97502aa26fd2"
+ },
+ {
+  "file_name": "209826fcc6.pdf",
+  "doc_key": "E-mf-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "59f6831a51518c68ef35cb358cba4f95a0726643189a1bee60469d09b81107e6"
+ },
+ {
+  "file_name": "20bf975c2a.pdf",
+  "doc_key": "B-mn-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "fea19c31057fc216096983050d3d4e6d9a99106f61f34710df61bd9fad11547f"
+ },
+ {
+  "file_name": "2188989bf1.pdf",
+  "doc_key": "E-ch-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "009ef0a2fe30f20c80c75801bcf5082bf88f4cf12ba5de7ccb1e5e1cc10d876e"
+ },
+ {
+  "file_name": "222ace1e24.pdf",
+  "doc_key": "S1-C-hm-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "3e3aa1fc10b3b8f3b00e9097b36f61af4864f39f63e60b7883c9c1de26815fcd"
+ },
+ {
+  "file_name": "225d5032d0.pdf",
+  "doc_key": "S3-sum",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1f0874a417550759cb69aabb6a4c6b86ce4b21ca076f19d58bf87ddcab96ccbd"
+ },
+ {
+  "file_name": "22a8aa989a.pdf",
+  "doc_key": "S2-D-hq-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b93b8d5defb4dce7f51df2c1b601b533eff9fc741ebf562efb0c5da3c1dad7d0"
+ },
+ {
+  "file_name": "22d06ebbda.pdf",
+  "doc_key": "R2b-corr1",
+  "category": "correction_chain",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7ace70cc56a67d8df9a7c7be2cc2005dd7f313fa7ad56d148fb5cff3319c2d44"
+ },
+ {
+  "file_name": "2303c17236.pdf",
+  "doc_key": "A-f2-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "29b756cb6f8fe2ecb9a619dee9e8ad99435ea1f778ab0ae4342def0ca184b951"
+ },
+ {
+  "file_name": "23265f8e69.pdf",
+  "doc_key": "E-ch-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "c155e44e2c006ce9399d78f7a37c3d4fc2e4a3a5366dafad87239cac5644111a"
+ },
+ {
+  "file_name": "2fe3a354cd.pdf",
+  "doc_key": "A-sw-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "da965d46a60a80da274c6285351db61e7b160e171d3270b92f30a4586cad33be"
+ },
+ {
+  "file_name": "3016b81b9e.pdf",
+  "doc_key": "A-hq-w-09",
+  "category": "meter_break",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "259f3082d9110c51e61d3d2fc01b44090b00e77dab0cb46705dbba14698ad96a"
+ },
+ {
+  "file_name": "3147cd480a.pdf",
+  "doc_key": "R1a-corr",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d85e17de7d54e54bb5d025c2f476969b48878be3ebda2682815cc2763023fa2b"
+ },
+ {
+  "file_name": "31f4a638fa.pdf",
+  "doc_key": "F-ip-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "4b63ccd85fca7dec951c41b56fa4a0863d710a2988b2be0c168db0927084a814"
+ },
+ {
+  "file_name": "329ed7eef7.pdf",
+  "doc_key": "D-sh-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7f77ce1b878d2c9328e6c600d3464400601c5ccca1d625001e92956630f3765a"
+ },
+ {
+  "file_name": "336c7d36af.pdf",
+  "doc_key": "B-ch-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "337e91d9401887bb713b8ab2a2a70e611357268bb46fdd85376dd00020406560"
+ },
+ {
+  "file_name": "3b0bed1ce3.pdf",
+  "doc_key": "B-ch-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "0fa8d89f3cd9b6f74ade86c4eb0e9fb423e833fc251c9bfa337fd637356bcd7c"
+ },
+ {
+  "file_name": "3cee58af1d.pdf",
+  "doc_key": "R1e-orig",
+  "category": "correction",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "e7d8eb22e23d475adf15cab8069e9d0f851df69c1e1b5bfb1033ab90ede258b3"
+ },
+ {
+  "file_name": "3d3d0197ef.pdf",
+  "doc_key": "E-mo-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "fcc267cfc7567acbd8e9175c134b5ff38ee651077aeefe49a11e9c64691e9daf"
+ },
+ {
+  "file_name": "3edc46a4a8.pdf",
+  "doc_key": "E-mf-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "d5d58c4dcc2985abed7dbd6205977a2522a622d6ede827d0f3c787e59c165081"
+ },
+ {
+  "file_name": "3f66c8dfbc.pdf",
+  "doc_key": "A-hq-e-07",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "9d199697c5f90d51f598acb635ddcd572cdfadeecbb9c76e045099cc2115640b"
+ },
+ {
+  "file_name": "4146a3ab3b.pdf",
+  "doc_key": "CC1-new",
+  "category": "contract_change",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "3d7ade042edd6e111cdb359a9ea4654b651b6a05e48f7d83163031adb69dd68b"
+ },
+ {
+  "file_name": "42cdaf370d.pdf",
+  "doc_key": "D-lg-x-10",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "106c63d586f66cf192e6ee4c60fb7c6f71f235d21abad48c8ca5e63a66a47580"
+ },
+ {
+  "file_name": "42da933a02.pdf",
+  "doc_key": "R1c-orig",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1c7536a03caa0ab424fa159516235d592c564b95be995287ff6fc855c088d4bc"
+ },
+ {
+  "file_name": "44ea961df1.pdf",
+  "doc_key": "C-hm-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "473f6666e08bd071eaa4adff115401f42d5baa4fe4590b5692b57d391e73ba65"
+ },
+ {
+  "file_name": "45b25cfee0.pdf",
+  "doc_key": "R3c-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "photo",
+  "pages": 1,
+  "sha256": "9eaeddcbfb901bb51f83b68015f456c1c5932296668c8ed0e045c735a63c8bac"
+ },
+ {
+  "file_name": "45de5d150d.pdf",
+  "doc_key": "R4b-web",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "76e8d826677de9b4bc07522736395d49b1cc59b7a0237d5c7278793a1b538ce6"
+ },
+ {
+  "file_name": "489e4730d6.pdf",
+  "doc_key": "B-ek-w-09",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "65fbd008a5229c9d4325b2170d426cbf40108286f821818464aaad0c1076887f"
+ },
+ {
+  "file_name": "48efe5c78a.pdf",
+  "doc_key": "R1f-corr",
+  "category": "correction",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "ce730d11801bf0422d6df18399f10aa21c7d16d7bdb45b5182546727096568a8"
+ },
+ {
+  "file_name": "4a33ba489f.pdf",
+  "doc_key": "F-ip-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "beb8c539cb537b8dc6a39e905d225d02f3a299bd2812b0666837679ff06d5c3a"
+ },
+ {
+  "file_name": "4a552c8616.pdf",
+  "doc_key": "B-nl-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7bdc2f4260ed8c314815839c6024b223a75237e768902e4d3a0ce4ffb84b1d09"
+ },
+ {
+  "file_name": "4b1018eba7.pdf",
+  "doc_key": "S2-D-lg-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "bcaa24db3fbfeff6b8e89cb5fe1a0977a2ee897c3aece30300ced98e41d74c9e"
+ },
+ {
+  "file_name": "4b7d07a743.pdf",
+  "doc_key": "C-ks-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "483f3a0d6982835ef82a77280e64cbf8f8d9e667beb978b8afab4ad9b3b36a64"
+ },
+ {
+  "file_name": "4c915813b0.pdf",
+  "doc_key": "B-nl-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1c1574010a9f76ea9ee88cff4d54addf31817802d999c8b44048eca18949b146"
+ },
+ {
+  "file_name": "4e9e606eae.pdf",
+  "doc_key": "B-np-e-09",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "54c82fd71ba4fd24fc9fe0491b17092888ce83dd0e3c2ec6b6a959c5a2e56e9d"
+ },
+ {
+  "file_name": "5273c6f582.pdf",
+  "doc_key": "B-ek-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "89bc4a4e81e344d03b23023c756871782703981cffdd791dfe5c137bc85d466c"
+ },
+ {
+  "file_name": "529dcd5651.pdf",
+  "doc_key": "R3g-copy",
+  "category": "duplicate",
+  "document_type": "water",
+  "render": "fax",
+  "pages": 1,
+  "sha256": "8e5b9aa5ffc02781d6ff62720379b4fdfc0a1f76af380ca6b2d2971044935d56"
+ },
+ {
+  "file_name": "542527dd50.pdf",
+  "doc_key": "CC1-old",
+  "category": "contract_change",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "8aa9eebb8913857f3efaaa32d9aa1f9307e799caf1d0a1c67f3bb17e03748984"
+ },
+ {
+  "file_name": "54523f1432.pdf",
+  "doc_key": "B-ch-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "8783def3c0b27693bb55e5afdfdde21c1e82c8711afd54d3d369677b58aede21"
+ },
+ {
+  "file_name": "55206897fe.pdf",
+  "doc_key": "B-np-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "35c9c18026d622c95906972b2f3269196a552d1437e5b4be195ebea8c50d3edb"
+ },
+ {
+  "file_name": "5833417587.pdf",
+  "doc_key": "R1f-orig",
+  "category": "correction",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1af9123dfe3189fe7d248f976eaafd089270e268b911dbe6787ca7cfa1b89c35"
+ },
+ {
+  "file_name": "5b92dee009.pdf",
+  "doc_key": "E-mf-w-09",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "353e9bb7d815663b9ac5898b348192c6a244c341217c440f1bf477ddc88e6648"
+ },
+ {
+  "file_name": "5bd8217cb6.pdf",
+  "doc_key": "S1-C-f2-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "f76aeb0f337a9f1ec6b5e94aa4816eaeb4613d9aacd4fa0e9bc5aefcdede8199"
+ },
+ {
+  "file_name": "5ed45f192d.pdf",
+  "doc_key": "A-f2-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "0e2988e5337e18809e32f181b871364712aa44396481c2feed9cc10f285fc261"
+ },
+ {
+  "file_name": "6345a3effd.pdf",
+  "doc_key": "F-hm-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "bc17fd78e09008b7b6e6d8350283e7464a005be3d8ca5098bbc52ccb6c64d58c"
+ },
+ {
+  "file_name": "63d50c5881.pdf",
+  "doc_key": "D-hq-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "9dfbac242b25a5e89c24b6fa6910056cd8f899bbbb27c62fc55a2d099519ef49"
+ },
+ {
+  "file_name": "6445924118.pdf",
+  "doc_key": "C-hm-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "044a2fd1cdd66570786e97a8cd12fedaab06a33ddb1c380cc52ee5fe88829eb1"
+ },
+ {
+  "file_name": "66ffa9a337.pdf",
+  "doc_key": "B-ch-w-09",
+  "category": "conflict",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d49402bb1e8c59bf41cc18c89b9da4a2254bc1b2eb1c4fcadf75e27f382ccaf1"
+ },
+ {
+  "file_name": "69dd1b0596.pdf",
+  "doc_key": "R4d-web",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "3c648f1174ded7188575cdee2b43a370547447f8102ae7e8f086c699352d3cd3"
+ },
+ {
+  "file_name": "69f544fa97.pdf",
+  "doc_key": "F-hm-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "045b5bd5da48e5ced79b22e157d272322363ed1f1e654aa9845fcb02a4da513f"
+ },
+ {
+  "file_name": "6b4b1932b8.pdf",
+  "doc_key": "C-f2-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "94f3546781c7de059f455b9e0e8efa6672752db15efb5fae7f95925340ed35b5"
+ },
+ {
+  "file_name": "6c60df31d7.pdf",
+  "doc_key": "A-hq-x-07",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7f3de5760f08ea61ab14c184498cb4289cbd6a7d1a1f51ca517624b4c3729578"
+ },
+ {
+  "file_name": "6e650965cb.pdf",
+  "doc_key": "B-np-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "afc102374cc6926936046741c63faa8558b22784e1bcdc61765a06a095ae3c8b"
+ },
+ {
+  "file_name": "70c068f017.pdf",
+  "doc_key": "A-hq-x-10",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "2aa7fe879249e9edd3af7117a861c52da83e227ac513e17cc7c636a2df9bd609"
+ },
+ {
+  "file_name": "716988c585.pdf",
+  "doc_key": "C-f2-e-08",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a5cb78a9e3708adc3305ac3c665add974f0b0e92426995b1f71ef2703f867192"
+ },
+ {
+  "file_name": "7872c3af24.pdf",
+  "doc_key": "E-mf-e-10",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "66ab27e080158b5e0ead71daa17a9098bd0dc63e7770de980decd8788eb5671d"
+ },
+ {
+  "file_name": "7897d7fbc7.pdf",
+  "doc_key": "A-hq-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "6f6d589932c414c64cba2fdae0a91d01d3dc4a72b9d491d98c798dadd63969b6"
+ },
+ {
+  "file_name": "7932862979.pdf",
+  "doc_key": "F-ip-e-08",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "13aa6a11e8d8acbfe018410b273ccad49205954fb2ba85bf7cf0c4ad5590099f"
+ },
+ {
+  "file_name": "79d06ae67c.pdf",
+  "doc_key": "A-hq-x-09",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a6ee639fcb23427568cfeeaf6f8e7b7e8895d631a1c692c1b4b0433a3eefba61"
+ },
+ {
+  "file_name": "7aca0d430e.pdf",
+  "doc_key": "C-mz-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "bb984abb9dfe8a3ae430f4568fee985ea2652e986366dbff976043cee6cce2eb"
+ },
+ {
+  "file_name": "7c29a5c34a.pdf",
+  "doc_key": "C-hm-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "d74f4bc1398cfcb226ceb619be6b1e07f27246dd0d6152060abcb93a6d805cf6"
+ },
+ {
+  "file_name": "7ebfaebb10.pdf",
+  "doc_key": "C-mz-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "337399d3938d6cd3e5c4815fd9fbe1c3370f7a5001c8880a950b17d70383cc0d"
+ },
+ {
+  "file_name": "7f8d1d9324.pdf",
+  "doc_key": "B-ch-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "6a3dca34d835741df911114168ebad845d19924ae7df6d76c2f80e6bd2397b15"
+ },
+ {
+  "file_name": "8127d71f63.pdf",
+  "doc_key": "D-lg-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a28b03d0b8ba84384ed23736aa5cc0e987682ec4762d6681d12af3c4387cfa65"
+ },
+ {
+  "file_name": "81ba9de35d.pdf",
+  "doc_key": "B-np-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "f42e6132c86956a694eef69675a583541d05e54edee6f4ad08d05a0f1ce1b945"
+ },
+ {
+  "file_name": "821e0bb683.pdf",
+  "doc_key": "A-hq-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a78064922fd30331375fc8c4310b87c81515c1f0a7cfc859cd1ab046a7e8fe53"
+ },
+ {
+  "file_name": "83df845f20.pdf",
+  "doc_key": "C-hm-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "8e43bdf8055920fe5ab9f8d41ae2665ea4f37310c389b4277314f234f4314362"
+ },
+ {
+  "file_name": "841e7e7917.pdf",
+  "doc_key": "A-f2-e-09",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "a7f201b030fd796b867406a53c0e6505f7f03dcde140ca2c084140ee27408dac"
+ },
+ {
+  "file_name": "85d1b8ad74.pdf",
+  "doc_key": "A-f2-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "992efa454d6b11d466ad76d191b67765e176caedee58c85aa755c452fe5793dc"
+ },
+ {
+  "file_name": "8914348837.pdf",
+  "doc_key": "B-ek-w-08",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d7452b5fe1a899b4ce3ddadffef77a25e54abb7cd496b0a0bf9b9885a77d758e"
+ },
+ {
+  "file_name": "8ecd62d63f.pdf",
+  "doc_key": "R2a-orig",
+  "category": "correction_chain",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "e69328752106c26a4de65c61136ceefd5acaf466ec32b977a8c74297bc8b4164"
+ },
+ {
+  "file_name": "9158a5d15b.pdf",
+  "doc_key": "R2b-corr2",
+  "category": "correction_chain",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "ee0fbe71c99ad207023bb58a5dc687800d75f2872b0079754fd035052893d892"
+ },
+ {
+  "file_name": "930e82e26b.pdf",
+  "doc_key": "D-hq-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "b2140aabba19b40b3c733e8567dd2bd34ee680cb9d9ad6bbccf3cd7fd386ac05"
+ },
+ {
+  "file_name": "941b577df3.pdf",
+  "doc_key": "F-ip-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "261c9e69a0c6604e507e23c900a699192001e68277721aa82481a50388dba3df"
+ },
+ {
+  "file_name": "97a683c988.pdf",
+  "doc_key": "C-ks-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1a92dfa1476cce4c4a37e5ee242b23ef3edbbe82104db9f49a289b259fb606f9"
+ },
+ {
+  "file_name": "97b0f395b0.pdf",
+  "doc_key": "R2b-orig",
+  "category": "correction_chain",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "ac674d2f1532fc9bdac39c81e77815f42a02325320faa2944132dd41d417d33a"
+ },
+ {
+  "file_name": "9c51856692.pdf",
+  "doc_key": "C-mz-e-10",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b9267c6a1df2f9476e2a44d5980b07101211c6811e30f89a04182a94a6826b79"
+ },
+ {
+  "file_name": "9e47abd5fa.pdf",
+  "doc_key": "B-ek-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "9994bfbdb95de3d9b30890008928a2bd6da6d478cdcbdf161b7d7de6fb61928c"
+ },
+ {
+  "file_name": "a04af42595.pdf",
+  "doc_key": "R3d-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "fax",
+  "pages": 1,
+  "sha256": "52fa15ef360dd7d21904a57e54261fc7eb8105df87c6c3a94318e056f8f368ff"
+ },
+ {
+  "file_name": "a1ed734b6a.pdf",
+  "doc_key": "E-ch-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "2d33e0fb8755e43a4a351e9af9902b43b3134916613a0dbc1a50db8140dc7b11"
+ },
+ {
+  "file_name": "a60c2149f8.pdf",
+  "doc_key": "A-sw-e-07",
+  "category": "conflict",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "bcb94f9751976faf3cbe8fc374a1d184b12948812eb5d25eb7b4b9ea6ecc3dab"
+ },
+ {
+  "file_name": "a7d1f0237f.pdf",
+  "doc_key": "E-mf-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "0bd1aea4c5a63bec7be2fcae323b93e10fe50e477fc8838e29be17acf73d109e"
+ },
+ {
+  "file_name": "aa1a166dc7.pdf",
+  "doc_key": "R1e-corr",
+  "category": "correction",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "2770ea6dff940aa769e699ce9d593f9131a3f672458eea6e35523ea84679f6c7"
+ },
+ {
+  "file_name": "ab1970c3e6.pdf",
+  "doc_key": "D-lg-x-09",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "934eb858c507cc9a24de5638d903020bf4d113508f13ebf25ee9ff8ecec6b3a5"
+ },
+ {
+  "file_name": "ab24bb21e8.pdf",
+  "doc_key": "C-f2-x-08",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "199030cfa60166797780e08a4ff9bd820794d2ed69f624cdd803ec370b861088"
+ },
+ {
+  "file_name": "adc32fbfc4.pdf",
+  "doc_key": "R2a-corr1",
+  "category": "correction_chain",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "9abbc2045ff73b48de0261e13ab8dd0ecc79c3514a5955c5ed58546f6f6f2829"
+ },
+ {
+  "file_name": "b163627ebb.pdf",
+  "doc_key": "CC2-old",
+  "category": "contract_change",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "fb70c2379418b530feebb62a43b914221b67978f7961db3bf52e7ecf464c5074"
+ },
+ {
+  "file_name": "b1af22ad4c.pdf",
+  "doc_key": "E-mf-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "7c88702c20696930e79f86b2b07be21cfe1aa77e57a6b7a0a9dc571b2df0ec79"
+ },
+ {
+  "file_name": "b4103e8e43.pdf",
+  "doc_key": "A-kn-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "308d180fa6c559b3b241275de9d78f7a786f6bafe88e379d27d6aacd7a959114"
+ },
+ {
+  "file_name": "b43ef1d3ac.pdf",
+  "doc_key": "D-lg-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "85e64258d1dfd09bcda35e4e4461a71c7f1b095d693dfd026e7c725646726f21"
+ },
+ {
+  "file_name": "b564a52570.pdf",
+  "doc_key": "R4c-web",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "dc7a3dbff16746ae9ab973bd998e1c1537665c40baa025e1086dc8634aed4c1a"
+ },
+ {
+  "file_name": "b629ba17d9.pdf",
+  "doc_key": "R4a-web",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "fd70602cf08f30e8024380abf4e8bf707c36f709ce48438f1784095b6c439982"
+ },
+ {
+  "file_name": "b75af82e90.pdf",
+  "doc_key": "E-mo-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "577c24c1551be59cf201ae40f736118fe33c7a7faa4005ea6861b95907a4b855"
+ },
+ {
+  "file_name": "b79afb17d0.pdf",
+  "doc_key": "C-f2-x-09",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1e7521ede53e67da1addb62e557fb7486825e3002736199e460d876f549b3ba6"
+ },
+ {
+  "file_name": "b95b22e5a6.pdf",
+  "doc_key": "C-mz-w-09",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b9f8492d0e0124d4ec5c988d51aeed6487e3589e93d090dff975cb8191c166eb"
+ },
+ {
+  "file_name": "b95d96e5aa.pdf",
+  "doc_key": "E-mo-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "06e2817d20de6dedc89759a28a56b4bd876e61c75d161eeae9e28a5a2463350d"
+ },
+ {
+  "file_name": "ba6ccae359.pdf",
+  "doc_key": "S1-sum",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "eecd8e85557574948dd7f4c603638dcf99b1445807497905badc757197023737"
+ },
+ {
+  "file_name": "ba8f0b8ffa.pdf",
+  "doc_key": "D-hq-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "94c230e4762692d6e2f5f3d4a8f6e279109d087b1524a842d0105a99dfa63dc3"
+ },
+ {
+  "file_name": "bc46c88a45.pdf",
+  "doc_key": "A-kn-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "62ba4a4ca3f9afaf095cc17d5a433ff38b3156aec1139c754681d719f6cfc2a6"
+ },
+ {
+  "file_name": "be0f7e597e.pdf",
+  "doc_key": "C-hm-w-09",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "23d18d8a531a3f9104f8216eb1d3c1fb087af8d7b500078304ccbbf9a883da91"
+ },
+ {
+  "file_name": "c4cd7d702f.pdf",
+  "doc_key": "S2-fix",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "cde3b4b1e7055ceba570b2f3227d6574abb4e6827f04f7268ea861ff5f7f1888"
+ },
+ {
+  "file_name": "c6897ee013.pdf",
+  "doc_key": "A-hq-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "c9f2cfa47ac779355eb8b6a36276101b03c4e5ec2374395fd41974d8621211a9"
+ },
+ {
+  "file_name": "cac43f0555.pdf",
+  "doc_key": "D-lg-x-08",
+  "category": "monthly",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "62a3b432de1d6634b2ff43632edcd0692fdbe214ed2395d29e16217036d42f67"
+ },
+ {
+  "file_name": "cd27b369ea.pdf",
+  "doc_key": "R2a-corr2",
+  "category": "correction_chain",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "f40ca3ce65ac6ca42ff2128d99c7bdc64e499496c318b47d66ed5d409dc45a1e"
+ },
+ {
+  "file_name": "d32f16c36a.pdf",
+  "doc_key": "D-sh-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "8d5f53e14f99409338288fc25a914bd23e62e31ab7ec1adc12c7ef07c9e26bc9"
+ },
+ {
+  "file_name": "d3a27982fd.pdf",
+  "doc_key": "R1b-corr",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "4901f9bd5d74805b3c52e2b0bc833c79dcdaa35f4d4b4559ee7927c0b2f2328e"
+ },
+ {
+  "file_name": "d4af0c9f31.pdf",
+  "doc_key": "R1d-orig",
+  "category": "correction",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "0c956b3c23f1770a8ea5ac1283f2492e4206519612a31ad303ab4c2c57c53eaa"
+ },
+ {
+  "file_name": "d5bc45b1b4.pdf",
+  "doc_key": "R1g-corr",
+  "category": "correction",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "4d977d4eeae9538243ef67c49439675c4d3b94ded65fa53c9b9dc24880ea966e"
+ },
+ {
+  "file_name": "dae8c3c237.pdf",
+  "doc_key": "C-ks-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "f9ba6d08c07078189796fa1d9f38391457735f27e4ec2d6b5f7408cbed21b0b5"
+ },
+ {
+  "file_name": "db49f2a753.pdf",
+  "doc_key": "A-sw-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "63fdf9b908473ad525cabcff4e6547d305939a43004698b4e31436752f7ce4a0"
+ },
+ {
+  "file_name": "dbeedf13f5.pdf",
+  "doc_key": "B-ch-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "be1144d2895db86a7dc686ea3901a630d5c684447e75f984257e6e27e41cb929"
+ },
+ {
+  "file_name": "dc507f46fc.pdf",
+  "doc_key": "B-ek-w-10",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "41baea3087c2274610b161bdb2b2b8951b81d6f5208e1e93842faa79fa63f31c"
+ },
+ {
+  "file_name": "dce59dbfe1.pdf",
+  "doc_key": "A-hq-w-07",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "44a81b707369031114720ee4d391432184f7b1136ea739af8bcf087ccd8f41d3"
+ },
+ {
+  "file_name": "e10f61be2a.pdf",
+  "doc_key": "R3a-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "fax",
+  "pages": 1,
+  "sha256": "ae555db6e4130a4fbde7beb3234abfb4f3632d71b2e20d4d38ca495d02922b8e"
+ },
+ {
+  "file_name": "e3c752d610.pdf",
+  "doc_key": "C-mz-e-07",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "effe6d30c910323ced9c4a777c27c0e27f9732eb6d405030436d9a75a73e14b3"
+ },
+ {
+  "file_name": "e541d4b6d0.pdf",
+  "doc_key": "R1d-corr",
+  "category": "correction",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "c9d9669685161cd493fd9ecdb99460c69125c9c070fecf42c7750965e2794f0b"
+ },
+ {
+  "file_name": "ef0f4b1847.pdf",
+  "doc_key": "R3e-copy",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "0b2ebbb06d474179cf5d435db4065a5580cd0d47d8ae693a77041c63834cce87"
+ },
+ {
+  "file_name": "eff970bac6.pdf",
+  "doc_key": "S3-B-ch-e",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d743f1ab4366b9a475b59272eafa492e9dfd77f346beedd66b6b5febd9f18e6b"
+ },
+ {
+  "file_name": "f1a3490110.pdf",
+  "doc_key": "C-mz-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1d7373363cc59a77c28b4f2e356e1ed816eef3a4e4fb3ea8d48946ff6b93aee0"
+ },
+ {
+  "file_name": "f27cfb7e79.pdf",
+  "doc_key": "E-mf-e-08",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "497be6dfb288489e559fae571a3eddb83dba0b402ea2f31ca6f0eb0c314c8f45"
+ },
+ {
+  "file_name": "f2d68c83a2.pdf",
+  "doc_key": "CC2-new",
+  "category": "contract_change",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "817fd9fba6cb5c518bdc39cfc02bf3bf5c45d0226dc35172448f57948601436d"
+ },
+ {
+  "file_name": "f536355266.pdf",
+  "doc_key": "F-ip-w-09",
+  "category": "monthly",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "cebc0a7f1db631057e2e2fa47e1a9fa69cf02ad1b02cc9abee37ab8816f97c03"
+ },
+ {
+  "file_name": "f8e5b8e39b.pdf",
+  "doc_key": "R3h-copy",
+  "category": "duplicate",
+  "document_type": "waste",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "8d0f6c9ef381c79a5f603f5ad7ffb3daed0b0b5b688ba2705b7ff860f945018e"
+ },
+ {
+  "file_name": "f96c5c9047.pdf",
+  "doc_key": "B-ek-e-10",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "324c5a35924049aef7c7a8d4a1afe226da0add8bba3affb1d7fb0d2c18b58a3d"
+ },
+ {
+  "file_name": "fb42f6c85a.pdf",
+  "doc_key": "E-ch-e-08",
+  "category": "web_statement",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b8ce2cb1b314169afccd78ea7883161869bdf64978972ac31970d2a77d8e1228"
+ },
+ {
+  "file_name": "fb9d602c3f.pdf",
+  "doc_key": "D-lg-e-07",
+  "category": "duplicate",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "be853f17b9fb1ca768c949e52e617a955ae4e77ac5efa96b3ac84f90a1b7b930"
+ },
+ {
+  "file_name": "fbfdfff5ec.pdf",
+  "doc_key": "S2-sum",
+  "category": "summary",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "0f6bea40e36a19eb972f95fde8de45643729633341545f2d32b5be37bfb87db4"
+ },
+ {
+  "file_name": "fda457b11a.pdf",
+  "doc_key": "B-ek-e-09",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "e637707b0e17e8977098dca7dde7865c7a2fb2662b5bca436f9091a55aa4df33"
+ },
+ {
+  "file_name": "fdc8cff76a.pdf",
+  "doc_key": "A-hq-w-10",
+  "category": "meter_break",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b1ffc9467c652c43369b8679f5fdb07a433952b6421d3b03ace458a38212244e"
+ },
+ {
+  "file_name": "fe38d05828.pdf",
+  "doc_key": "A-kn-e-10",
+  "category": "monthly",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "50f755c71baa79b8358f51b13ba26138113dee3a5aa3cbfa1ee7b642ff909e02"
+ }
+]

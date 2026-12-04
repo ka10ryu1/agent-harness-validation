@@ -1,0 +1,51 @@
+$ cat > work/prep.py <<'PY'
+import fitz,cv2,numpy as np
+from pathlib import Path
+from collections import Counter
+for path in sorted(Path('input').glob('*.pdf')):
+ with fitz.open(path) as doc:
+  p=doc[0]
+  if p.get_text().strip():continue
+  x=p.get_images()[0][0]; a=cv2.imdecode(np.frombuffer(doc.extract_image(x)['image'],np.uint8),cv2.IMREAD_COLOR)
+  h,w=a.shape[:2]; n=path.stem
+  gray=cv2.cvtColor(a,cv2.COLOR_BGR2GRAY); edges=cv2.Canny(gray,70,170); lines=cv2.HoughLinesP(edges,1,np.pi/1800,80,minLineLength=w*.19,maxLineGap=35)
+  sl=[]
+  if lines is not None:
+   for x1,y1,x2,y2 in lines[:,0]:
+    z=np.degrees(np.arctan2(y2-y1,x2-x1));
+    if abs(z)<12: sl.append(z)
+  deg=np.median(sl) if sl else 0
+  if abs(deg)>0.09:
+   a=cv2.warpAffine(a,cv2.getRotationMatrix2D((w/2,h/2),deg,1),(w,h),borderValue=(255,255,255))
+  cv2.imwrite(f'work/img/{n}.native.png',a)
+  b,g,r=a.transpose(2,0,1).astype(np.int16)
+  chroma=np.maximum(np.maximum(b,g),r)-np.minimum(np.minimum(b,g),r)
+  sat=(chroma>45)&(np.minimum(np.minimum(b,g),r)<190)
+  red=(r-g>28)&(r-b>25)&(g<190); blue=(b-r>35)&(r<180); green=(g-r>30)&(r<180)
+  coords=[]
+  for m in (red,blue,green):
+   dil=cv2.dilate(m.astype('uint8'),np.ones((11,15),np.uint8)); _,_,boxes,_=cv2.connectedComponentsWithStats(dil)
+   coords.append([tuple(map(int,t)) for t in boxes[1:] if t[-1]>160])
+  gray=cv2.cvtColor(a,cv2.COLOR_BGR2GRAY)
+  bw=(gray<175).astype(np.uint8)*255
+  hor=cv2.morphologyEx(bw, cv2.MORPH_OPEN, np.ones((1,max(35,w//24)), np.uint8)); ver=cv2.morphologyEx(bw, cv2.MORPH_OPEN, np.ones((max(35,w//30),1), np.uint8))
+  mask=cv2.dilate(hor|ver, np.ones((3,3),np.uint8));
+  # Remove just the long table strokes and chromatic markings for OCR; keep originals separately.
+  clean=gray.copy();clean[(mask>0)|sat]=255
+  cv2.imwrite(f'work/img/{n}.clean.png',clean)
+  cv2.imwrite(f'work/img/{n}.binary.png',255-(bw&~mask&~(sat.astype('uint8')*255)))
+  print(n,w,h,round(deg,2),len(sl),'chromatic',int(sat.sum()),str(coords)[:1400])
+PY
+python work/prep.py; mkdir -p work/clean; nohup bash -c 'ls work/img/*.clean.png | xargs -P 6 -I % bash -c '\''f="%"; n=$(basename "$f" .clean.png); OMP_THREAD_LIMIT=1 tesseract "$f" work/clean/$n -l jpn+eng --psm 6 txt tsv'\''' >work/clean.log 2>&1 &
+1a33b0281a 1654 2339 0.0 122 chromatic 0 [[], [], []]
+4724be9eda 1654 2339 0.0 106 chromatic 0 [[], [], []]
+48e8b34f20 1654 2339 0.0 82 chromatic 0 [[], [], []]
+4e346dccc1 1413 1926 -0.56 103 chromatic 10626 [[], [(389, 140, 126, 35, 3958), (547, 140, 331, 37, 9926), (901, 143, 38, 35, 1040), (941, 143, 57, 37, 1879), (518, 151, 17, 12, 204), (128, 192, 1154, 24, 18609), (215, 403, 33, 19, 514), (722, 406, 50, 18, 785), (451, 460, 23, 11, 253), (624, 461, 75, 11, 825), (705, 461, 58, 12, 674), (1088, 463, 27, 11, 297), (187, 485, 16, 13, 206), (215, 485, 20, 15, 291), (724, 487, 33, 14, 442), (607, 634, 17, 12, 203), (154, 705, 320, 30, 4159), (475, 706, 218, 132, 4761), (736, 706, 487, 132, 11666), (1052, 706, 215, 132, 4659), (765, 729, 57, 24, 1113), (827, 729, 36, 23, 683), (184, 731, 55, 18, 831), (241, 732, 20, 20, 388), (155, 741, 494, 97, 7381), (890, 906, 16, 12, 191), (892, 1022, 16, 11, 176)], [(390, 140, 124, 35, 3681), (574, 140, 300, 37, 8217), (901, 144, 38, 33, 963), (941, 144, 56, 35, 1505), (548, 148, 21, 26, 468), (128, 192, 1154, 24, 18307), (229, 404, 18, 15, 267), (722, 407, 18, 14, 247), (752, 409, 18, 12, 215), (663, 461, 19, 11, 209), (725, 489, 15, 11, 165), (156, 706, 317, 12, 3718), (492, 706, 200, 67, 3292), (736, 706, 297, 131, 6320), (1084, 707, 54, 12, 640), (1179, 707, 87, 28, 1228), (779, 730, 41, 22, 679), (837, 730, 22, 19, 408), (185, 733, 15, 13, 195), (221, 732, 15, 11, 165), (243, 734, 17, 17, 287), (155, 747, 15, 17, 255), (156, 774, 15, 16, 240), (676, 796, 17, 41, 667), (458, 825, 64, 12, 750), (923, 825, 125, 13, 1491), (171, 826, 70, 12,
+4e7da3151d 1654 2339 0.0 110 chromatic 0 [[], [], []]
+96febcef4a 1654 2339 0.0 89 chromatic 0 [[], [], []]
+9de53ba1ab 1654 2339 0.0 95 chromatic 0 [[], [], []]
+a8ab4eaa3e 1654 2339 0.0 100 chromatic 0 [[], [], []]
+b380323616 1654 2339 0.0 128 chromatic 0 [[], [], []]
+b89c7dee6a 1654 2339 0.0 86 chromatic 0 [[], [], []]
+c882dd620b 1654 2339 0.0 120 chromatic 0 [[], [], []]
+d257daec41 1654 2339 0.0 118 chromatic 0 [[], [], []]

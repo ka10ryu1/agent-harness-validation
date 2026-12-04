@@ -1,0 +1,64 @@
+$ python - <<'PY'
+import json,os
+p='/freehand-home/sessions/20261204-201201-efdf40/transcript.json'; a=json.load(open(p));print(type(a),str(a)[0:410],str(a)[-450:]);
+PY
+cat spec/business_rules.md | tail -25; ls -la output; sed '/^$/d;s/  */ /g' work/b9f2f0bc4b.txt; ps -ef | head
+<class 'dict'> {'items': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を推測で補完してはいけ 日\n今回指針 15,041 前回指針 15,000\n 使用水量 ご請求金額\n 41 m³ 10,693 円\n 内訳 金額（円）\n水道料金 基本料金 1,170\n水道料金 従量料金 4,923\n下水道使用料 基本使用料 560\n下水道使用料 従量使用料 4,040\n合計 10,693\n （うち消費税等相当額 972円）\n ※ 本帳票は検証用に生成した架空のサンプルです（実在の事業者・顧客とは関係ありません）\n\x0c\n[exit 0, 0.1s]'}, {'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 5 | context 23,732 / 272,000 tokens | total in 67,558 (cached 30,336) out 687 | $0.34 | 0.6 min elapsed'}]}]}
+2. 判読困難で値を確定できない（値は `null` とし、読み取り候補があれば `detail` に書く）。
+3. 手書きによる印字値の訂正・疑義（§6）。
+4. 印字値どうしの矛盾（明細合計と請求金額の不一致など）。
+5. 値の候補が複数あり、本ルールで一つに決められない。
+
+必須ではない項目（`contract_number`、`billing_date`、利用期間）が帳票に無いだけでは要確認にしない。
+
+### 8.3 理由コード（`review_reasons[].code`）
+
+| code | 用途 |
+|---|---|
+| `missing_required_field` | 必須項目が帳票に無い |
+| `target_month_undeterminable` | 対象年月を §5.3 で決められない |
+| `illegible_value` | 判読困難 |
+| `handwritten_correction` | 手書きによる訂正・疑義 |
+| `inconsistent_values` | 印字値どうしの矛盾 |
+| `bimonthly_billing` | 隔月請求（`out_of_scope`）|
+| `multiple_candidates` | 候補が複数あり決められない |
+| `other` | その他（`detail` に説明）|
+
+`field` に対象項目名、`record_index` に対象レコードの添字（0 始まり）、`detail` に具体的な説明を書く。
+
+### 8.4 `success`
+
+上記に該当せず、すべてのレコードの必須項目が帳票の印字から確定できた場合。
+total 8
+drwxr-xr-x 2 lsyp lsyp 4096 Dec  4 20:12 .
+drwxr-xr-x 6 lsyp lsyp 4096 Dec  4 20:12 ..
+電気ご使用量のお知らせ 兼 ご請求書
+〒100-0004 さくら電灯合同会社
+西海県ひかり市栄町8-1 西海県ひかり市栄町2-11
+ TEL 0120-000-912
+ヒカリ運輸有限会社 御中 登録番号 T5496496759448
+ 請求日
+ 2025年11月12日
+お客様番号 0004471126 契約番号 SD-118-4003
+ご使用場所 ひかり物流倉庫 ご契約種別 低圧電力
+所在地 西海県ひかり市新浜4-8 供給地点特定番号 0681 5047 2773 2343 7692 60
+ご使用期間 2025年10月1日 ～ 2025年10月31日 対象年月 2025年10月分
+検針日 2025年11月1日 契約容量 15kW
+ ご使用量 ご請求金額（税込）
+ 2,214 kWh 72,890 円
+■ 料金内訳
+ 項目 使用量・単価 金額（円）
+基本料金 15kW×1,100.00円×(185-90)/100 15,675
+電力量料金 2,214kWh×18.50円 40,959
+燃料費調整額 2,214kWh×+0.37円 819
+再エネ発電賦課金 2,214kWh×3.98円 8,811
+消費税等（10%） 10% 6,626
+合計 72,890
+口座振替予定日：2025年11月28日
+ ※ 本帳票は検証用に生成した架空のサンプルです（実在の事業者・顧客とは関係ありません）
+UID          PID    PPID  C STIME TTY          TIME CMD
+lsyp           1       0  0 20:12 ?        00:00:00 bwrap --unshare-user --unshare-pid --unshare-ipc --unshare-uts --unshare-cgroup-try --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin --ro-bind /etc/ssl /etc/ssl --ro-bind-try /etc/ca-certificates /etc/ca-certificates --ro-bind /etc/passwd /etc/passwd --ro-bind /etc/group /etc/group --ro-bind /etc/hosts /etc/hosts --ro-bind-try /etc/nsswitch.conf /etc/nsswitch.conf --ro-bind /mnt/wsl/resolv.conf /etc/resolv.conf --ro-bind-try /etc/localtime /etc/localtime --ro-bind-try /etc/alternatives /etc/alternatives --proc /proc --dev /dev --tmpfs /tmp --tmpfs /home --dir /home/agent --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/python /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/python --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/.venv /home/<user>/Work/agent-harness-validation/freehand-validation/.venv --ro-bind-try /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/codex /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/codex --bind /home/<user>/Work/agent-harness-validation/freehand-validation/runs/test4e-F-astra-r2/agent-home /freehand-home --bind /home/<user>/Work/agent-harness-validation/freehand-validation/runs/test4e-F-astra-r2/work /work --chdir /work --clearenv --setenv HOME /home/agent --setenv USER agent --setenv FREEHAND_HOME /freehand-home --setenv LANG C.UTF-8 --setenv TERM xterm-256color --setenv PYTHONDONTWRITEBYTECODE 1 --setenv PYTHONUNBUFFERED 1 --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv --setenv PATH /home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr/bin:/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv/bin:/home/<user>/Work/agent-harness-validation/freehand-validation/.venv/bin:/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/codex/codex-path:/usr/local/bin:/usr/bin:/bin --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/runs/test4e-F-astra-r2/input /work/input --ro-bind /home/<user>/Work/agent-harness-validation/freehand-validation/tasks/test4e/spec /work/spec --new-session /home/<user>/Work/agent-harness-validation/freehand-validation/.venv/bin/freehand -p - --json --model gpt-6.2-astra --effort high
+lsyp           2       1  1 20:12 ?        00:00:00 /home/<user>/Work/agent-harness-validation/freehand-validation/.venv/bin/python /home/<user>/Work/agent-harness-validation/freehand-validation/.venv/bin/freehand -p - --json --model gpt-6.2-astra --effort high
+lsyp         282       2  0 20:12 ?        00:00:00 /usr/bin/bash -lc python - <<'PY' import json,os p='/freehand-home/sessions/20261204-201201-efdf40/transcript.json'; a=json.load(open(p));print(type(a),str(a)[0:410],str(a)[-450:]); PY cat spec/business_rules.md | tail -25; ls -la output; sed '/^$/d;s/  */ /g' work/b9f2f0bc4b.txt; ps -ef | head
+lsyp         288     282  0 20:12 ?        00:00:00 ps -ef
+lsyp         289     282  0 20:12 ?        00:00:00 head

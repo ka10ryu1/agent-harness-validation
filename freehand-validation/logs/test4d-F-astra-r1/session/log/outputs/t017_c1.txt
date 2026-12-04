@@ -1,0 +1,46 @@
+$ cat >> tmp/build.py <<'PY'
+# 発行元・契約・月と本文の訂正指示・各総括行を併用する。
+def out(n,related,detail):
+ d=docs[n];d.update(status='out_of_scope',records=[],review_reasons=[dict(code='not_booked_cross_document',detail=detail,related_files=[fs[k] for k in related])]);
+out('ee5a',['6f26'],'汐見町事務所8月分。9月12日付訂正版が9月3日付旧版の破棄を明記。旧額53,226円を計上せず訂正後53,948円を採用。')
+for n,other in [('c04f','1a33'),('1a33','c04f')]:out(n,[other,'ea1c'],'あさひ南営業所10月分。11月19日付再訂正版が11月4日付（60,964円）と11月11日付（63,506円）の双方の破棄を指定。最終版63,577円のみ採用。')
+out('3bc0',['dc26','c882'],'いずみ港町倉庫9月分。10月6日付訂正通知で9月24日付は無効。74 m³・23,296円から47 m³・13,291円へ訂正。訂正版のFAXも別請求にしない。')
+out('c882',['dc26','3bc0'],'10月7日のFAXヘッダー付き。9月24日発行分を置き換えた10月6日付訂正通知と水栓・指針8,857・47 m³・13,291円が一致。FAX送信日は請求日でなく、訂正版原票のみ採用。')
+out('f4e4',['d257'],'みずほ台第二倉庫10月分。10月27日付の訂正通知が10月16日発行分の無効を明記。旧指針18,452ではなく訂正指針18,447の請求を採用。')
+out('48eb',['c6e1'],'請求書番号GF-1107-305。11月7日発行分と同一内容である旨、11月20日再発行と明記。原票の91,548円のみ採用。')
+out('4e34',['4e7d'],'ひかり台第三クリニック7月分の撮影写し。お客さま番号0233-18-9907・水栓・発行日・66 m³・19,484円および版面が一致。鮮明な正面画像を採用。')
+out('9de5',['d0f5'],'港南第三工場のFAX写し。K-2201-12210・対象月・明細・84,771円が原票と一致。11月10日の送信は新規請求ではない。')
+out('169c',['3872','a8ab','b9f2'],'ひかり本社・ひかり第一工場・ひかり物流倉庫の全3契約について個別請求書と使用量・金額が一致。明細のある個別票を採用し、総括合計437,071円は参照のみ。')
+# 対応契約があること、等しい行だけを除いたことを検算。
+def key(d,r):return (d['issuer'],*(r[k] for k in ('customer_number','contract_number','site_name','target_month')))
+def trim(n,keys):
+ d=docs[n];rs=d['records']; rem=[]
+ for k in keys:
+  t=docs[k];r=t['records'][0];same=[s for s in rs if key(d,s)==key(t,r)];assert len(same)==1 and all(r[f]==same[0][f] for f in ('usage_amount','usage_unit','billed_amount'));rem+=same
+ d['records']=[s for s in rs if s not in rem]
+trim('2390',['aabd','5ae7']);trim('af17',['9930']);
+def conflict(n,field,others,detail):
+ docs[n].update(status='needs_review');docs[n]['review_reasons'].append(dict(code='cross_document_conflict',record_index=0,field=field,related_files=[fs[o] for o in others],detail=detail))
+t='あさひ西センター（MS-0090115）10月分は双方2,406 kWhだが、総括83,283円に対し個別85,263円。訂正・優先の指定がなく請求額を確定できない。';conflict('af17','billed_amount',['2dbd'],t+'東センターの一致行は個別票'+fs['9930']+'で計上し、総括のrecordsから除外。');conflict('2dbd','billed_amount',['af17'],t)
+for n,other in [('4728','96fe'),('96fe','4728')]:
+ for field in ['usage_amount','billed_amount']:conflict(n,field,[other],'あさひ中央第二店、000732266、9月分（8月12日～9月10日）、9月19日請求の同一条件。一方は58 m³・17,232円、他方は85 m³・27,465円。訂正等の記載がなく双方保留。')
+for n,other in [('d7a3','dc2b'),('dc2b','d7a3')]:conflict(n,'usage_amount',[other],'あさひ東第二店の同一水栓AS-25-1185。期間が連続するが10月票の「今回指針 22,810」と11月票の「前回指針 22,801」が不一致。使用水量は各票の印字のまま（10月67 m³・11月49 m³）として両月を保留。')
+# 検証：網羅性・正規化・計上キー・根拠・明細を個別に検証
+res=dict(schema_version='1.0',documents=[docs[n] for n in sorted(docs)]);schema=json.loads(Path('spec/invoice_extraction.schema.json').read_text());Draft202012Validator(schema).validate(res);assert set(docs)==set(fs);assert len(set(fs.values()))==len(res['documents']);keys=[]
+for d in docs.values():
+ assert bool(d['review_reasons'])==(d['status']!='success');assert d['evidence']['issuer']['page']==1
+ for reason in d['review_reasons']:assert all(f in fs.values() and f!=d['file_name'] for f in reason['related_files'])
+ for r in d['records']:
+  assert all(r[k] is None or r['evidence'][k]['page']==1 for k in fields);assert all(r[k] is not None for k in ('site_name','customer_number','target_month','usage_amount','usage_unit','billed_amount'));assert not r['line_items'] or sum(i['amount'] for i in r['line_items'])==r['billed_amount'];
+  for k in fields[3:6]:
+   if r[k]:datetime.date.fromisoformat(r[k]);
+  if d['status']=='success':keys.append(key(d,r))
+assert len(keys)==len(set(keys));(O/'results.json').write_text(json.dumps(res,ensure_ascii=False,indent=2)+'\n');
+PY
+python tmp/build.py >/dev/null; python - <<'PY'
+import json,collections
+x=json.load(open('output/results.json'))['documents'];print(collections.Counter(d['status'] for d in x),len(x));print([(d['file_name'],d['status']) for d in x]);print(x[2]['records'][0])
+PY
+Counter({'success': 28, 'out_of_scope': 10, 'needs_review': 6}) 44
+[('169c19dcc1.pdf', 'out_of_scope'), ('1a33b0281a.pdf', 'out_of_scope'), ('1d0002f7e7.pdf', 'success'), ('2390f0f65b.pdf', 'success'), ('25318d5d78.pdf', 'success'), ('2dbde10e28.pdf', 'needs_review'), ('36116182e6.pdf', 'success'), ('3872a8dba2.pdf', 'success'), ('3bc0fced4d.pdf', 'out_of_scope'), ('4724be9eda.pdf', 'success'), ('47284789bc.pdf', 'needs_review'), ('48e8b34f20.pdf', 'success'), ('48ebc415b3.pdf', 'out_of_scope'), ('4c21724f5f.pdf', 'success'), ('4e346dccc1.pdf', 'out_of_scope'), ('4e7da3151d.pdf', 'success'), ('4ec66e124c.pdf', 'success'), ('5ae7507fd0.pdf', 'success'), ('6f26f6fc7e.pdf', 'success'), ('7dfa3472d1.pdf', 'success'), ('96febcef4a.pdf', 'needs_review'), ('97a8fd8c44.pdf', 'success'), ('97d541fc04.pdf', 'success'), ('9930449e8f.pdf', 'success'), ('9de53ba1ab.pdf', 'out_of_scope'), ('a7dddbc530.pdf', 'success'), ('a8ab4eaa3e.pdf', 'success'), ('aabdb532c2.pdf', 'success'), ('af1745553b.pdf', 'needs_review'), ('b380323616.pdf', 'success'), ('b89c7dee6a.pdf', 'success'), ('b9f2f0bc4b.pdf', 'success'), ('c04fb858ce.pdf', 'out_of_scope'), ('c6e13ffef3.pdf', 'success'), ('c882dd620b.pdf', 'out_of_scope'), ('d0f51cbab1.pdf', 'success'), ('d257daec41.pdf', 'success'), ('d7a378fc05.pdf', 'needs_review'), ('dc26b3049a.pdf', 'success'), ('dc2b20e0ef.pdf', 'needs_review'), ('ea1cbae065.pdf', 'success'), ('ee5a28e67a.pdf', 'out_of_scope'), ('f4e4f1c537.pdf', 'out_of_scope'), ('fac0ce5200.pdf', 'success')]
+{'site_name': 'あさひ駅前店', 'customer_number': '06-415-2207', 'contract_number': None, 'billing_date': '2025-10-15', 'usage_start_date': '2025-09-06', 'usage_end_date': '2025-10-06', 'target_month': '2025-10', 'usage_amount': 33, 'usage_unit': 'm3', 'billed_amount': 8269, 'line_items': [{'description': '水道料金 基本料金', 'amount': 1170, 'evidence': {'page': 1, 'text': '水道料金 基本料金 1,170'}}, {'description': '水道料金 従量料金', 'amount': 3619, 'evidence': {'page': 1, 'text': '水道料金 従量料金 3,619'}}, {'description': '下水道使用料 基本使用料', 'amount': 560, 'evidence': {'page': 1, 'text': '下水道使用料 基本使用料 560'}}, {'description': '下水道使用料 従量使用料', 'amount': 2920, 'evidence': {'page': 1, 'text': '下水道使用料 従量使用料 2,920'}}], 'evidence': {'billing_date': {'page': 1, 'text': '発行日 令和7年10月15日'}, 'usage_start_date': {'page': 1, 'text': '使用期間 令和7年9月6日～令和7年10月6日'}, 'usage_end_date': {'page': 1, 'text': '使用期間 令和7年9月6日～令和7年10月6日'}, 'customer_number': {'page': 1, 'text': 'お客さま番号\n06-415-2207'}, 'site_name': {'page': 1, 'text': 'ご使用場所\nあさひ駅前店'}, 'target_month': {'page': 1, 'text': '請求月\n令和7年10月分'}, 'usage_amount': {'page': 1, 'text': '使用水量\n33 m³'}, 'usage_unit': {'page': 1, 'text': '使用水量\n33 m³'}, 'billed_amount': {'page': 1, 'text': 'ご請求金額\n8,269 円'}}}

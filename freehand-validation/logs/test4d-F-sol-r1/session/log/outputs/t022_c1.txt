@@ -1,0 +1,80 @@
+$ cat >> work/extract.py <<'PY'
+
+# Transcriptions verified using native-raster OCR, column crops, and (for actual copies)
+# comparison of the printed regions after geometric registration. Spaces separate cells.
+water_desc=['水道料金 基本料金','水道料金 従量料金','下水道使用料 基本使用料','下水道使用料 従量使用料']
+elec_tier=['基本料金','電力量料金（第1段階）','電力量料金（第2段階）','電力量料金（第3段階）','燃料費調整額','再エネ発電賦課金']
+elec_low=['基本料金','電力量料金','燃料費調整額','再エネ発電賦課金','消費税等（10%）']
+
+def read_amounts(r,labels,calcs,amounts):
+ assert len(labels)==len(calcs)==len(amounts)
+ for l,c,a in zip(labels,calcs,amounts):
+  t=' '.join(filter(None,[l,c,a])); m=re.match(rf'({num})(kWh|kVA|kW|m³)(?:[×]|$)',c or '')
+  item(r,l,value(a),t,value(m[1]) if m else None,units.get(m[2],m[2]) if m else None)
+
+def raster_e(n,issuer,site,cust,ct,bd,pe,mo,u,a,ds,calc,amt):
+ d=new(n,'electricity',issuer);r=rec(d)
+ setv(r,'site_name',site,'ご使用場所 '+site);setv(r,'customer_number',cust,'お客様番号 '+cust);setv(r,'contract_number',ct,'契約番号 '+ct)
+ setv(r,'billing_date',isodate(bd),'請求日 '+bd);period(r,'ご使用期間 '+pe);setv(r,'target_month',isomonth(mo),'対象年月 '+mo)
+ quantity(r,u+' kWh','ご使用量 '+u+' kWh');setv(r,'billed_amount',value(a),'ご請求金額（税込） '+a+' 円')
+ read_amounts(r,ds,calc,amt)
+
+raster_e('1a33b0281a','みなと新電力株式会社','あさひ南営業所','7700733019','MS-0073301','2025/11/11','2025/10/01 ～ 2025/10/30','2025年10月分','1,420','63,506',elec_tier,
+ ['10kVA','120kWh×29.80円','180kWh×36.40円','1120kWh×40.49円','1420kWh×-0.52円','1420kWh×3.98円'],['3,117','3,576','6,552','45,348','-738','5,651'])
+raster_e('4724be9eda','東和電力サービス株式会社','あさひ北工場','0012930417','K-2201-13311','2025年11月7日','2025年10月3日 ～ 2025年11月3日','2025年10月分','3,120','112,905',elec_low,
+ ['30kW×1,100.00円×(185-90)/100','3,120kWh×18.50円','3,120kWh×+0.37円','3,120kWh×3.98円','10%'],['31,350','57,720','1,154','12,417','10,264'])
+raster_e('a8ab4eaa3e','さくら電灯合同会社','ひかり第一工場','0004471118','SD-118-4002','2025年11月12日','2025年10月1日 ～ 2025年10月31日','2025年10月分','9,820','292,804',elec_low,
+ ['40kW×1,100.00円×(185-90)/100','9,820kWh×18.50円','9,820kWh×+0.37円','9,820kWh×3.98円','10%'],['41,800','181,670','3,633','39,083','26,618'])
+raster_e('9de53ba1ab','東和電力サービス株式会社','港南第三工場','0012901733','K-2201-12210','2025年11月7日','2025年10月6日 ～ 2025年11月4日','2025年10月分','2,387','84,771',elec_low,
+ ['20kW×1,100.00円×(185-90)/100','2,387kWh×18.50円','2,387kWh×+1.05円','2,387kWh×3.98円','10%'],['20,900','44,159','2,506','9,500','7,706'])
+raster_e('b380323616','北陽エナジー株式会社','いずみ本町営業所','0031477520','HY-0072-480','令和7年11月17日','令和7年10月9日 ～ 令和7年11月7日','令和7年11月分','702','28,830',elec_tier+['前月分調整額（検針誤りによる精算）'],
+ ['8kVA','120kWh×29.80円','180kWh×36.40円','402kWh×40.49円','702kWh×-2.31円','702kWh×3.98円','10月分 -40kWh'],['2,494','3,576','6,552','16,276','-1,621','2,793','-1,240'])
+D['b380323616']['records'][0]['line_items'][-1].update(quantity=-40,quantity_unit='kWh')
+
+def raster_w(n,issuer,site,cust,bd,pe,mo,u,a,amt):
+ d=new(n,'water',issuer);r=rec(d)
+ setv(r,'site_name',site,'ご使用場所 '+site);setv(r,'customer_number',cust,'お客さま番号 '+cust)
+ setv(r,'billing_date',isodate(bd),'発行日 '+bd);period(r,'使用期間 '+pe);setv(r,'target_month',isomonth(mo),'請求月 '+mo)
+ quantity(r,u+' m³','使用水量 '+u+' m³');setv(r,'billed_amount',value(a),'ご請求金額 '+a+' 円')
+ read_amounts(r,water_desc,[None]*4,amt)
+
+raster_w('48e8b34f20','みずほ台市上下水道局','緑町店','05-366-5774','令和7年8月18日','令和7年7月10日～令和7年8月7日','令和7年8月分','38','9,784',['1,170','4,434','560','3,620'])
+for n in ['4e346dccc1','4e7da3151d']:
+ raster_w(n,'西海県いずみ広域水道企業団','ひかり台第三クリニック','0233-18-9907','2025年8月6日','2025年6月27日～2025年7月28日','2025年7月分','66','19,484',['1,170','9,654','560','8,100'])
+raster_w('c882dd620b','西海県いずみ広域水道企業団','いずみ港町倉庫','0233-27-4410','2025年10月6日','2025年8月13日～2025年9月11日','2025年9月分','47','13,291',['1,950','5,901','560','4,880'])
+raster_w('d257daec41','みずほ台市上下水道局','みずほ台第二倉庫','03-118-4471','2025年10月27日','2025年9月9日～2025年10月8日','2025年10月分','47','13,291',['1,950','5,901','560','4,880'])
+
+r=rec(new('96febcef4a','water','あさひ市水道部'))
+setv(r,'site_name','あさひ中央第二店','施設名 あさひ中央第二店');setv(r,'customer_number','000732266','お客様番号 000732266')
+setv(r,'billing_date','2025-09-19','請求日：2025年9月19日');period(r,'使用期間 2025年8月12日 から 2025年9月10日 まで');setv(r,'target_month','2025-09','対象 2025年9月')
+quantity(r,'85 m³','使用水量 85 m³');setv(r,'billed_amount',27465,'請求金額合計 27,465')
+read_amounts(r,water_desc,['口径25mm','85m³',None,'85m³'],['1,950','13,530','560','11,425'])
+
+r=rec(new('b89c7dee6a','waste','エコサイクル産業株式会社'))
+setv(r,'site_name','いずみ配送第二センター','排出場所 いずみ配送第二センター');setv(r,'customer_number','E-0093318','お客様番号 E-0093318');setv(r,'contract_number','EC-2024-207','契約番号 EC-2024-207')
+setv(r,'billing_date','2025-11-07','発行日 2025.11.07');setv(r,'target_month','2025-10','対象年月 2025年10月');period(r,'収集期間 2025.10.01-2025.10.31')
+quantity(r,'2,016.4 kg','総重量 2,016.4 kg');setv(r,'billed_amount',95486,'ご請求額(税込) 95,486 円')
+for day,kind,q,rate,a in [('10/04','可燃','394.1','36','14,187'),('10/06','不燃','250.7','61','15,292'),('10/10','可燃','880.1','36','31,683'),('10/11','不燃','318','61','19,398'),('10/27','可燃','173.5','36','6,246')]:
+ l=f'一般廃棄物（{kind}）';item(r,l,value(a),f'{day} {l} {q} kg {rate}円/kg {a}',value(q),'kg')
+item(r,'消費税（10%）',8680,'消費税（10%） 10% 8,680')
+
+# Validate record-level and printed totals without using calculations to populate fields.
+for d in D.values():
+ if d['issuer'] is None:reason(d,'missing_required_field','発行元の印字なし。','issuer')
+ for i,r in enumerate(d['records']):
+  if r['target_month'] is None and r['usage_start_date'] and r['usage_end_date']:
+   a=dt.date.fromisoformat(r['usage_start_date']);b=dt.date.fromisoformat(r['usage_end_date'])
+   if a.day==1 and a.replace(day=calendar.monthrange(a.year,a.month)[1])==b:
+    setv(r,'target_month',a.isoformat()[:7],r['evidence']['usage_start_date']['text'])
+  for f in mandatory:
+   if r[f] is None:reason(d,'target_month_undeterminable' if f=='target_month' else 'missing_required_field',f'帳票に {f} を確定できる印字なし。',f,i)
+  if r['line_items'] and r['billed_amount'] is not None:
+   s=sum(l['amount'] for l in r['line_items']); b=r['billed_amount']
+   if s!=b:reason(d,'inconsistent_values',f'加算明細の合計 {s:,} 円と印字の請求金額 {b:,} 円が不一致。','billed_amount',i)
+ for total in d['totals']:
+  for field,tk in [('usage_amount','usage_amount'),('billed_amount','amount')]:
+   vs=[r[field] for r in d['records']]
+   if all(v is not None for v in vs) and total.get(tk) is not None and sum(vs)!=total[tk]:
+    reason(d,'inconsistent_values',f'{total["label"]} の印字 {total[tk]:,} と当表の行合計 {sum(vs):,} が不一致。',field)
+PY
+python work/extract.py

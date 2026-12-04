@@ -1,0 +1,193 @@
+{
+ "run": "test4e-F-astra-r1",
+ "agent": "freehand",
+ "tool_calls": 7,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 2,
+  "pdf_inspect": 1,
+  "rasterize": 2,
+  "ocr_tesseract": 1,
+  "transcript_edit": 3,
+  "write_script": 2
+ },
+ "image_views": 2,
+ "images_viewed": 12,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 6,
+   "viewed": [
+    {
+     "kb": 369,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 353,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 330,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 256,
+     "h": 1976,
+     "w": 1450
+    },
+    {
+     "kb": 330,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 320,
+     "h": 2050,
+     "w": 1450
+    }
+   ],
+   "images_before": 0,
+   "images_after": 6,
+   "tokens_before": 33563,
+   "tokens_after_est": 42767
+  },
+  {
+   "turn": 7,
+   "viewed": [
+    {
+     "kb": 292,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 355,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 366,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 356,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 293,
+     "h": 2050,
+     "w": 1450
+    },
+    {
+     "kb": 352,
+     "h": 2050,
+     "w": 1450
+    }
+   ],
+   "images_before": 6,
+   "images_after": 12,
+   "tokens_before": 55345,
+   "tokens_after_est": 64606
+  }
+ ],
+ "scripts_written": {
+  "view.py": 1,
+  "show.py": 1,
+  "img.py": 1
+ },
+ "script_runs": {
+  "view.py": 1,
+  "show.py": 1,
+  "img.py": 2
+ },
+ "scripts_reused": {
+  "img.py": 2
+ },
+ "total_command_chars": 2512,
+ "total_output_chars": 69383,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書一覧と出力仕様・判定基準を確認する",
+   "command_head": "ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 92,
+   "output_chars": 23559
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "全PDFのテキスト層と帳票形式を調べる",
+   "command_head": "mkdir -p tmp; for f in input/*; do n=$(basename \"$f\" .pdf); pdftotext -layout \"$f\" tmp/$n.txt; echo \"$n $(wc -c <tmp/$n.txt) $(head -c 350 tmp/$n.txt|xargs)\"; d",
+   "command_chars": 163,
+   "output_chars": 2937
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "rasterize"
+   ],
+   "description": "印字内容と画像化されたページの寸法を確認する",
+   "command_head": "for f in tmp/*.txt; do if [ $(wc -c <$f) = 1 ]; then n=$(basename $f .txt); echo ==== $n; pdfimages -list input/$n.pdf; fi; done; for f in tmp/*.txt; do if [ $(",
+   "command_chars": 257,
+   "output_chars": 23135
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "ocr_tesseract",
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "画像ページをローカルOCRにかけ、注釈とページ構成を調べる",
+   "command_head": "cat > tmp/view.py <<'PY' import fitz,glob,os,io from PIL import Image,ImageDraw imgs=[] for f in sorted(glob.glob('input/*')): d=fitz.open(f);p=d[0]; n=f[6:-4];",
+   "command_chars": 1015,
+   "output_chars": 1059
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "OCRの読み取り結果を帳票ごとに確認する",
+   "command_head": "for f in tmp/ocr*.txt; do echo ==== $f; cat $f; done; python - <<'PY' import json,glob x=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0",
+   "command_chars": 225,
+   "output_chars": 15084
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "画像帳票の上段と明細を拡大して照合する",
+   "command_head": "cat > tmp/img.py <<'PY' import json,base64,io,sys,glob from PIL import Image p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];d=json.load(open(p));c=",
+   "command_chars": 629,
+   "output_chars": 14
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "FAXを含む残りの画像帳票と総括・明細の列を確認する",
+   "command_head": "python tmp/img.py 9de53ba1ab a8ab4eaa3e b380323616 b89c7dee6a c882dd620b d257daec41; cat tmp/169c19dcc1.txt; cat tmp/25318d5d78.txt",
+   "command_chars": 131,
+   "output_chars": 3595
+  }
+ ]
+}

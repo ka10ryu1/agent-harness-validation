@@ -1,0 +1,330 @@
+{
+ "run": "test4e-D-codex-sol-r2",
+ "agent": "codex",
+ "tool_calls": 22,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 8,
+  "rasterize": 2,
+  "ocr_tesseract": 3,
+  "image_preprocess": 2,
+  "write_script": 4,
+  "crop_region": 2,
+  "schema_validate": 2,
+  "verify_crosscheck": 3
+ },
+ "image_views": 5,
+ "images_viewed": 31,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  }
+ ],
+ "scripts_written": {
+  "prepare.py": 1,
+  "transcribe.py": 1,
+  "extract_invoices.py": 1
+ },
+ "script_runs": {
+  "prepare.py": 1,
+  "transcribe.py": 1,
+  "extract_invoices.py": 2
+ },
+ "scripts_reused": {
+  "extract_invoices.py": 2
+ },
+ "total_command_chars": 33502,
+ "total_output_chars": 115564,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -la /work /work/input /work/spec /work/output'",
+   "command_chars": 64,
+   "output_chars": 3336
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg --files --hidden -g '\"'!.git'\"'\"",
+   "command_chars": 50,
+   "output_chars": 1006
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/invoice_extraction.schema.json'",
+   "command_chars": 55,
+   "output_chars": 14955
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md'",
+   "command_chars": 42,
+   "output_chars": 5854
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import fitz from pathlib import Path for f in sorted(Path('input').glob('*.pdf')): with fitz.open(f) as d: print(f.stem, [(len(p.",
+   "command_chars": 223,
+   "output_chars": 1076
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path for f in sorted(Path('.work/extract').glob('*.txt')): if '.ocr' in f.name: continue print(f'#### {f.stem",
+   "command_chars": 187,
+   "output_chars": 27068
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path import re for f in sorted(Path('.work/extract').glob('*.txt')): if '.ocr' in f.name: continue print(f'##",
+   "command_chars": 293,
+   "output_chars": 12836
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path import re for f in sorted(Path('.work/extract').glob('*.txt')): if '.ocr' in f.name or f.stem < 'b': con",
+   "command_chars": 309,
+   "output_chars": 6887
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls .work/extract for f in .work/extract/*.ocr3.txt; do echo \"#### $f\"; cat \"$f\"; done'",
+   "command_chars": 101,
+   "output_chars": 19907
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"mkdir -p .work/extract cat > .work/extract/prepare.py <<'PY' from pathlib import Path from concurrent.futures import ThreadPoolExecutor import os",
+   "command_chars": 1015,
+   "output_chars": 0
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"find .work/extract -maxdepth 1 -name '*.txt' \"'! -name '\"'*ocr*' -printf '%f\\\\n' | sort\"",
+   "command_chars": 103,
+   "output_chars": 480
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path from PIL import Image,ImageDraw import fitz out=Path('.work/extract') imgs=sorted(out.glob('*.png')) pri",
+   "command_chars": 687,
+   "output_chars": 1449
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"for f in d7a378fc05 dc2b20e0ef 97d541fc04 fac0ce5200; do :; done python - <<'PY' import fitz from pathlib import Path for f in sorted(Path('input",
+   "command_chars": 497,
+   "output_chars": 8286
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "image_preprocess",
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path from PIL import Image, ImageOps, ImageEnhance out=Path('.work/extract') for p in sorted(out.glob('*.png'",
+   "command_chars": 496,
+   "output_chars": 0
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import fitz for id in ('169c19dcc1','2dbde10e28','1d0002f7e7','25318d5d78','47284789bc','3872a8dba2'): with fitz.open('input/'+id",
+   "command_chars": 213,
+   "output_chars": 3836
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"mkdir -p .work/transcribed cat > .work/transcribe.py <<'PY' \\\"\\\"\\\"Locally verified OCR transcription. The five columns carry printed cells.\\\"\\\"\\\"",
+   "command_chars": 5102,
+   "output_chars": 0
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .work/extract_invoices.py <<'PY' import calendar import json import re from collections import Counter from datetime import date from decim",
+   "command_chars": 13732,
+   "output_chars": 5443
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import json from collections import Counter, defaultdict from pathlib import Path from decimal import Decimal import fitz data=js",
+   "command_chars": 1173,
+   "output_chars": 2269
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path from PIL import Image,ImageDraw import fitz items=[] for f in sorted(Path('input').glob('*.pdf')): with ",
+   "command_chars": 782,
+   "output_chars": 0
+  },
+  {
+   "n": 20,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "ocr_tesseract",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path p=Path('.work/extract_invoices.py') s=p.read_text() s=s.replace(\\\"\\\"\\\" for key, position in [('site_name",
+   "command_chars": 5766,
+   "output_chars": 0
+  },
+  {
+   "n": 21,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from collections import Counter, defaultdict from pathlib import Path import json, re, unicodedata from jsonschema import Draft20",
+   "command_chars": 2411,
+   "output_chars": 113
+  },
+  {
+   "n": 22,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"ls -l output command -v tesseract tesseract --version python - <<'PY' from pathlib import Path import fitz print(sum(len(fitz.open(f)) for f in P",
+   "command_chars": 201,
+   "output_chars": 763
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+$ python - <<'PY'
+import json,collections
+x=json.load(open('output/results.json'))['documents']; g=collections.defaultdict(list)
+for d in x:
+ for i,r in enumerate(d['records']):
+  g[d['issuer'],r['customer_number'],r['contract_number'],r['site_name'],r['target_month']].append((d['file_name'],i,r['usage_amount'],r['billed_amount']))
+print('Type count:',collections.Counter(d['document_type'] for d in x))
+print('Record fields null:',collections.Counter(k for d in x for r in d['records'] for k,v in r.items() if v is None))
+print('amount+usage reconciliation keys:',len(g));
+for k,v in g.items():
+ if len(v)>1: print(k, v)
+PY
+Type count: Counter({'electricity': 23, 'water': 17, 'waste': 4})
+Record fields null: Counter({'contract_number': 17})
+amount+usage reconciliation keys: 32
+('さくら電灯合同会社', '0004471100', 'SD-118-4001', 'ひかり本社', '2025-10') [('169c19dcc1.pdf', 0, 1630, 71377), ('3872a8dba2.pdf', 0, 1630, 71377)]
+('さくら電灯合同会社', '0004471118', 'SD-118-4002', 'ひかり第一工場', '2025-10') [('169c19dcc1.pdf', 1, 9820, 292804), ('a8ab4eaa3e.pdf', 0, 9820, 292804)]
+('さくら電灯合同会社', '0004471126', 'SD-118-4003', 'ひかり物流倉庫', '2025-10') [('169c19dcc1.pdf', 2, 2214, 72890), ('b9f2f0bc4b.pdf', 0, 2214, 72890)]
+('みなと新電力株式会社', '7700733019', 'MS-0073301', 'あさひ南営業所', '2025-10') [('1a33b0281a.pdf', 0, 1420, 63506), ('c04fb858ce.pdf', 0, 1420, 60964), ('ea1cbae065.pdf', 0, 1420, 63577)]
+('北陽エナジー株式会社', '0031600014', 'HY-0081-001', 'いずみ本社', '2025-10') [('2390f0f65b.pdf', 0, 1312, 57638), ('aabdb532c2.pdf', 0, 1312, 57638)]
+('北陽エナジー株式会社', '0031600022', 'HY-0081-002', 'いずみ第二工場', '2025-10') [('2390f0f65b.pdf', 1, 12460, 378826), ('5ae7507fd0.pdf', 0, 12460, 378826)]
+('みなと新電力株式会社', '7700901156', 'MS-0090115', 'あさひ西センター', '2025-10') [('2dbde10e28.pdf', 0, 2406, 85263), ('af1745553b.pdf', 1, 2406, 83283)]
+('西海県いずみ広域水道企業団', '0233-27-4410', None, 'いずみ港町倉庫', '2025-09') [('3bc0fced4d.pdf', 0, 74, 23296), ('c882dd620b.pdf', 0, 47, 13291), ('dc26b3049a.pdf', 0, 47, 13291)]
+('あさひ市水道部', '000732266', None, 'あさひ中央第二店', '2025-09') [('47284789bc.pdf', 0, 58, 17232), ('96febcef4a.pdf', 0, 85, 27465)]
+('グリーンフロー環境サービス株式会社', 'G-007219', 'GF-2024-0510', 'ひかり資材置場', '2025-10') [('48ebc415b3.pdf', 0, 2341.1, 91548), ('c6e13ffef3.pdf', 0, 2341.1, 91548)]
+('西海県いずみ広域水道企業団', '0233-18-9907', None, 'ひかり台第三クリニック', '2025-07') [('4e346dccc1.pdf', 0, 66, 19484), ('4e7da3151d.pdf', 0, 66, 19484)]
+('東和電力サービス株式会社', '0012884105', 'K-2201-12046', '汐見町事務所', '2025-08') [('6f26f6fc7e.pdf', 0, 1184, 53948), ('ee5a28e67a.pdf', 0, 1184, 53226)]
+('みなと新電力株式会社', '7700901148', 'MS-0090114', 'あさひ東センター', '2025-10') [('9930449e8f.pdf', 0, 1977, 92787), ('af1745553b.pdf', 0, 1977, 92787)]
+('東和電力サービス株式会社', '0012901733', 'K-2201-12210', '港南第三工場', '2025-10') [('9de53ba1ab.pdf', 0, 2387, 84771), ('d0f51cbab1.pdf', 0, 2387, 84771)]
+('みずほ台市上下水道局', '03-118-4471', None, 'みずほ台第二倉庫', '2025-10') [('d257daec41.pdf', 0, 47, 13291), ('f4e4f1c537.pdf', 0, 52, 14958)]

@@ -1,0 +1,15 @@
+$ OMP_THREAD_LIMIT=1 tesseract workfiles/img/b89c7dee6a.png stdout -l jpn+eng --psm 6 2>/dev/null; python - <<'PY'
+import cv2
+n='b380323616'; im=cv2.imread('workfiles/al/'+n+'-norm.png',0); im=cv2.resize(im[1357:1393,1000:1204],None,fx=3,fy=3); cv2.imwrite('workfiles/crops/b380_chargequantity.png',im)
+PY
+OMP_THREAD_LIMIT=1 tesseract workfiles/crops/b380_chargequantity.png stdout -l jpn+eng --psm 7 2>/dev/null
+廃棄物収集運搬・処分 委託料金明細書
+ヒカリ運輸有限会社 殿                                                             エコサイクル産業株式会社
+北陽県いずみ市工業団地12
+TEL 0120-000-846 許可番号 第0123045678号
+CB ES
+税抜金額                              86,806 a |
+ご請求額(税込                         95,486 a |
+
+※ 本幸枝は検証用に生成した梨空のサンプルです (実在の事業者・顧寄とは関係ありません)
+10月分 -40kWh |

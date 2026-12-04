@@ -1,0 +1,60 @@
+$ cat > work/verify_mirror.py <<'PY'
+import cv2,fitz,numpy as np
+for n,m in [('9de53ba1ab','d0f51cbab1'),('c882dd620b','dc26b3049a')]:
+ p=fitz.open('input/'+m+'.pdf')[0]; im=cv2.imread(f'work/img/{n}.aligned.png',0); ref=cv2.imread(f'work/img/{m}.ref.png',0)
+ F=200/72; print(n,'→',m)
+ for block in p.get_text('dict')['blocks']:
+  for l in block.get('lines',[]):
+   s=''.join(t['text'] for t in l['spans']); x,y,x2,y2=map(lambda x:round(x*F),l['bbox'])
+   if not (y>320 and y<1430 and (any(c.isdigit() for c in s) or s=='港南第三工場' or s=='いずみ港町倉庫')):continue
+   # Compare the foreground of the printed span, not the surrounding blank cells.
+   a=ref[y:y2,x:x2]; b=im[y-3:y2+3,x-3:x2+3];
+   msk=(a<235).astype(np.uint8); i=cv2.matchTemplate(b,a,cv2.TM_CCOEFF_NORMED,mask=cv2.dilate(msk,np.ones((3,3),np.uint8))); v=i[np.isfinite(i)].max();
+   print(f'  {s}: {v:.2f}')
+PY
+python work/verify_mirror.py
+9de53ba1ab → d0f51cbab1
+  2025年11月7日: 0.87
+  0012901733: 0.86
+  K-2201-12210: 0.83
+  港南第三工場: 0.63
+  東和県みなと市港南台12-1: 0.75
+  4151 9158 9018 6952 3834 66: 0.85
+  2025年10月6日 ～ 2025年11月4日: 0.81
+  2025年10月分: 0.81
+  2025年11月5日: 0.78
+  20kW: 0.83
+  2,387 kWh: 0.87
+  84,771 円: 0.87
+  20kW×1,100.00円×(185-90)/100: 0.85
+  20,900: 0.83
+  2,387kWh×18.50円: 0.82
+  44,159: 0.82
+  2,387kWh×+1.05円: 0.83
+  2,506: 0.80
+  2,387kWh×3.98円: 0.84
+  9,500: 0.79
+  消費税等（10%）: 0.79
+  10%: 0.83
+  7,706: 0.82
+  84,771: 0.79
+  口座振替予定日：2025年12月1日: 0.74
+c882dd620b → dc26b3049a
+  発行日 2025年10月6日: 0.76
+  0233-27-4410: 0.74
+  IZ-25-0418: 0.73
+  いずみ港町倉庫: 0.72
+  2025年9月分: 0.75
+  所在地：西海県いずみ市港町3-12: 0.71
+  2025年9月12日: 0.76
+  2025年8月13日～2025年9月11日: 0.77
+  8,857: 0.74
+  8,810: 0.77
+  47 m³: 0.84
+  13,291 円: 0.83
+  1,950: 0.66
+  5,901: 0.67
+  560: 0.62
+  4,880: 0.61
+  13,291: 0.69
+  （うち消費税等相当額 1,208円）: 0.62

@@ -18,7 +18,7 @@ RUN="$ROOT/runs/$NAME"; T4="$ROOT/tasks/${T4_TASK:-test4}"; GPY="$ROOT/.tools/ge
 [ -e "$RUN" ] && { echo "refusing: runs/$NAME already exists; choose a new run name" >&2; exit 2; }
 mkdir -p "$RUN/input" "$RUN/work/output"
 # stage the selected PDFs (the agent sees opaque file names only; the key -> file map stays on the host)
-"$GPY" -I - "$T4" "$RUN" "$SEL" <<'EOF' || exit 2
+"$GPY" -I - "$T4" "$RUN" "$SEL" <<'EOF' || { rm -rf "$RUN"; exit 2; }   # refused before the agent runs: leave no run directory
 import json, shutil, sys
 from pathlib import Path
 t4, run, sel = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
@@ -27,6 +27,15 @@ keys = [m["doc_key"] for m in man] if sel == "all" else sel.split(",")
 by = {m["doc_key"]: m for m in man}
 bad = [k for k in keys if k not in by]
 if bad: sys.exit(f"unknown doc keys: {bad}")
+# claim-scored tasks (Test 4d and later): a claim's truth depends on all of its documents, so refuse a selection that
+# holds only some of them before the agent runs (the evaluator rejects it too)
+gt = json.loads((t4 / "ground_truth/ground_truth.json").read_text())
+sel_files = {by[k]["file_name"] for k in keys}
+part = [c["claim_id"] for c in gt.get("claims", [])
+        if sel_files & {x["file_name"] for x in c["files"]} and not {x["file_name"] for x in c["files"]} <= sel_files]
+if part:
+    miss = sorted({x["doc_key"] for c in gt["claims"] if c["claim_id"] in part for x in c["files"]} - set(keys))
+    sys.exit(f"the selection holds only some documents of claims {part}; add {miss} or select all")
 for k in keys:
     shutil.copy(t4 / "input" / by[k]["file_name"], run / "input" / by[k]["file_name"])
     (run / "input" / by[k]["file_name"]).chmod(0o444)

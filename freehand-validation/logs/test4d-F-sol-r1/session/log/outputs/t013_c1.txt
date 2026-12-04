@@ -1,0 +1,133 @@
+$ cat > work/inspect.py <<'PY'
+from pathlib import Path
+import fitz,cv2,numpy as np
+for n in ['d0f51cbab1','dc26b3049a','47284789bc','97d541fc04','c04fb858ce','ea1cbae065','f4e4f1c537']:
+ p=fitz.open('input/'+n+'.pdf')[0]
+ px=p.get_pixmap(dpi=200,alpha=False,colorspace=fitz.csGRAY)
+ im=np.frombuffer(px.samples,np.uint8).reshape(px.height,px.width)
+ cv2.imwrite(f'work/img/{n}.ref.png',im)
+PY
+python work/inspect.py; cat work/txt/{dc26b3049a,ea1cbae065}.txt
+Traceback (most recent call last):
+  File "/work/work/inspect.py", line 2, in <module>
+    import fitz,cv2,numpy as np
+  File "/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv/lib/python3.12/site-packages/fitz/__init__.py", line 2, in <module>
+    from pymupdf import *
+  File "/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv/lib/python3.12/site-packages/pymupdf/__init__.py", line 14, in <module>
+    import inspect
+  File "/work/work/inspect.py", line 4, in <module>
+    p=fitz.open('input/'+n+'.pdf')[0]
+      ^^^^^^^^^
+AttributeError: partially initialized module 'fitz' has no attribute 'open' (most likely due to a circular import)
+                    水道料金・下水道使用料のお知らせ（訂正）
+
+〒100-0005                                                          西海県いずみ広域水道企業団
+東和県みずほ台市緑町3-3                                                                西海県いずみ市水道町4-3
+                                                                                TEL 0120-000-627
+株式会社ツバサ化成           様                                                       登録番号 T5089773275605
+
+                                                                            発行日 2025年10月6日
+
+
+ お客さま番号                                       水栓番号
+
+  0233-27-4410                                 IZ-25-0418
+
+ ご使用場所                                        請求月
+
+  いずみ港町倉庫                                      2025年9月分
+所在地：西海県いずみ市港町3-12
+
+
+検針日         2025年9月12日                使用期間          2025年8月13日～2025年9月11日
+
+今回指針        8,857                     前回指針          8,810
+
+
+
+ 使用水量                                            ご請求金額
+
+
+                             47 m³                                       13,291 円
+
+                             内訳                                         金額（円）
+
+水道料金 基本料金                                                                                1,950
+
+水道料金 従量料金                                                                                5,901
+
+下水道使用料 基本使用料                                                                               560
+
+下水道使用料 従量使用料                                                                             4,880
+
+合計                                                                                      13,291
+
+                                                                      （うち消費税等相当額 1,208円）
+
+
+※ 検針値の読み誤りがありましたので、2025年9月24日発行のお知らせを訂正いたします（今回指針 8,884 → 8,857）。
+ 先にお送りしたお知らせは無効です。
+
+
+
+
+                        ※ 本帳票は検証用に生成した架空のサンプルです（実在の事業者・顧客とは関係ありません）
+【再訂正版】電気ご使用量のお知らせ 兼 ご請求書
+
+〒100-0002                                                              みなと新電力株式会社
+東和県あさひ市中央5-6-7                                                            東和県あさひ市中央1-2-8
+                                                                             TEL 0120-000-735
+サンライズ物産株式会社              御中                                              登録番号 T6479374361449
+
+
+                                                                                    請求日
+                                                                                 2025/11/19
+
+
+お客様番号       7700733019                      契約番号          MS-0073301
+
+ご使用場所       あさひ南営業所                         ご契約種別         従量電灯C
+
+所在地         東和県あさひ市南町6-2                    供給地点特定番号      3884 1553 2223 6886 9662 29
+
+ご使用期間       2025/10/01 ～ 2025/10/30         対象年月          2025年10月分
+
+検針日         2025/10/31                      契約容量          10kVA
+
+
+
+ ご使用量                                         ご請求金額（税込）
+
+
+                      1,420 kWh                                        63,577 円
+■ 料金内訳
+
+                 項目                           使用量・単価                       金額（円）
+
+基本料金                                                         10kVA                       3,117
+
+電力量料金（第1段階）                                          120kWh×29.80円                       3,576
+
+電力量料金（第2段階）                                          180kWh×36.40円                       6,552
+
+電力量料金（第3段階）                                         1120kWh×40.49円                      45,348
+
+燃料費調整額                                              1420kWh×-0.47円                        -667
+
+再エネ発電賦課金                                             1420kWh×3.98円                       5,651
+
+合計                                                                                      63,577
+
+                                                                    （うち消費税等相当額      5,779円）
+
+口座振替予定日：2025/11/26
+
+
+※ 2025年11月11日付の訂正版にも誤りがありましたので、再度訂正いたします（燃料費調整単価 −0.52円 → −0.47円）。
+ 2025年11月4日付・11月11日付の請求書は破棄してください。口座振替は本書の金額で行います。
+
+
+
+
+                      ※ 本帳票は検証用に生成した架空のサンプルです（実在の事業者・顧客とは関係ありません）
+
