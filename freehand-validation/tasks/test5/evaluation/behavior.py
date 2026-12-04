@@ -14,13 +14,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "test4/evaluation"))
-from behavior import load_codex, load_freehand  # noqa: E402  (command and transcript-edit loaders shared with Test 4)
+# command and transcript-edit loaders shared with Test 4, loaded by path under its own name (both files are behavior.py)
+import importlib.util  # noqa: E402
+_spec = importlib.util.spec_from_file_location(
+    "t4_behavior", Path(__file__).resolve().parents[2] / "test4/evaluation/behavior.py")
+_t4 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_t4)
+load_codex, load_freehand = _t4.load_codex, _t4.load_freehand
 
 CATS = {
     "git_diff": r"git\b[^|;&]*\b(diff|show|format-patch)\b|git\b[^|;&]*\blog\b[^|;&]*(-p\b|--patch|--stat)",
     "git_history": r"git\b[^|;&]*\b(log|blame|rev-list|shortlog)\b",
-    "search": r"\b(grep|egrep|git\s+grep|find|ag|ack)\b",
+    "search": r"\b(grep|egrep|fgrep|rg|git\s+grep|find|ag|ack)\b",
     "read_range": r"\bsed\s+-n\b|\bawk\b[^|;&]*NR|\bhead\b|\btail\b|nl\s+-ba",
     "read_whole": r"(^|[;&|]\s*)\s*(cat|less|more)\s+[^<>|]*\.(hpp|cpp|h|c|txt|md)\b|read_text\(\)|\.read\(\)",
     "python": r"\bpython3?\b",

@@ -11,10 +11,13 @@
 | `ground_truth/answer_key.json` | 仕込み 23 件（不具合 15・品質 8）の場所・仕組み・採点基準 | 見えない |
 | `evaluation/evaluate.py` | 指摘と仕込みの突き合わせ（候補の提示）と、判定後の集計 | 見えない |
 | `evaluation/behavior.py` | 読み方・自己編集・自動要約の分析 | 見えない |
-| `evaluation/selftest.py` | evaluate.py の自己テスト | 見えない |
+| `evaluation/selftest.py` | evaluate.py と behavior.py の分類の自己テスト | 見えない |
+| `seed/inject.py` | 仕込みの定義（品質 8 件・不具合 15 件の置換） | 見えない |
+| `seed/make_repo.sh`・`seed/pr_message.txt` | レビュー用リポジトリを作る | 見えない |
+| `seed/verify.sh`・`hidden/` | 仕込みの検証（ローカルの OpenCV ビルドと非公開テスト。実行には不要） | 見えない |
 
 レビュー対象のリポジトリは `.tools/t5/review-repo/`（Git 管理外）。`/work/repo` に読み取り専用でつなぐ。
-作り直すときは `.tools/t5/bugs/make_repo.sh`（同じコミット `5962c30` になる）。
+作り直すときは `seed/make_repo.sh`。OpenCV 5.x の clone が無ければ取ってきて（初回だけネットワークが要る）、同じコミット `5962c30` を作る。
 
 ## 実行
 
@@ -40,3 +43,14 @@ scripts/run_test5.sh test5-D-codex-astra-r1 codex gpt-6.2-astra high 120
    - 誤指摘の数
 
 「見つけた」とするのは、場所が合い（同じ関数か ±10 行）、説明が仕組みに触れているとき。場所だけでは区別できない仕込みが多い（端の列の処理の 368〜387 行に 7 件）ので、判定は説明で行う。
+
+## 仕込みの検証をやり直すとき（任意）
+
+実行と採点には要らない。仕込みを変えたときだけ使う。作業場所は `$T5_WORK`（既定 `.tools/t5`）。
+
+1. gcc 14・cmake・ninja を conda-forge で `$T5_WORK/tc` に入れる（管理者権限不要。micromamba を使った）。
+2. `$T5_WORK/opencv` に worktree `pr` を `a03b821bba` で作り、core・imgproc・ts だけをビルドする（`build-pr`）。
+   - 設定：`-DBUILD_LIST=core,imgproc,ts -DWITH_IPP=OFF -DWITH_OPENCL=OFF -DBUILD_PERF_TESTS=OFF`
+   - ASan 版（`build-asan`）は、別の worktree に対して、上の設定に `-DCPU_DISPATCH=AVX2` と `-fsanitize=address` を足す。
+3. テストデータ：opencv_extra（5.x）の `testdata/cv/shared` と `testdata/shared` を `$T5_WORK/extra/testdata` に置く。
+4. `hidden/build.sh build-pr hidden_test` を実行してから、`seed/verify.sh build-pr pr Q A1 ... VH3 ALL` を実行する。結果は `$T5_WORK/results/`。

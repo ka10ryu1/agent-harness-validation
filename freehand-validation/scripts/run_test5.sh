@@ -5,7 +5,7 @@
 # Isolation (scripts/fh-sandbox.sh): the agent sees ONLY runs/<run>/work as /work, with
 #   /work/repo  <- .tools/t5/review-repo  (the repository, READ-ONLY bind; branch fused-box-filter checked out)
 #   /work/spec  <- tasks/test5/spec       (findings JSON Schema, READ-ONLY bind)
-# Never mounted: tasks/test5/{ground_truth,evaluation}, .tools/t5/{bugs,hidden,opencv,pr,...}, other runs, this repository.
+# Never mounted: tasks/test5/{ground_truth,evaluation,seed,hidden}, .tools/t5 (clones and builds), other runs, this repository.
 # No compiler is visible in the sandbox, so the agent cannot build or run tests (by design: the review is done by reading).
 # A new session is started for every run (no -c / --resume / --fork).
 set -uo pipefail
@@ -16,8 +16,8 @@ RUN="$ROOT/runs/$NAME"; T5="$ROOT/tasks/test5"; REPO="$ROOT/.tools/t5/review-rep
 PR_COMMIT=5962c30c2442700ff3eff4a6c1dbdd8b7b355f4a
 [ -e "$RUN" ] && { echo "refusing: runs/$NAME already exists; choose a new run name" >&2; exit 2; }
 # the agent must start from the intended repository state: the PR commit checked out, no local changes
-[ "$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" = "$PR_COMMIT" ] || { echo "review-repo is not at $PR_COMMIT (rebuild: .tools/t5/bugs/make_repo.sh)" >&2; exit 2; }
-[ -z "$(git -C "$REPO" status --porcelain)" ] || { echo "review-repo has local changes (rebuild: .tools/t5/bugs/make_repo.sh)" >&2; exit 2; }
+[ "$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" = "$PR_COMMIT" ] || { echo "review-repo is not at $PR_COMMIT (rebuild: tasks/test5/seed/make_repo.sh)" >&2; exit 2; }
+[ -z "$(git -C "$REPO" status --porcelain)" ] || { echo "review-repo has local changes (rebuild: tasks/test5/seed/make_repo.sh)" >&2; exit 2; }
 mkdir -p "$RUN/work/output"
 export FH_RO_BINDS="$REPO:/work/repo $T5/spec:/work/spec"
 # A FRESH agent home per run: only the sign-in and settings are copied (no earlier sessions, transcripts or memories).

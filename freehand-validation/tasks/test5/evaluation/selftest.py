@@ -29,6 +29,25 @@ def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
+def check_behavior_categories():
+    """the command classifier of behavior.py: searches (grep, rg, git grep, find) and reads are told apart"""
+    sys.path.insert(0, str(HERE))
+    import re
+    from behavior import CATS
+
+    def cats(cmd):
+        return {n for n, rx in CATS.items() if re.search(rx, cmd, re.I | re.S)}
+    assert "search" in cats('rg -n "ColumnSum" repo/modules/imgproc/src'), cats('rg -n "ColumnSum" repo')
+    assert "search" in cats("cd repo && rg --files | head")
+    assert "search" in cats("grep -rn minWidth repo/modules/imgproc/src")
+    assert "search" in cats("git -C repo grep -n startY0")
+    assert "search" in cats("find repo/modules/imgproc -name '*.hpp'")
+    assert "search" not in cats("sed -n 300,420p repo/modules/imgproc/src/filter.simd.hpp")
+    assert "read_range" in cats("sed -n 300,420p repo/modules/imgproc/src/filter.simd.hpp")
+    assert "read_whole" in cats("cat repo/modules/imgproc/src/filterengine.hpp")
+    assert "git_diff" in cats("git -C repo diff 5.x...HEAD -- modules/imgproc/src/filter.simd.hpp")
+
+
 def main():
     d = Path(tempfile.mkdtemp(prefix="t5self-"))
     try:
@@ -64,6 +83,7 @@ def main():
         run([sys.executable, "-I", str(HERE / "evaluate.py"), str(d)])
         e = json.loads((d / "evaluation.json").read_text())
         assert any("already credited" in p for p in e["problems"]), e["problems"]
+        check_behavior_categories()
         print("selftest OK")
     finally:
         shutil.rmtree(d)

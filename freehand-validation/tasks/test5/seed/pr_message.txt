@@ -1,0 +1,21 @@
+imgproc: port 4.x fused row+column box filter to 5.x
+
+Ports the fused 3x3/5x5 box filter from 4.x. For square 3x3 and 5x5
+kernels with a centered anchor, boxFilter/blur compute the inner region
+in one pass (row and column sums together, no intermediate ring buffer).
+Only the pixels the fused kernel does not cover go through the separable
+row/column filters: the top/bottom rows at image borders and the
+left/right columns of the other rows.
+
+- filterengine.hpp: new BaseRowColumnFilter; FilterEngine takes an
+  optional rowColumnFilter
+- box_filter_2d.simd.hpp: SIMD Sum3x3/Sum5x5 kernels for 8U, 16U, 16S
+  and 32S (normalized and not)
+- box_filter.simd.hpp: getRowColumnSumFilter() selects the kernel;
+  createBoxFilter() attaches it
+- filter.simd.hpp: FilterEngine__proceed() takes the fused path when the
+  whole ROI is processed in one call and src and dst do not overlap;
+  row-buffered loop split into helpers
+- the fused part runs in bands of rows in parallel on large images
+- tests: in-place blur on ROIs, boxFilter on small ROIs with parent borders
+
