@@ -1,0 +1,238 @@
+{
+ "run": "test4c-F-astra-r1",
+ "agent": "freehand",
+ "tool_calls": 12,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 3,
+  "text_layer": 2,
+  "rasterize": 3,
+  "ocr_tesseract": 2,
+  "transcript_edit": 2,
+  "write_script": 3,
+  "schema_validate": 2,
+  "verify_crosscheck": 4
+ },
+ "image_views": 2,
+ "images_viewed": 9,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 6,
+   "viewed": [
+    {
+     "kb": 199,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 166,
+     "h": 1431,
+     "w": 1050
+    },
+    {
+     "kb": 189,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 207,
+     "h": 1485,
+     "w": 1050
+    }
+   ],
+   "images_before": 0,
+   "images_after": 4,
+   "tokens_before": 30186,
+   "tokens_after_est": 36336
+  },
+  {
+   "turn": 7,
+   "viewed": [
+    {
+     "kb": 198,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 215,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 220,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 211,
+     "h": 1485,
+     "w": 1050
+    },
+    {
+     "kb": 176,
+     "h": 1485,
+     "w": 1050
+    }
+   ],
+   "images_before": 4,
+   "images_after": 9,
+   "tokens_before": 39032,
+   "tokens_after_est": 46712
+  }
+ ],
+ "scripts_written": {
+  "view.py": 1,
+  "extract.py": 2
+ },
+ "script_runs": {
+  "view.py": 2,
+  "extract.py": 2
+ },
+ "scripts_reused": {
+  "view.py": 2,
+  "extract.py": 2
+ },
+ "total_command_chars": 14906,
+ "total_output_chars": 75927,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書の一覧と業務ルールを確認する",
+   "command_head": "ls -lR input spec output; cat spec/business_rules.md",
+   "command_chars": 52,
+   "output_chars": 10498
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "出力スキーマの必須項目と型を確認する",
+   "command_head": "cat spec/invoice_extraction.schema.json",
+   "command_chars": 39,
+   "output_chars": 15460
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer"
+   ],
+   "description": "全PDFのページ数とテキスト層を調べる",
+   "command_head": "mkdir -p tmp; for f in input/*; do n=$(basename $f .pdf); pdftotext -layout \"$f\" tmp/$n.txt; printf '%s %s %s\\n' $n \"$(pdfinfo $f|grep Pages)\" \"$(head -c 170 tm",
+   "command_chars": 176,
+   "output_chars": 4000
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "rasterize"
+   ],
+   "description": "画像ページを取り出し、印字テキストの項目と表を確認する",
+   "command_head": "for t in tmp/*.txt; do if ! grep -q '[^[:space:]]' $t; then n=$(basename $t .txt); pdfimages -list input/$n.pdf; pdfimages -png input/$n.pdf tmp/$n; fi; done; f",
+   "command_chars": 240,
+   "output_chars": 18113
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "画像のみの9帳票を日本語・英語OCRで読み取る",
+   "command_head": "ls tmp/*.png | xargs -P 4 -I {} sh -c 'OMP_THREAD_LIMIT=1 tesseract \"$1\" \"${1%.png}\" -l jpn+eng --psm 6 2>/dev/null' _ {}; for f in tmp/*000.txt; do echo ===$f;",
+   "command_chars": 175,
+   "output_chars": 9708
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "rasterize",
+    "transcript_edit"
+   ],
+   "description": "表の列配置と、原画像を照合するための表示形式を確認する",
+   "command_head": "python - <<'PY' import json,glob j=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]));print(type(j));print(str(j)[:1500]);print(str(j)[-",
+   "command_chars": 256,
+   "output_chars": 6994
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "スキャン画像を表示し、テキスト帳票上の追記の有無も調べる",
+   "command_head": "cat > tmp/view.py <<'PY' import glob,base64,json,sys,io from PIL import Image p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open(p));c",
+   "command_chars": 847,
+   "output_chars": 2048
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [],
+   "description": "残りのスキャン帳票で内訳、訂正、FAX表示を照合する",
+   "command_head": "python tmp/view.py 4e7d a8ab b380 d257 9de5; cat tmp/2dbde10e28.txt; cat tmp/47284789bc.txt",
+   "command_chars": 91,
+   "output_chars": 2982
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "帳票ごとに見出しと値を対応付け、原文付きのレコードを作る",
+   "command_head": "cat > tmp/extract.py <<'PY' from pathlib import Path import json,re,collections,jsonschema from datetime import date base=Path('tmp'); sources={p.stem: (base/(p",
+   "command_chars": 6439,
+   "output_chars": 14
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "verify_crosscheck"
+   ],
+   "description": "全帳票の識別子、使用期間、使用量、金額、明細合計を照合する",
+   "command_head": "python - <<'PY' exec(open('tmp/extract.py').read()); for n,d in docs.items(): print(n,d['issuer'],*[([r[k] for k in fields],sum(i['amount'] for i in r['line_ite",
+   "command_chars": 215,
+   "output_chars": 5393
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "訂正・重複・総括と個別を判定し、保存したJSONを検証する",
+   "command_head": "cat >> tmp/extract.py <<'PY' def mark(n,code,detail,related,*,field=None,idx=None,out=False): d=docs[n];d['status']='out_of_scope' if out else 'needs_review';r=",
+   "command_chars": 3494,
+   "output_chars": 84
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "ocr_tesseract",
+    "verify_crosscheck"
+   ],
+   "description": "要確認事項と判定根拠を報告書にまとめ、成果物を最終確認する",
+   "command_head": "cat > output/report.md <<'MD' # 請求書抽出結果 34 PDF（各1ページ）をすべて `results.json` に収録した。判定は **成功22件・要確認6件・対象外6件**。出力は拠点・契約・月別の27レコード、料金明細135行、総括の集計3行。要確認の相反する請求を含むため、27レ",
+   "command_chars": 2882,
+   "output_chars": 633
+  }
+ ]
+}
