@@ -1,0 +1,135 @@
+{
+ "run": "test4-A-smoke",
+ "agent": "freehand",
+ "tool_calls": 7,
+ "nonzero_exit": 1,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 1,
+  "rasterize": 2,
+  "ocr_tesseract": 1,
+  "transcript_edit": 2,
+  "crop_region": 1,
+  "schema_validate": 2,
+  "write_script": 1,
+  "verify_crosscheck": 2
+ },
+ "image_views": 1,
+ "images_viewed": 2,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 4,
+   "viewed": [
+    {
+     "kb": 228,
+     "h": 1550,
+     "w": 1300
+    },
+    {
+     "kb": 225,
+     "h": 1550,
+     "w": 1300
+    }
+   ],
+   "images_before": 0,
+   "images_after": 2,
+   "tokens_before": 12748,
+   "tokens_after_est": 15801
+  }
+ ],
+ "scripts_written": {
+  "extract.py": 1
+ },
+ "script_runs": {
+  "extract.py": 2
+ },
+ "scripts_reused": {
+  "extract.py": 2
+ },
+ "total_command_chars": 8266,
+ "total_output_chars": 34711,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書の一覧と抽出仕様・業務ルールを確認する",
+   "command_head": "ls -la; ls -lh input spec; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 94,
+   "output_chars": 21492
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "各PDFのページ構成・画像・配置付きテキストを調べる",
+   "command_head": "mkdir -p tmp; for f in input/*.pdf; do echo ===$f; pdfinfo \"$f\" | grep -E 'Pages|Page size'; pdfimages -list \"$f\"; pdftotext -layout \"$f\" \"tmp/$(basename $f .pd",
+   "command_chars": 208,
+   "output_chars": 9854
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "transcript_edit"
+   ],
+   "description": "画像帳票から日本語と数字をローカルOCRで読み取る",
+   "command_head": "for f in input/{3c*,88*}.pdf; do s=tmp/$(basename $f .pdf); pdfimages -j \"$f\" \"$s\"; tesseract \"$s-000.jpg\" \"$s-ocr\" -l jpn+eng --psm 6 2>/dev/null & done; wait;",
+   "command_chars": 234,
+   "output_chars": 2708
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "crop_region",
+    "transcript_edit"
+   ],
+   "description": "画像帳票の印字と手書き注記を見比べるため表示する",
+   "command_head": "python - <<'PY' import json,glob,base64,io from PIL import Image p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open(p)); c=j['items'][",
+   "command_chars": 529,
+   "output_chars": 14
+  },
+  {
+   "n": 5,
+   "exit": "1",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "印字値とページ根拠を構造化し、スキーマ・明細合計・集計行を検証する",
+   "command_head": "cat > tmp/extract.py <<'PY' import re,json from pathlib import Path import fitz from jsonschema import Draft202012Validator from itertools import chain root=Pat",
+   "command_chars": 5301,
+   "output_chars": 391
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "左右に並ぶ欄の見出しと値を分けて照合し、結果を保存する",
+   "command_head": "python - <<'PY' p='tmp/extract.py';s=open(p).read().replace(\"'ご使用量 842 kWh'\",\"'ご使用量\\\\n842 kWh'\").replace(\"'ご請求金額（税込） 36,596 円'\",\"'ご請求金額（税込）\\\\n36,596 円'\");open(p",
+   "command_chars": 212,
+   "output_chars": 224
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "処理報告と未解決項目を記録し、保存済みJSONを再検証する",
+   "command_head": "cat > output/report.md <<'EOF' # 請求書抽出結果 入力5帳票（計7ページ）を処理した。成功3帳票、要確認1帳票、対象外1帳票。`results.json` には対象外を含む5帳票、計6レコードを収録した。 | ファイル | 種別の根拠（各1ページ） | 判定 | レコード数 | |---",
+   "command_chars": 1688,
+   "output_chars": 28
+  }
+ ]
+}

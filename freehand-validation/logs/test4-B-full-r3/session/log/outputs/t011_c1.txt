@@ -1,0 +1,1 @@
+$ python work/view.py cc38 cc38:2 5c9 4f14

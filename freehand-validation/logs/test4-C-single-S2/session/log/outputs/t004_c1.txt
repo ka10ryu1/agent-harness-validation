@@ -1,0 +1,6 @@
+$ python - <<'PY'
+import json,glob
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];d=json.load(open(p));print(str(d['items'][-1])[:1500]); print(str(d['items'][0])[:300]);
+PY
+{'type': 'message', 'role': 'developer', 'content': [{'type': 'input_text', 'text': '[harness] turn 3 | context 9,079 / 272,000 tokens | total in 18,982 (cached 8,320) out 320 | $0.10 | 0.2 min elapsed'}]}
+{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': '<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON S

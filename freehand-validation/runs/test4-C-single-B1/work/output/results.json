@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "7d73a57a70.pdf",
+      "document_type": "water",
+      "issuer": "あさひ市水道部",
+      "status": "out_of_scope",
+      "review_reasons": [
+        {
+          "code": "bimonthly_billing",
+          "field": null,
+          "record_index": null,
+          "detail": "1ページの表題は「水道料金・下水道使用料のお知らせ（2か月分）」、区分は「隔月検針（2か月分）」。2か月分をまとめて請求する帳票のため、業務ルール§8.1により対象外。"
+        }
+      ],
+      "records": [],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "あさひ市水道部"
+        }
+      }
+    }
+  ]
+}

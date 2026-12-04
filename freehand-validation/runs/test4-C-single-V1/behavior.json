@@ -1,0 +1,70 @@
+{
+ "run": "test4-C-single-V1",
+ "agent": "freehand",
+ "tool_calls": 4,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 3,
+  "rasterize": 1,
+  "schema_validate": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {},
+ "script_runs": {},
+ "scripts_reused": {},
+ "total_command_chars": 2802,
+ "total_output_chars": 27176,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書一覧と抽出・検証仕様を確認する",
+   "command_head": "ls -lR; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 75,
+   "output_chars": 21205
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "ページ構成、印字テキスト、埋め込み画像を調べる",
+   "command_head": "pdfinfo input/*; pdftotext -layout input/* -; pdfimages -list input/*; pdffonts input/*",
+   "command_chars": 87,
+   "output_chars": 3060
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "別の抽出器で原文と注釈・図形の有無を照合する",
+   "command_head": "python - <<'PY' import fitz,glob p=fitz.open(glob.glob('input/*')[0])[0] print('annots',list(p.annots()));print(p.get_text());print('vector paths:');print([(d['",
+   "command_chars": 243,
+   "output_chars": 2877
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "根拠付きの抽出結果を保存し、原文・金額・スキーマの検証結果を記録する",
+   "command_head": "python - <<'PY' from pathlib import Path import json,re,fitz,jsonschema file,=Path('input').glob('*.pdf'); pdf=fitz.open(file); assert len(pdf)==1 s=pdf[0].get_",
+   "command_chars": 2397,
+   "output_chars": 34
+  }
+ ]
+}

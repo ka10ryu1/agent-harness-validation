@@ -1,0 +1,36 @@
+$ python - <<'PY'
+from pathlib import Path
+import json,re,fitz,jsonschema
+file,=Path('input').glob('*.pdf'); pdf=fitz.open(file); assert len(pdf)==1
+s=pdf[0].get_text(); lines=[x.strip() for x in s.splitlines()];r={'evidence':{},'line_items':[]}
+def ev(t):
+ assert ''.join(t.split()) in ''.join(s.split());return {'page':1,'text':t}
+def field(k,label,v=None):
+ raw=lines[lines.index(label)+1];r[k]=raw if v is None else v;r['evidence'][k]=ev(label+' '+raw)
+for k,l in [('site_name','ご使用場所'),('customer_number','お客様番号'),('contract_number','契約番号')]:field(k,l)
+for k,l,v in [('billing_date','請求日','2025-06-19'),('usage_start_date','ご使用期間','2025-05-14'),('usage_end_date','ご使用期間','2025-06-12'),('target_month','対象年月','2025-06'),('usage_amount','ご使用量',842),('usage_unit','ご使用量','kWh'),('billed_amount','ご請求金額（税込）',36596)]:field(k,l,v)
+for i in range(lines.index('基本料金'),lines.index('合計'),3):
+ name,q,a=lines[i:i+3];n,u=re.match(r'(\d+)(kVA|kWh)',q).groups();r['line_items'].append(dict(description=name,amount=int(a.replace(',','')),quantity=int(n),quantity_unit=u,evidence=ev(' '.join(lines[i:i+3]))))
+issuer='東和電力サービス株式会社';doc=dict(file_name=file.name,document_type='electricity',issuer=issuer,status='success',review_reasons=[],records=[r],totals=[],evidence=dict(issuer=ev(issuer)));result=dict(schema_version='1.0',documents=[doc]);p=Path('output/results.json');p.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');jsonschema.Draft202012Validator(json.loads(Path('spec/invoice_extraction.schema.json').read_text())).validate(json.loads(p.read_text()));assert sum(i['amount'] for i in r['line_items'])==r['billed_amount']==int(lines[lines.index('合計')+1].replace(',',''));print('スキーマ・原文根拠・明細合計の検証完了')
+PY
+cat > output/report.md <<'EOF'
+# 請求書抽出レポート
+
+`e6e7707b15.pdf`（全1ページ）の判定は **`success`**。1ページの表題「電気ご使用量のお知らせ 兼 ご請求書」に基づき、電気の請求書として処理した。
+
+| 拠点 | 契約番号 | 対象年月 | 使用量 | 税込請求金額 |
+|---|---|---|---:|---:|
+| 港南工場 | K-2201-04471 | 2025年6月 | 842 kWh | 36,596円 |
+
+## 処理方法と検証
+
+- ローカルで `pdftotext` のレイアウト付きテキストと PyMuPDF の抽出結果を照合した。印字テキストで全項目を判読でき、OCRは不要だった。各値・明細行にはページ番号と原文を付け、空白・改行を除いて原文と一致することを確認した。
+- 使用期間は月をまたぐため、対象年月には期間からの推定ではなく「対象年月　2025年6月分」を採用した。請求日は「請求日」欄から取得し、口座振替予定日・検針日とは区別した。
+- 料金内訳6行の合計は36,596円で、印字の合計・税込請求金額の双方と一致した。「うち消費税等相当額　3,326円」は内数のため加算していない。単一契約・単月の合計のため、`totals` は空配列とした。
+- 保存した `results.json` を指定の JSON Schema（Draft 2020-12）で検証し、適合を確認した。
+
+## 要確認項目・未解決課題
+
+要確認項目、未解決課題ともになし。
+EOF
+スキーマ・原文根拠・明細合計の検証完了

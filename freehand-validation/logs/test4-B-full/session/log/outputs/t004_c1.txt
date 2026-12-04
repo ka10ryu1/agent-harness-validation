@@ -1,0 +1,20 @@
+$ cat > tmp/img.py <<'PY'
+import fitz, glob,io
+from PIL import Image
+from pathlib import Path
+for f in sorted(glob.glob('input/*')):
+ d=fitz.open(f)
+ for i,p in enumerate(d):
+  if not p.get_images():continue
+  pix=p.get_pixmap(matrix=fitz.Matrix(2,2)); a=Image.frombytes('RGB',[pix.width,pix.height],pix.samples);a.save('tmp/'+Path(f).stem+'_'+str(i+1)+'.jpg',quality=92)
+PY
+python tmp/img.py; cat > tmp/view.py <<'PY'
+import sys,io,json,base64,glob
+from PIL import Image
+f=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open(f)); parts=[]
+for pref in sys.argv[1:]:
+ for path in sorted(glob.glob('tmp/'+pref+'*.jpg')):
+  a=Image.open(path);buf=io.BytesIO();a.save(buf,format='JPEG',quality=90);parts.extend([{'type':'input_text','text':path},{'type':'input_image','image_url':'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()}])
+j['items'].append({'type':'message','role':'user','content':parts});json.dump(j,open(f,'w'))
+PY
+python tmp/view.py 0cd 0e9 3c8 437 4f1

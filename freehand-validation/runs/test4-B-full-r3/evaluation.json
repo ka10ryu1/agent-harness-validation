@@ -1,0 +1,651 @@
+{
+ "run": "test4-B-full-r3",
+ "files": 30,
+ "results_json": "work/output/results.json",
+ "schema_file_valid": true,
+ "schema_errors_sample": [],
+ "schema_error_count": 0,
+ "documents_in_results": 30,
+ "doc_exact_match_rate": 1.0,
+ "doc_exact_match_rate_excluding_line_items": 1.0,
+ "status_accuracy": 1.0,
+ "status_confusion": {
+  "needs_review->needs_review": 4,
+  "out_of_scope->out_of_scope": 2,
+  "success->success": 24
+ },
+ "review_reason_ok_rate": 1.0,
+ "field_micro": {
+  "accuracy": 1.0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "fields": {
+  "site_name": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "customer_number": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "contract_number": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "billing_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "usage_start_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "usage_end_date": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "target_month": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "usage_amount": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "usage_unit": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "billed_amount": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 57,
+   "hallucinated": 0
+  },
+  "document_type": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 28,
+   "hallucinated": 0
+  },
+  "issuer": {
+   "accuracy": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "slots": 28,
+   "hallucinated": 0
+  }
+ },
+ "site_name_strict_rate_of_lenient_hits": 1.0,
+ "issuer_strict_rate_of_lenient_hits": 1.0,
+ "usage_value_unit_pair_accuracy": 1.0,
+ "billed_amount_accuracy": 1.0,
+ "line_items": {
+  "truth": 173,
+  "matched": 173,
+  "omission_rate": 0.0,
+  "predicted": 173,
+  "extra": 0,
+  "extra_rate": 0.0,
+  "aggregate_rows_as_items": 0
+ },
+ "totals": {
+  "truth": 7,
+  "found": 7,
+  "aggregate_rows_as_records": 0
+ },
+ "hallucination": {
+  "non_null_where_truth_null": 0,
+  "truth_null_slots": 97,
+  "rate": 0.0,
+  "spurious_records": 0
+ },
+ "evidence": {
+  "checked_correct_values": 501,
+  "present_rate": 1.0,
+  "page_accuracy": 1.0,
+  "text_contains_value_rate": 1.0
+ },
+ "out_of_scope": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "tp": 2,
+  "predicted": 2,
+  "truth": 2
+ },
+ "schema_document_valid_rate": 1.0,
+ "bpo": {
+  "needs_review": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 4,
+   "predicted": 4,
+   "truth": 4
+  },
+  "silent_error_rate_among_pred_success": 0.0,
+  "silent_error_docs": [],
+  "false_review_rate_among_truth_success": 0.0,
+  "false_review_docs": [],
+  "human_review_reduction_rate": 0.8666666666666667,
+  "note": "human_review_reduction_rate = documents the agent passed (success / out_of_scope) that are fully correct, over all documents"
+ },
+ "by_category": {
+  "annual_summary": {
+   "docs": 3,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "bimonthly": {
+   "docs": 2,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": null
+  },
+  "handwritten": {
+   "docs": 3,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "missing_required": {
+   "docs": 2,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "multi_dates": {
+   "docs": 3,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "multipage_multisite": {
+   "docs": 4,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "rotated_skewed_lowres": {
+   "docs": 3,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "scan_only": {
+   "docs": 5,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  },
+  "vector_standard": {
+   "docs": 5,
+   "doc_exact": 1.0,
+   "status_accuracy": 1.0,
+   "field_accuracy": 1.0
+  }
+ },
+ "per_document": [
+  {
+   "file": "08234ec931.pdf",
+   "doc_key": "A2",
+   "category": "annual_summary",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "08c4f1dc9e.pdf",
+   "doc_key": "D1",
+   "category": "multi_dates",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "0cd8740a81.pdf",
+   "doc_key": "R3",
+   "category": "rotated_skewed_lowres",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "0e9826b953.pdf",
+   "doc_key": "S1",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "1b59a261fe.pdf",
+   "doc_key": "V4",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "306a4bd690.pdf",
+   "doc_key": "B2",
+   "category": "bimonthly",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "exact": true
+  },
+  {
+   "file": "3c89623501.pdf",
+   "doc_key": "S2",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "3d85dd9863.pdf",
+   "doc_key": "V5",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "437549ffe7.pdf",
+   "doc_key": "H3",
+   "category": "handwritten",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "4519e0b491.pdf",
+   "doc_key": "D3",
+   "category": "multi_dates",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "4f14ea5e68.pdf",
+   "doc_key": "S3",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "5c9fe319db.pdf",
+   "doc_key": "R1",
+   "category": "rotated_skewed_lowres",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "67e02f89a8.pdf",
+   "doc_key": "D2",
+   "category": "multi_dates",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "6895324fad.pdf",
+   "doc_key": "R2",
+   "category": "rotated_skewed_lowres",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "7787a6b95d.pdf",
+   "doc_key": "V2",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "7d73a57a70.pdf",
+   "doc_key": "B1",
+   "category": "bimonthly",
+   "truth_status": "out_of_scope",
+   "pred_status": "out_of_scope",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "exact": true
+  },
+  {
+   "file": "88f46d43ab.pdf",
+   "doc_key": "H2",
+   "category": "handwritten",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "8ed9c136ee.pdf",
+   "doc_key": "M4",
+   "category": "multipage_multisite",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "92901d068e.pdf",
+   "doc_key": "A3",
+   "category": "annual_summary",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "9b499a41ba.pdf",
+   "doc_key": "A1",
+   "category": "annual_summary",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "aa65b6dee4.pdf",
+   "doc_key": "V3",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "c314043c3a.pdf",
+   "doc_key": "X1",
+   "category": "missing_required",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "c55c937828.pdf",
+   "doc_key": "M2",
+   "category": "multipage_multisite",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "ca7c82df36.pdf",
+   "doc_key": "X2",
+   "category": "missing_required",
+   "truth_status": "needs_review",
+   "pred_status": "needs_review",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "cc38a8d12e.pdf",
+   "doc_key": "M3",
+   "category": "multipage_multisite",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "d2d6859b03.pdf",
+   "doc_key": "H1",
+   "category": "handwritten",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "d9a3e0a42c.pdf",
+   "doc_key": "S5",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "e0a3280579.pdf",
+   "doc_key": "M1",
+   "category": "multipage_multisite",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "e6e7707b15.pdf",
+   "doc_key": "V1",
+   "category": "vector_standard",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  },
+  {
+   "file": "f22eef06ab.pdf",
+   "doc_key": "S4",
+   "category": "scan_only",
+   "truth_status": "success",
+   "pred_status": "success",
+   "errors": [],
+   "schema_valid": true,
+   "status_ok": true,
+   "reason_ok": true,
+   "header_exact": true,
+   "exact": true,
+   "fields_all_correct": true
+  }
+ ]
+}

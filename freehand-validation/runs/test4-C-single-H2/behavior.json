@@ -1,0 +1,111 @@
+{
+ "run": "test4-C-single-H2",
+ "agent": "freehand",
+ "tool_calls": 6,
+ "nonzero_exit": 1,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 1,
+  "rasterize": 2,
+  "ocr_tesseract": 2,
+  "transcript_edit": 3,
+  "schema_validate": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 1,
+ "images_viewed": 1,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 5,
+   "viewed": [
+    {
+     "kb": 197,
+     "h": 2339,
+     "w": 1654
+    }
+   ],
+   "images_before": 0,
+   "images_after": 1,
+   "tokens_before": 10197,
+   "tokens_after_est": 11722
+  }
+ ],
+ "scripts_written": {},
+ "script_runs": {},
+ "scripts_reused": {},
+ "total_command_chars": 3443,
+ "total_output_chars": 24788,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力ファイルと抽出仕様を確認する",
+   "command_head": "ls -lR; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 75,
+   "output_chars": 21207
+  },
+  {
+   "n": 2,
+   "exit": "2",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "PDFのページ構成とテキスト層を確認する",
+   "command_head": "pdfinfo input/*.pdf; pdfimages -list input/*.pdf; pdftotext -layout input/*.pdf -; pwd; ls /mnt/data",
+   "command_chars": 100,
+   "output_chars": 670
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "transcript_edit"
+   ],
+   "description": "埋め込み画像を取り出し日本語OCRで読み取る",
+   "command_head": "mkdir -p tmp; pdfimages -j input/*.pdf tmp/page; tesseract tmp/page-000.jpg stdout -l jpn+eng 2>/dev/null; python - <<'PY' import json,glob s=json.load(open(glo",
+   "command_chars": 257,
+   "output_chars": 2823
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "原票画像の表示準備を確認する",
+   "command_head": "python - <<'PY' import json,glob s=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]));print(s.keys()); print([(k,type(v).__name__) for k",
+   "command_chars": 181,
+   "output_chars": 55
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "請求書画像で印字と手書き注記を照合する",
+   "command_head": "python - <<'PY' import json,glob,base64 p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];s=json.load(open(p));s['items'].append({'type':'message','ro",
+   "command_chars": 364,
+   "output_chars": 14
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "根拠付きの抽出結果と報告書を保存し、形式と金額を検証する",
+   "command_head": "python - <<'PY' import json from pathlib import Path from jsonschema import Draft202012Validator def ev(s):return {'page':1,'text':s} issuer='あさひ市水道部' period='使",
+   "command_chars": 2466,
+   "output_chars": 19
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+$ python - <<'PY'
+import json,glob,base64
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];s=json.load(open(p));s['items'].append({'type':'message','role':'user','content':[{'type':'input_image','image_url':'data:image/jpeg;base64,'+base64.b64encode(open('tmp/page-000.jpg','rb').read()).decode()}]});open(p,'w').write(json.dumps(s,ensure_ascii=False))
+PY

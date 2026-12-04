@@ -1,0 +1,6 @@
+$ python - <<'PY'
+import json,glob
+s=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]));print(s.keys()); print([(k,type(v).__name__) for k,v in s.items()]);
+PY
+dict_keys(['items'])
+[('items', 'list')]

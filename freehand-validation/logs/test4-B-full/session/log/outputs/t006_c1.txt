@@ -1,0 +1,7 @@
+$ python - <<'PY'
+from PIL import Image
+import glob
+a=Image.open(glob.glob('tmp/5c*jpg')[0]);print(a.size);a.transpose(Image.Transpose.ROTATE_90).save('tmp/rot.jpg')
+PY
+python tmp/view.py rot
+(1685, 1191)

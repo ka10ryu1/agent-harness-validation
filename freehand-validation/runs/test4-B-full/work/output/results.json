@@ -1,0 +1,5036 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "08234ec931.pdf",
+      "document_type": "waste",
+      "issuer": "グリーンフロー環境サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-01",
+          "usage_amount": 1806.9,
+          "usage_unit": "kg",
+          "billed_amount": 102941,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-02",
+          "usage_amount": 2325.7,
+          "usage_unit": "kg",
+          "billed_amount": 126339,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年2月 13回 2,325.7 126,339"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年2月 13回 2,325.7 126,339"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年2月 13回 2,325.7 126,339"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年2月 13回 2,325.7 126,339"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-03",
+          "usage_amount": 1663.0,
+          "usage_unit": "kg",
+          "billed_amount": 96451,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年3月 13回 1,663.0 96,451"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年3月 13回 1,663.0 96,451"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年3月 13回 1,663.0 96,451"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年3月 13回 1,663.0 96,451"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-04",
+          "usage_amount": 963.0,
+          "usage_unit": "kg",
+          "billed_amount": 57731,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年4月 8回 963.0 57,731"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年4月 8回 963.0 57,731"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年4月 8回 963.0 57,731"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年4月 8回 963.0 57,731"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-05",
+          "usage_amount": 1584.5,
+          "usage_unit": "kg",
+          "billed_amount": 85760,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年5月 8回 1,584.5 85,760"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年5月 8回 1,584.5 85,760"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年5月 8回 1,584.5 85,760"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年5月 8回 1,584.5 85,760"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-06",
+          "usage_amount": 1316.8,
+          "usage_unit": "kg",
+          "billed_amount": 80837,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年6月 13回 1,316.8 80,837"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年6月 13回 1,316.8 80,837"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年6月 13回 1,316.8 80,837"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年6月 13回 1,316.8 80,837"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-07",
+          "usage_amount": 1059.0,
+          "usage_unit": "kg",
+          "billed_amount": 69210,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年7月 13回 1,059.0 69,210"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年7月 13回 1,059.0 69,210"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年7月 13回 1,059.0 69,210"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年7月 13回 1,059.0 69,210"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-08",
+          "usage_amount": 1469.9,
+          "usage_unit": "kg",
+          "billed_amount": 87742,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年8月 12回 1,469.9 87,742"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年8月 12回 1,469.9 87,742"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年8月 12回 1,469.9 87,742"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年8月 12回 1,469.9 87,742"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-09",
+          "usage_amount": 988.6,
+          "usage_unit": "kg",
+          "billed_amount": 66035,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年9月 12回 988.6 66,035"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年9月 12回 988.6 66,035"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年9月 12回 988.6 66,035"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年9月 12回 988.6 66,035"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-10",
+          "usage_amount": 1391.9,
+          "usage_unit": "kg",
+          "billed_amount": 84224,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年10月 13回 1,391.9 84,224"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年10月 13回 1,391.9 84,224"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年10月 13回 1,391.9 84,224"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年10月 13回 1,391.9 84,224"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-11",
+          "usage_amount": 2234.8,
+          "usage_unit": "kg",
+          "billed_amount": 115089,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年11月 9回 2,234.8 115,089"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年11月 9回 2,234.8 115,089"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年11月 9回 2,234.8 115,089"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年11月 9回 2,234.8 115,089"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "ひかり第一工場",
+          "customer_number": "G-004410",
+          "contract_number": null,
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-12",
+          "usage_amount": 1287.2,
+          "usage_unit": "kg",
+          "billed_amount": 72352,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-004410"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年12月 8回 1,287.2 72,352"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年12月 8回 1,287.2 72,352"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年12月 8回 1,287.2 72,352"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年12月 8回 1,287.2 72,352"
+            }
+          },
+          "line_items": []
+        }
+      ],
+      "totals": [
+        {
+          "label": "合計",
+          "usage_amount": 18091.3,
+          "usage_unit": "kg",
+          "amount": 1044711,
+          "evidence": {
+            "page": 1,
+            "text": "年月 収集回数 収集量（kg） 請求金額（円・税込） 合計 135回 18,091.3 1,044,711"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "グリーンフロー環境サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "08c4f1dc9e.pdf",
+      "document_type": "electricity",
+      "issuer": "東和電力サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "あさひ支店",
+          "customer_number": "0012990172",
+          "contract_number": "K-2201-09185",
+          "billing_date": "2025-09-03",
+          "usage_start_date": "2025-07-29",
+          "usage_end_date": "2025-08-27",
+          "target_month": "2025-08",
+          "usage_amount": 978,
+          "usage_unit": "kWh",
+          "billed_amount": 44265,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 あさひ支店"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0012990172"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-2201-09185"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年9月3日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年8月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年7月29日 ～ 2025年8月27日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年7月29日 ～ 2025年8月27日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 978 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 978 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 44,265 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3741,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 12kVA 3,741"
+              },
+              "quantity": 12,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 27452,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 678kWh×40.49円 27,452"
+              },
+              "quantity": 678,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -948,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 978kWh×-0.97円 -948"
+              },
+              "quantity": 978,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 3892,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 978kWh×3.98円 3,892"
+              },
+              "quantity": 978,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "東和電力サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "0cd8740a81.pdf",
+      "document_type": "water",
+      "issuer": "西海県いずみ広域水道企業団",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ駅前店",
+          "customer_number": "0211-40-0068",
+          "contract_number": null,
+          "billing_date": "2025-12-12",
+          "usage_start_date": "2025-11-05",
+          "usage_end_date": "2025-12-03",
+          "target_month": "2025-12",
+          "usage_amount": 29,
+          "usage_unit": "m3",
+          "billed_amount": 7057,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "施設名 いずみ駅前店"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0211-40-0068"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日：2025年12月12日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象 2025年12月"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 2025年11月5日 から 2025年12月3日 まで"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 2025年11月5日 から 2025年12月3日 まで"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 29 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 29 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "請求金額合計 7,057"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1170,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 口径20mm 1,170"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 2967,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 29m³ 2,967"
+              },
+              "quantity": 29,
+              "quantity_unit": "m³"
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 2360,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 29m³ 2,360"
+              },
+              "quantity": 29,
+              "quantity_unit": "m³"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "西海県いずみ広域水道企業団"
+        }
+      }
+    },
+    {
+      "file_name": "0e9826b953.pdf",
+      "document_type": "electricity",
+      "issuer": "さくら電灯合同会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "ひかり加工センター",
+          "customer_number": "0004418263",
+          "contract_number": "SD-118-2275",
+          "billing_date": "2025-04-22",
+          "usage_start_date": "2025-03-18",
+          "usage_end_date": "2025-04-16",
+          "target_month": "2025-04",
+          "usage_amount": 1936,
+          "usage_unit": "kWh",
+          "billed_amount": 58643,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 ひかり加工センター"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 0004418263"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 SD-118-2275"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/04/22"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象月 2025/04分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025/03/18 ～ 2025/04/16"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025/03/18 ～ 2025/04/16"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 1,936 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 1,936 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 58,643 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 12540,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 12kW×1,100.00円×(185-90)/100 12,540"
+              },
+              "quantity": 12,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 35816,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金 1,936kWh×18.50円 35,816"
+              },
+              "quantity": 1936,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -2749,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 1,936kWh×-1.42円 -2,749"
+              },
+              "quantity": 1936,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 7705,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 1,936kWh×3.98円 7,705"
+              },
+              "quantity": 1936,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 5331,
+              "evidence": {
+                "page": 1,
+                "text": "消費税等（10%） 10% 5,331"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "さくら電灯合同会社"
+        }
+      }
+    },
+    {
+      "file_name": "1b59a261fe.pdf",
+      "document_type": "electricity",
+      "issuer": "みなと新電力株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "北部営業所",
+          "customer_number": "7700381925",
+          "contract_number": "MS-0049217",
+          "billing_date": "2025-09-24",
+          "usage_start_date": "2025-08-21",
+          "usage_end_date": "2025-09-19",
+          "target_month": "2025-09",
+          "usage_amount": 386,
+          "usage_unit": "kWh",
+          "billed_amount": 16601,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご利用場所 北部営業所"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 7700381925"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "ご契約番号 MS-0049217"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025/09/24"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "2025年9月ご利用分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご利用期間 2025/08/21 - 2025/09/19"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご利用期間 2025/08/21 - 2025/09/19"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 386 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 386 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "合計（税込） 16,601"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 1247,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 40A 1,247"
+              },
+              "quantity": 40,
+              "quantity_unit": "A"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 3482,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 86kWh×40.49円 3,482"
+              },
+              "quantity": 86,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 208,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 386kWh×+0.54円 208"
+              },
+              "quantity": 386,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 1536,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 386kWh×3.98円 1,536"
+              },
+              "quantity": 386,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みなと新電力株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "306a4bd690.pdf",
+      "document_type": "water",
+      "issuer": "みずほ台市上下水道局",
+      "status": "out_of_scope",
+      "review_reasons": [
+        {
+          "code": "bimonthly_billing",
+          "field": null,
+          "record_index": null,
+          "detail": "1ページの「2025年5月・6月分（2か月分）」は隔月請求のため対象外。"
+        }
+      ],
+      "records": [],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みずほ台市上下水道局"
+        }
+      }
+    },
+    {
+      "file_name": "3c89623501.pdf",
+      "document_type": "water",
+      "issuer": "西海県いずみ広域水道企業団",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ配送センター",
+          "customer_number": "0207-55-0913",
+          "contract_number": null,
+          "billing_date": "2025-05-23",
+          "usage_start_date": "2025-04-15",
+          "usage_end_date": "2025-05-14",
+          "target_month": "2025-05",
+          "usage_amount": 112,
+          "usage_unit": "m3",
+          "billed_amount": 41848,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 いずみ配送センター"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 0207-55-0913"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年5月23日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象月 2025年5月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 2025年4月15日～2025年5月14日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 2025年4月15日～2025年5月14日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 112 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 112 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 41,848 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 6100,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 6,100"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 19038,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 19,038"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 16150,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 16,150"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "西海県いずみ広域水道企業団"
+        }
+      }
+    },
+    {
+      "file_name": "3d85dd9863.pdf",
+      "document_type": "electricity",
+      "issuer": "北陽エナジー株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ第一工場",
+          "customer_number": "00087312",
+          "contract_number": "HV-31-000582",
+          "billing_date": "2025-11-10",
+          "usage_start_date": "2025-10-01",
+          "usage_end_date": "2025-10-31",
+          "target_month": "2025-10",
+          "usage_amount": 98450,
+          "usage_unit": "kWh",
+          "billed_amount": 2937498,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "需要場所 いずみ第一工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客番号 00087312"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 HV-31-000582"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求書発行日 令和7年11月10日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "令和7年10月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年10月1日～令和7年10月31日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年10月1日～令和7年10月31日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "合計使用電力量 98,450 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "合計使用電力量 98,450 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 ¥2,937,498-"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 518336,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 320kW×1,820.00円×(185-96)/100 518,336"
+              },
+              "quantity": 320,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 1718937,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金 98,450kWh×17.46円 1,718,937"
+              },
+              "quantity": 98450,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 41349,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 98,450kWh×+0.42円 41,349"
+              },
+              "quantity": 98450,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再生可能エネルギー発電促進賦課金",
+              "amount": 391831,
+              "evidence": {
+                "page": 1,
+                "text": "再生可能エネルギー発電促進賦課金 98,450kWh×3.98円 391,831"
+              },
+              "quantity": 98450,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等相当額",
+              "amount": 267045,
+              "evidence": {
+                "page": 1,
+                "text": "消費税等相当額 10% 267,045"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "北陽エナジー株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "437549ffe7.pdf",
+      "document_type": "waste",
+      "issuer": "エコサイクル産業株式会社",
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "target_month_undeterminable",
+          "field": "target_month",
+          "record_index": 0,
+          "detail": "手書きの「7月分」は採用しない。対象年月の印字がなく、印字期間（2025-06-21～2025-07-20）も単一の暦月全体ではない。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "いずみ第二工場",
+          "customer_number": "E-0110384",
+          "contract_number": "EC-2025-031",
+          "billing_date": "2025-07-25",
+          "usage_start_date": "2025-06-21",
+          "usage_end_date": "2025-07-20",
+          "target_month": null,
+          "usage_amount": 3679.4,
+          "usage_unit": "kg",
+          "billed_amount": 254787,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 いずみ第二工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 E-0110384"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 EC-2025-031"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年7月25日"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "収集期間 2025年6月21日～2025年7月20日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "収集期間 2025年6月21日～2025年7月20日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "収集量合計 3,679.4 kg"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "収集量合計 3,679.4 kg"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） ¥254,787"
+            }
+          },
+          "line_items": [
+            {
+              "description": "産業廃棄物（廃プラ）収集運搬",
+              "amount": 38494,
+              "evidence": {
+                "page": 1,
+                "text": "6/23 産業廃棄物（廃プラ）収集運搬 699.9 kg 55円/kg 38,494"
+              },
+              "quantity": 699.9,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "産業廃棄物（汚泥）処分",
+              "amount": 52672,
+              "evidence": {
+                "page": 1,
+                "text": "6/27 産業廃棄物（汚泥）処分 823 kg 64円/kg 52,672"
+              },
+              "quantity": 823,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "産業廃棄物（廃プラ）収集運搬",
+              "amount": 48015,
+              "evidence": {
+                "page": 1,
+                "text": "7/02 産業廃棄物（廃プラ）収集運搬 873 kg 55円/kg 48,015"
+              },
+              "quantity": 873,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "産業廃棄物（汚泥）処分",
+              "amount": 9216,
+              "evidence": {
+                "page": 1,
+                "text": "7/08 産業廃棄物（汚泥）処分 144 kg 64円/kg 9,216"
+              },
+              "quantity": 144,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "産業廃棄物（廃プラ）収集運搬",
+              "amount": 16500,
+              "evidence": {
+                "page": 1,
+                "text": "7/14 産業廃棄物（廃プラ）収集運搬 300 kg 55円/kg 16,500"
+              },
+              "quantity": 300,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "産業廃棄物（汚泥）処分",
+              "amount": 53728,
+              "evidence": {
+                "page": 1,
+                "text": "7/18 産業廃棄物（汚泥）処分 839.5 kg 64円/kg 53,728"
+              },
+              "quantity": 839.5,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "車両費（2t車）",
+              "amount": 13000,
+              "evidence": {
+                "page": 1,
+                "text": "車両費（2t車） 2 回 6,500円 13,000"
+              },
+              "quantity": 2,
+              "quantity_unit": "回"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 23162,
+              "evidence": {
+                "page": 1,
+                "text": "消費税（10%） 10% 23,162"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "エコサイクル産業株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "4519e0b491.pdf",
+      "document_type": "waste",
+      "issuer": "株式会社クリーンリンク環境",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "みなと第三倉庫",
+          "customer_number": "C-000529",
+          "contract_number": "WC-2025-0388",
+          "billing_date": "2025-11-05",
+          "usage_start_date": "2025-10-01",
+          "usage_end_date": "2025-10-31",
+          "target_month": "2025-10",
+          "usage_amount": 2554.5,
+          "usage_unit": "kg",
+          "billed_amount": 132069,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 みなと第三倉庫"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード C-000529"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 WC-2025-0388"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/11/05"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年10月度"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "作業期間 2025/10/01～2025/10/31"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "作業期間 2025/10/01～2025/10/31"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "収集量合計 2,554.5 kg"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "収集量合計 2,554.5 kg"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） ¥132,069"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 28938,
+              "evidence": {
+                "page": 1,
+                "text": "10/08 可燃ごみ 収集運搬・処分 742 kg 39円/kg 28,938"
+              },
+              "quantity": 742,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "缶・びん 収集運搬",
+              "amount": 31977,
+              "evidence": {
+                "page": 1,
+                "text": "10/12 缶・びん 収集運搬 710.6 kg 45円/kg 31,977"
+              },
+              "quantity": 710.6,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 8346,
+              "evidence": {
+                "page": 1,
+                "text": "10/16 可燃ごみ 収集運搬・処分 214 kg 39円/kg 8,346"
+              },
+              "quantity": 214,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "缶・びん 収集運搬",
+              "amount": 23805,
+              "evidence": {
+                "page": 1,
+                "text": "10/22 缶・びん 収集運搬 529 kg 45円/kg 23,805"
+              },
+              "quantity": 529,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 13997,
+              "evidence": {
+                "page": 1,
+                "text": "10/28 可燃ごみ 収集運搬・処分 358.9 kg 39円/kg 13,997"
+              },
+              "quantity": 358.9,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "車両費（2t車）",
+              "amount": 13000,
+              "evidence": {
+                "page": 1,
+                "text": "車両費（2t車） 2 回 6,500円 13,000"
+              },
+              "quantity": 2,
+              "quantity_unit": "回"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 12006,
+              "evidence": {
+                "page": 1,
+                "text": "消費税（10%） 10% 12,006"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "株式会社クリーンリンク環境"
+        }
+      }
+    },
+    {
+      "file_name": "4f14ea5e68.pdf",
+      "document_type": "waste",
+      "issuer": "エコサイクル産業株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ食品工場",
+          "customer_number": "E-0091527",
+          "contract_number": "EC-2023-118",
+          "billing_date": "2025-04-07",
+          "usage_start_date": "2025-03-01",
+          "usage_end_date": "2025-03-31",
+          "target_month": "2025-03",
+          "usage_amount": 2532,
+          "usage_unit": "kg",
+          "billed_amount": 123340,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出場所 いずみ食品工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 E-0091527"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 EC-2023-118"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 2025.04.07"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年3月"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "収集期間 2025.03.01-2025.03.31"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "収集期間 2025.03.01-2025.03.31"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "総重量 2,532 kg"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "総重量 2,532 kg"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求額(税込) 123,340 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "一般廃棄物（可燃）",
+              "amount": 25992,
+              "evidence": {
+                "page": 1,
+                "text": "3/01 一般廃棄物（可燃） 722 kg 36円/kg 25,992"
+              },
+              "quantity": 722,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "一般廃棄物（不燃）",
+              "amount": 45798,
+              "evidence": {
+                "page": 1,
+                "text": "3/07 一般廃棄物（不燃） 751 kg 61円/kg 45,798"
+              },
+              "quantity": 751,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "一般廃棄物（可燃）",
+              "amount": 3960,
+              "evidence": {
+                "page": 1,
+                "text": "3/10 一般廃棄物（可燃） 110 kg 36円/kg 3,960"
+              },
+              "quantity": 110,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "一般廃棄物（不燃）",
+              "amount": 5429,
+              "evidence": {
+                "page": 1,
+                "text": "3/11 一般廃棄物（不燃） 89 kg 61円/kg 5,429"
+              },
+              "quantity": 89,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "一般廃棄物（可燃）",
+              "amount": 30949,
+              "evidence": {
+                "page": 1,
+                "text": "3/15 一般廃棄物（可燃） 860 kg 36円/kg 30,949"
+              },
+              "quantity": 860,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 11212,
+              "evidence": {
+                "page": 1,
+                "text": "消費税（10%） 10% 11,212"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "エコサイクル産業株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "5c9fe319db.pdf",
+      "document_type": "electricity",
+      "issuer": "みなと新電力株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "みなと物流倉庫",
+          "customer_number": "7700604418",
+          "contract_number": "MS-0062395",
+          "billing_date": "2025-05-26",
+          "usage_start_date": "2025-04-21",
+          "usage_end_date": "2025-05-20",
+          "target_month": "2025-05",
+          "usage_amount": 1204,
+          "usage_unit": "kWh",
+          "billed_amount": 55030,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご利用場所 みなと物流倉庫"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 7700604418"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "ご契約番号 MS-0062395"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年5月26日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "2025年5月ご利用分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご利用期間 2025年4月21日 - 2025年5月20日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご利用期間 2025年4月21日 - 2025年5月20日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 1,204 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 1,204 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "今月のご請求金額 55,030 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 4676,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 15kVA 4,676"
+              },
+              "quantity": 15,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 36602,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 904kWh×40.49円 36,602"
+              },
+              "quantity": 904,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1167,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 1204kWh×-0.97円 -1,167"
+              },
+              "quantity": 1204,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 4791,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 1204kWh×3.98円 4,791"
+              },
+              "quantity": 1204,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みなと新電力株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "67e02f89a8.pdf",
+      "document_type": "water",
+      "issuer": "西海県いずみ広域水道企業団",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "ひかり台クリニック",
+          "customer_number": "0233-18-7240",
+          "contract_number": null,
+          "billing_date": "2025-10-06",
+          "usage_start_date": "2025-08-26",
+          "usage_end_date": "2025-09-25",
+          "target_month": "2025-09",
+          "usage_amount": 51,
+          "usage_unit": "m3",
+          "billed_amount": 14579,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 ひかり台クリニック"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 0233-18-7240"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 令和7年10月6日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 令和7年9月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年8月26日～令和7年9月25日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年8月26日～令和7年9月25日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 51 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 51 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 14,579 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1950,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 1,950"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 6594,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 6,594"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 5475,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 5,475"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "西海県いずみ広域水道企業団"
+        }
+      }
+    },
+    {
+      "file_name": "6895324fad.pdf",
+      "document_type": "waste",
+      "issuer": "グリーンフロー環境サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "ひかり資材置場",
+          "customer_number": "G-007219",
+          "contract_number": "GF-2024-0510",
+          "billing_date": "2025-05-09",
+          "usage_start_date": "2025-04-01",
+          "usage_end_date": "2025-04-30",
+          "target_month": "2025-04",
+          "usage_amount": 1293.1,
+          "usage_unit": "kg",
+          "billed_amount": 61446,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 ひかり資材置場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード G-007219"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 GF-2024-0510"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年5月9日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象月 2025年4月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "作業期間 2025年4月1日～2025年4月30日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "作業期間 2025年4月1日～2025年4月30日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "収集量合計 1,293.1 kg"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "収集量合計 1,293.1 kg"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） ¥61,446"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ 収集運搬",
+              "amount": 21318,
+              "evidence": {
+                "page": 1,
+                "text": "4/03 可燃ごみ 収集運搬 627 kg 34円/kg 21,318"
+              },
+              "quantity": 627,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "木くず 処分",
+              "amount": 2284,
+              "evidence": {
+                "page": 1,
+                "text": "4/07 木くず 処分 81.6 kg 28円/kg 2,284"
+              },
+              "quantity": 81.6,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬",
+              "amount": 11832,
+              "evidence": {
+                "page": 1,
+                "text": "4/12 可燃ごみ 収集運搬 348 kg 34円/kg 11,832"
+              },
+              "quantity": 348,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "木くず 処分",
+              "amount": 2864,
+              "evidence": {
+                "page": 1,
+                "text": "4/20 木くず 処分 102.3 kg 28円/kg 2,864"
+              },
+              "quantity": 102.3,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬",
+              "amount": 4562,
+              "evidence": {
+                "page": 1,
+                "text": "4/21 可燃ごみ 収集運搬 134.2 kg 34円/kg 4,562"
+              },
+              "quantity": 134.2,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "車両費（2t車）",
+              "amount": 13000,
+              "evidence": {
+                "page": 1,
+                "text": "車両費（2t車） 2 回 6,500円 13,000"
+              },
+              "quantity": 2,
+              "quantity_unit": "回"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 5586,
+              "evidence": {
+                "page": 1,
+                "text": "消費税（10%） 10% 5,586"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "グリーンフロー環境サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "7787a6b95d.pdf",
+      "document_type": "water",
+      "issuer": "みずほ台市上下水道局",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "みずほ台営業所",
+          "customer_number": "03-118-0457",
+          "contract_number": null,
+          "billing_date": "2025-07-18",
+          "usage_start_date": "2025-06-10",
+          "usage_end_date": "2025-07-09",
+          "target_month": "2025-07",
+          "usage_amount": 38,
+          "usage_unit": "m3",
+          "billed_amount": 10564,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みずほ台営業所"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 03-118-0457"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 令和7年7月18日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 令和7年7月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年6月10日～令和7年7月9日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年6月10日～令和7年7月9日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 38 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 38 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 10,564 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1950,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 1,950"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 4434,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 4,434"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 3620,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 3,620"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みずほ台市上下水道局"
+        }
+      }
+    },
+    {
+      "file_name": "7d73a57a70.pdf",
+      "document_type": "water",
+      "issuer": "あさひ市水道部",
+      "status": "out_of_scope",
+      "review_reasons": [
+        {
+          "code": "bimonthly_billing",
+          "field": null,
+          "record_index": null,
+          "detail": "1ページの「隔月検針（2か月分）」は隔月請求のため対象外。"
+        }
+      ],
+      "records": [],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "あさひ市水道部"
+        }
+      }
+    },
+    {
+      "file_name": "88f46d43ab.pdf",
+      "document_type": "water",
+      "issuer": "あさひ市水道部",
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "handwritten_correction",
+          "field": "usage_amount",
+          "record_index": 0,
+          "detail": "1ページの使用水量「245 m³」に取り消し線と「254？」の追記がある。印字値245を保持し、訂正の有効性は未確定。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "あさひ第三工場",
+          "customer_number": "08-305-2218",
+          "contract_number": null,
+          "billing_date": "2025-06-20",
+          "usage_start_date": "2025-05-13",
+          "usage_end_date": "2025-06-11",
+          "target_month": "2025-06",
+          "usage_amount": 245,
+          "usage_unit": "m3",
+          "billed_amount": 97155,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 あさひ第三工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 08-305-2218"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 令和7年6月20日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 令和7年6月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年5月13日～令和7年6月11日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年5月13日～令和7年6月11日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 245 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 245 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 97,155 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 11000,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 11,000"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 46170,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 46,170"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 39425,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 39,425"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "あさひ市水道部"
+        }
+      }
+    },
+    {
+      "file_name": "8ed9c136ee.pdf",
+      "document_type": "electricity",
+      "issuer": "さくら電灯合同会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "本社",
+          "customer_number": "4400128376",
+          "contract_number": "SK-30018-01",
+          "billing_date": "2025-03-10",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "target_month": "2025-02",
+          "usage_amount": 1288,
+          "usage_unit": "kWh",
+          "billed_amount": 59694,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "site_name": {
+              "page": 2,
+              "text": "拠点名：本社"
+            },
+            "contract_number": {
+              "page": 2,
+              "text": "契約番号：SK-30018-01"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "ご使用量 1,288 kWh"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "ご使用量 1,288 kWh"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点小計（税込） 59,694"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3741,
+              "evidence": {
+                "page": 2,
+                "text": "基本料金 12kVA 3,741"
+              },
+              "quantity": 12,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 40004,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金（第3段階） 988kWh×40.49円 40,004"
+              },
+              "quantity": 988,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 695,
+              "evidence": {
+                "page": 2,
+                "text": "燃料費調整額 1288kWh×+0.54円 695"
+              },
+              "quantity": 1288,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 5126,
+              "evidence": {
+                "page": 2,
+                "text": "再エネ発電賦課金 1288kWh×3.98円 5,126"
+              },
+              "quantity": 1288,
+              "quantity_unit": "kWh"
+            }
+          ]
+        },
+        {
+          "site_name": "本社",
+          "customer_number": "4400128376",
+          "contract_number": "SK-30018-02",
+          "billing_date": "2025-03-10",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "target_month": "2025-02",
+          "usage_amount": 2650,
+          "usage_unit": "kWh",
+          "billed_amount": 91579,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "site_name": {
+              "page": 2,
+              "text": "拠点名：本社"
+            },
+            "contract_number": {
+              "page": 2,
+              "text": "契約番号：SK-30018-02"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "ご使用量 2,650 kWh"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "ご使用量 2,650 kWh"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点小計（税込） 91,579"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 20900,
+              "evidence": {
+                "page": 2,
+                "text": "基本料金 20kW×1,100.00円×(185-90)/100 20,900"
+              },
+              "quantity": 20,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 49025,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金 2,650kWh×18.50円 49,025"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 2782,
+              "evidence": {
+                "page": 2,
+                "text": "燃料費調整額 2,650kWh×+1.05円 2,782"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 10547,
+              "evidence": {
+                "page": 2,
+                "text": "再エネ発電賦課金 2,650kWh×3.98円 10,547"
+              },
+              "quantity": 2650,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 8325,
+              "evidence": {
+                "page": 2,
+                "text": "消費税等（10%） 10% 8,325"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "いずみ倉庫",
+          "customer_number": "4400128376",
+          "contract_number": "SK-30018-03",
+          "billing_date": "2025-03-10",
+          "usage_start_date": "2025-01-30",
+          "usage_end_date": "2025-02-27",
+          "target_month": "2025-02",
+          "usage_amount": 744,
+          "usage_unit": "kWh",
+          "billed_amount": 31842,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 4400128376"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年3月10日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年2月分"
+            },
+            "site_name": {
+              "page": 3,
+              "text": "拠点名：いずみ倉庫"
+            },
+            "contract_number": {
+              "page": 3,
+              "text": "契約番号：SK-30018-03"
+            },
+            "usage_start_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_end_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年1月30日～2025年2月27日"
+            },
+            "usage_amount": {
+              "page": 3,
+              "text": "ご使用量 744 kWh"
+            },
+            "usage_unit": {
+              "page": 3,
+              "text": "ご使用量 744 kWh"
+            },
+            "billed_amount": {
+              "page": 3,
+              "text": "拠点小計（税込） 31,842"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 2494,
+              "evidence": {
+                "page": 3,
+                "text": "基本料金 8kVA 2,494"
+              },
+              "quantity": 8,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 17977,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金（第3段階） 444kWh×40.49円 17,977"
+              },
+              "quantity": 444,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1718,
+              "evidence": {
+                "page": 3,
+                "text": "燃料費調整額 744kWh×-2.31円 -1,718"
+              },
+              "quantity": 744,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 2961,
+              "evidence": {
+                "page": 3,
+                "text": "再エネ発電賦課金 744kWh×3.98円 2,961"
+              },
+              "quantity": 744,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [
+        {
+          "label": "総合計",
+          "usage_amount": 4682,
+          "usage_unit": "kWh",
+          "amount": 183115,
+          "evidence": {
+            "page": 1,
+            "text": "拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 総合計 4,682 183,115"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "さくら電灯合同会社"
+        }
+      }
+    },
+    {
+      "file_name": "92901d068e.pdf",
+      "document_type": "electricity",
+      "issuer": "北陽エナジー株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ製造棟",
+          "customer_number": "0031902277",
+          "contract_number": "HY-0091-004",
+          "billing_date": "2026-01-09",
+          "usage_start_date": "2025-11-28",
+          "usage_end_date": "2025-12-25",
+          "target_month": "2025-12",
+          "usage_amount": 2214,
+          "usage_unit": "kWh",
+          "billed_amount": 69846,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 いずみ製造棟"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0031902277"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 HY-0091-004"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 令和8年1月9日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 令和7年12月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 令和7年11月28日 ～ 令和7年12月25日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 令和7年11月28日 ～ 令和7年12月25日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 2,214 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 2,214 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 69,846 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 15675,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 15kW×1,100.00円×(185-90)/100 15,675"
+              },
+              "quantity": 15,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 40959,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金 2,214kWh×18.50円 40,959"
+              },
+              "quantity": 2214,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1948,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 2,214kWh×-0.88円 -1,948"
+              },
+              "quantity": 2214,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 8811,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 2,214kWh×3.98円 8,811"
+              },
+              "quantity": 2214,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 6349,
+              "evidence": {
+                "page": 1,
+                "text": "消費税等（10%） 10% 6,349"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "北陽エナジー株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "9b499a41ba.pdf",
+      "document_type": "electricity",
+      "issuer": "東和電力サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-04",
+          "usage_amount": 4307,
+          "usage_unit": "kWh",
+          "billed_amount": 134260,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-05",
+          "usage_amount": 2801,
+          "usage_unit": "kWh",
+          "billed_amount": 101036,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年5月 2,801 101,036"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年5月 2,801 101,036"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年5月 2,801 101,036"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年5月 2,801 101,036"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-06",
+          "usage_amount": 3920,
+          "usage_unit": "kWh",
+          "billed_amount": 135945,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年6月 3,920 135,945"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年6月 3,920 135,945"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年6月 3,920 135,945"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年6月 3,920 135,945"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-07",
+          "usage_amount": 3150,
+          "usage_unit": "kWh",
+          "billed_amount": 120520,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年7月 3,150 120,520"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年7月 3,150 120,520"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年7月 3,150 120,520"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年7月 3,150 120,520"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-08",
+          "usage_amount": 5600,
+          "usage_unit": "kWh",
+          "billed_amount": 172222,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年8月 5,600 172,222"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年8月 5,600 172,222"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年8月 5,600 172,222"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年8月 5,600 172,222"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-09",
+          "usage_amount": 2409,
+          "usage_unit": "kWh",
+          "billed_amount": 100280,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年9月 2,409 100,280"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年9月 2,409 100,280"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年9月 2,409 100,280"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年9月 2,409 100,280"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-10",
+          "usage_amount": 2451,
+          "usage_unit": "kWh",
+          "billed_amount": 97922,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年10月 2,451 97,922"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年10月 2,451 97,922"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年10月 2,451 97,922"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年10月 2,451 97,922"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-11",
+          "usage_amount": 4681,
+          "usage_unit": "kWh",
+          "billed_amount": 145704,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年11月 4,681 145,704"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年11月 4,681 145,704"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年11月 4,681 145,704"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年11月 4,681 145,704"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2024-12",
+          "usage_amount": 4470,
+          "usage_unit": "kWh",
+          "billed_amount": 138036,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年12月 4,470 138,036"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年12月 4,470 138,036"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年12月 4,470 138,036"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2024年12月 4,470 138,036"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-01",
+          "usage_amount": 3483,
+          "usage_unit": "kWh",
+          "billed_amount": 117240,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年1月 3,483 117,240"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年1月 3,483 117,240"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年1月 3,483 117,240"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年1月 3,483 117,240"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-02",
+          "usage_amount": 3148,
+          "usage_unit": "kWh",
+          "billed_amount": 113609,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年2月 3,148 113,609"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年2月 3,148 113,609"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年2月 3,148 113,609"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年2月 3,148 113,609"
+            }
+          },
+          "line_items": []
+        },
+        {
+          "site_name": "みなと本社工場",
+          "customer_number": "0055018827",
+          "contract_number": "K-7720-00315",
+          "billing_date": null,
+          "usage_start_date": null,
+          "usage_end_date": null,
+          "target_month": "2025-03",
+          "usage_amount": 3991,
+          "usage_unit": "kWh",
+          "billed_amount": 134797,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みなと本社工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0055018827"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-7720-00315"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年3月 3,991 134,797"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年3月 3,991 134,797"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年3月 3,991 134,797"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "年月 使用量（kWh） 請求金額（円） 2025年3月 3,991 134,797"
+            }
+          },
+          "line_items": []
+        }
+      ],
+      "totals": [
+        {
+          "label": "年間合計",
+          "usage_amount": 44411,
+          "usage_unit": "kWh",
+          "amount": 1511571,
+          "evidence": {
+            "page": 1,
+            "text": "年月 使用量（kWh） 請求金額（円） 年間合計 44,411 1,511,571"
+          }
+        },
+        {
+          "label": "月平均",
+          "usage_amount": 3701,
+          "usage_unit": "kWh",
+          "amount": 125964,
+          "evidence": {
+            "page": 1,
+            "text": "年月 使用量（kWh） 請求金額（円） 月平均 3,701 125,964"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "東和電力サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "aa65b6dee4.pdf",
+      "document_type": "waste",
+      "issuer": "株式会社クリーンリンク環境",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "第二物流センター",
+          "customer_number": "C-000318",
+          "contract_number": "WC-2024-0042",
+          "billing_date": "2025-08-05",
+          "usage_start_date": "2025-07-01",
+          "usage_end_date": "2025-07-31",
+          "target_month": "2025-07",
+          "usage_amount": 2214.6,
+          "usage_unit": "kg",
+          "billed_amount": 122666,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "排出事業場 第二物流センター"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "顧客コード C-000318"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 WC-2024-0042"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/08/05"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "作業期間 2025/07/01～2025/07/31"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "作業期間 2025/07/01～2025/07/31"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "作業期間 2025/07/01～2025/07/31"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "収集量合計 2,214.6 kg"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "収集量合計 2,214.6 kg"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） ¥122,666"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 19988,
+              "evidence": {
+                "page": 1,
+                "text": "7/01 可燃ごみ 収集運搬・処分 526 kg 38円/kg 19,988"
+              },
+              "quantity": 526,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "廃プラスチック類 収集運搬",
+              "amount": 30316,
+              "evidence": {
+                "page": 1,
+                "text": "7/05 廃プラスチック類 収集運搬 583 kg 52円/kg 30,316"
+              },
+              "quantity": 583,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 10024,
+              "evidence": {
+                "page": 1,
+                "text": "7/14 可燃ごみ 収集運搬・処分 263.8 kg 38円/kg 10,024"
+              },
+              "quantity": 263.8,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "廃プラスチック類 収集運搬",
+              "amount": 6848,
+              "evidence": {
+                "page": 1,
+                "text": "7/19 廃プラスチック類 収集運搬 131.7 kg 52円/kg 6,848"
+              },
+              "quantity": 131.7,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ 収集運搬・処分",
+              "amount": 15162,
+              "evidence": {
+                "page": 1,
+                "text": "7/23 可燃ごみ 収集運搬・処分 399 kg 38円/kg 15,162"
+              },
+              "quantity": 399,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "廃プラスチック類 収集運搬",
+              "amount": 16177,
+              "evidence": {
+                "page": 1,
+                "text": "7/27 廃プラスチック類 収集運搬 311.1 kg 52円/kg 16,177"
+              },
+              "quantity": 311.1,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "車両費（2t車）",
+              "amount": 13000,
+              "evidence": {
+                "page": 1,
+                "text": "車両費（2t車） 2 回 6,500円 13,000"
+              },
+              "quantity": 2,
+              "quantity_unit": "回"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 11151,
+              "evidence": {
+                "page": 1,
+                "text": "消費税（10%） 10% 11,151"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "株式会社クリーンリンク環境"
+        }
+      }
+    },
+    {
+      "file_name": "c314043c3a.pdf",
+      "document_type": "electricity",
+      "issuer": "さくら電灯合同会社",
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "target_month_undeterminable",
+          "field": "target_month",
+          "record_index": 0,
+          "detail": "対象年月の印字がなく、印字期間（2025-07-15～2025-08-13）も単一の暦月全体ではない。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "ひかり第二営業所",
+          "customer_number": "0004430551",
+          "contract_number": "SD-118-3302",
+          "billing_date": "2025-08-20",
+          "usage_start_date": "2025-07-15",
+          "usage_end_date": "2025-08-13",
+          "target_month": null,
+          "usage_amount": 1102,
+          "usage_unit": "kWh",
+          "billed_amount": 50697,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 ひかり第二営業所"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0004430551"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 SD-118-3302"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/08/20"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025/07/15 ～ 2025/08/13"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025/07/15 ～ 2025/08/13"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 1,102 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 1,102 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 50,697 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3117,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 10kVA 3,117"
+              },
+              "quantity": 10,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 32472,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 802kWh×40.49円 32,472"
+              },
+              "quantity": 802,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 595,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 1102kWh×+0.54円 595"
+              },
+              "quantity": 1102,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 4385,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 1102kWh×3.98円 4,385"
+              },
+              "quantity": 1102,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "さくら電灯合同会社"
+        }
+      }
+    },
+    {
+      "file_name": "c55c937828.pdf",
+      "document_type": "water",
+      "issuer": "みずほ台市上下水道局",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "南口店",
+          "customer_number": "05-220-1187",
+          "contract_number": null,
+          "billing_date": "2025-09-08",
+          "usage_start_date": "2025-07-29",
+          "usage_end_date": "2025-08-27",
+          "target_month": "2025-08",
+          "usage_amount": 27,
+          "usage_unit": "m3",
+          "billed_amount": 6451,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 南口店"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 05-220-1187"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 令和7年9月8日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 令和7年8月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 令和7年7月29日～令和7年8月27日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 令和7年7月29日～令和7年8月27日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 27m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 27m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "小計（この水栓） 6,451"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1170,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 1,170"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 2641,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 2,641"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 2080,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 2,080"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "北口店",
+          "customer_number": "05-220-1194",
+          "contract_number": null,
+          "billing_date": "2025-09-08",
+          "usage_start_date": "2025-07-29",
+          "usage_end_date": "2025-08-27",
+          "target_month": "2025-08",
+          "usage_amount": 45,
+          "usage_unit": "m3",
+          "billed_amount": 12685,
+          "evidence": {
+            "site_name": {
+              "page": 2,
+              "text": "ご使用場所 北口店"
+            },
+            "customer_number": {
+              "page": 2,
+              "text": "お客さま番号 05-220-1194"
+            },
+            "billing_date": {
+              "page": 2,
+              "text": "発行日 令和7年9月8日"
+            },
+            "target_month": {
+              "page": 2,
+              "text": "請求月 令和7年8月分"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "使用期間 令和7年7月29日～令和7年8月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "使用期間 令和7年7月29日～令和7年8月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "使用水量 45m³"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "使用水量 45m³"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "小計（この水栓） 12,685"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1950,
+              "evidence": {
+                "page": 2,
+                "text": "水道料金 基本料金 1,950"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 5575,
+              "evidence": {
+                "page": 2,
+                "text": "水道料金 従量料金 5,575"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 2,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 4600,
+              "evidence": {
+                "page": 2,
+                "text": "下水道使用料 従量使用料 4,600"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [
+        {
+          "label": "合計請求金額（2栓）",
+          "amount": 19136,
+          "evidence": {
+            "page": 2,
+            "text": "合計請求金額（2栓） 19,136 円"
+          },
+          "usage_amount": null,
+          "usage_unit": null
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みずほ台市上下水道局"
+        }
+      }
+    },
+    {
+      "file_name": "ca7c82df36.pdf",
+      "document_type": "water",
+      "issuer": "みずほ台市上下水道局",
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "missing_required_field",
+          "field": "usage_amount",
+          "record_index": 0,
+          "detail": "使用水量欄は「―」で数値・単位の記載がない。指針差からは補完しない。"
+        },
+        {
+          "code": "missing_required_field",
+          "field": "usage_unit",
+          "record_index": 0,
+          "detail": "使用水量欄は「―」で数値・単位の記載がない。指針差からは補完しない。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "みずほ台倉庫",
+          "customer_number": "03-118-2264",
+          "contract_number": null,
+          "billing_date": "2025-11-17",
+          "usage_start_date": "2025-10-09",
+          "usage_end_date": "2025-11-07",
+          "target_month": "2025-11",
+          "usage_amount": null,
+          "usage_unit": null,
+          "billed_amount": 16853,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 みずほ台倉庫"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 03-118-2264"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "発行日 2025年11月17日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "請求月 2025年11月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 2025年10月9日～2025年11月7日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 2025年10月9日～2025年11月7日"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額 16,853 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1950,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 1,950"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 7818,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 7,818"
+              }
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 6525,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 6,525"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みずほ台市上下水道局"
+        }
+      }
+    },
+    {
+      "file_name": "cc38a8d12e.pdf",
+      "document_type": "waste",
+      "issuer": "グリーンフロー環境サービス株式会社",
+      "status": "needs_review",
+      "review_reasons": [
+        {
+          "code": "inconsistent_values",
+          "field": "usage_amount",
+          "record_index": 0,
+          "detail": "本社事務所：1ページの拠点別収集量は1,742 kg、2ページの表示数量の合計は1,741 kg。丸めの扱いが未記載のため、1ページの印字値を保持して照合対象とした。"
+        },
+        {
+          "code": "inconsistent_values",
+          "field": "usage_amount",
+          "record_index": 2,
+          "detail": "港南工場：1ページの拠点別収集量は1,384 kg、2ページの表示数量の合計は1,385 kg。丸めの扱いが未記載のため、1ページの印字値を保持して照合対象とした。"
+        }
+      ],
+      "records": [
+        {
+          "site_name": "本社事務所",
+          "customer_number": "C-002741",
+          "contract_number": "WC-2025-0117",
+          "billing_date": "2025-10-03",
+          "usage_start_date": "2025-09-01",
+          "usage_end_date": "2025-09-30",
+          "target_month": "2025-09",
+          "usage_amount": 1742,
+          "usage_unit": "kg",
+          "billed_amount": 50388,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 C-002741"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 WC-2025-0117"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/10/03"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年9月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点計（税込） 50,388"
+            },
+            "site_name": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 本社事務所 1,742 45,808 4,580 50,388"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 本社事務所 1,742 45,808 4,580 50,388"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 本社事務所 1,742 45,808 4,580 50,388"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ",
+              "amount": 8524,
+              "evidence": {
+                "page": 2,
+                "text": "9/05 可燃ごみ 213 kg 40円/kg 8,524"
+              },
+              "quantity": 213,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "資源ごみ（段ボール）",
+              "amount": 10224,
+              "evidence": {
+                "page": 2,
+                "text": "9/06 資源ごみ（段ボール） 852 kg 12円/kg 10,224"
+              },
+              "quantity": 852,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ",
+              "amount": 27060,
+              "evidence": {
+                "page": 2,
+                "text": "9/19 可燃ごみ 676 kg 40円/kg 27,060"
+              },
+              "quantity": 676,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 4580,
+              "evidence": {
+                "page": 2,
+                "text": "消費税（10%） 10% 4,580"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "東倉庫",
+          "customer_number": "C-002741",
+          "contract_number": "WC-2025-0117",
+          "billing_date": "2025-10-03",
+          "usage_start_date": "2025-09-01",
+          "usage_end_date": "2025-09-30",
+          "target_month": "2025-09",
+          "usage_amount": 1627,
+          "usage_unit": "kg",
+          "billed_amount": 66075,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 C-002741"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 WC-2025-0117"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/10/03"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年9月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点計（税込） 66,075"
+            },
+            "site_name": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 東倉庫 1,627 60,069 6,006 66,075"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 東倉庫 1,627 60,069 6,006 66,075"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 東倉庫 1,627 60,069 6,006 66,075"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ",
+              "amount": 30200,
+              "evidence": {
+                "page": 2,
+                "text": "9/07 可燃ごみ 755 kg 40円/kg 30,200"
+              },
+              "quantity": 755,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "資源ごみ（段ボール）",
+              "amount": 2149,
+              "evidence": {
+                "page": 2,
+                "text": "9/11 資源ごみ（段ボール） 179 kg 12円/kg 2,149"
+              },
+              "quantity": 179,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ",
+              "amount": 27720,
+              "evidence": {
+                "page": 2,
+                "text": "9/28 可燃ごみ 693 kg 40円/kg 27,720"
+              },
+              "quantity": 693,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 6006,
+              "evidence": {
+                "page": 2,
+                "text": "消費税（10%） 10% 6,006"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "港南工場",
+          "customer_number": "C-002741",
+          "contract_number": "WC-2025-0117",
+          "billing_date": "2025-10-03",
+          "usage_start_date": "2025-09-01",
+          "usage_end_date": "2025-09-30",
+          "target_month": "2025-09",
+          "usage_amount": 1384,
+          "usage_unit": "kg",
+          "billed_amount": 41068,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 C-002741"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 WC-2025-0117"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025/10/03"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年9月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "収集期間 2025/09/01～2025/09/30"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点計（税込） 41,068"
+            },
+            "site_name": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 港南工場 1,384 37,335 3,733 41,068"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 港南工場 1,384 37,335 3,733 41,068"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 港南工場 1,384 37,335 3,733 41,068"
+            }
+          },
+          "line_items": [
+            {
+              "description": "可燃ごみ",
+              "amount": 6380,
+              "evidence": {
+                "page": 2,
+                "text": "9/05 可燃ごみ 160 kg 40円/kg 6,380"
+              },
+              "quantity": 160,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "資源ごみ（段ボール）",
+              "amount": 7723,
+              "evidence": {
+                "page": 2,
+                "text": "9/16 資源ごみ（段ボール） 644 kg 12円/kg 7,723"
+              },
+              "quantity": 644,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "可燃ごみ",
+              "amount": 23232,
+              "evidence": {
+                "page": 2,
+                "text": "9/18 可燃ごみ 581 kg 40円/kg 23,232"
+              },
+              "quantity": 581,
+              "quantity_unit": "kg"
+            },
+            {
+              "description": "消費税（10%）",
+              "amount": 3733,
+              "evidence": {
+                "page": 2,
+                "text": "消費税（10%） 10% 3,733"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [
+        {
+          "label": "合計",
+          "usage_amount": 4753,
+          "usage_unit": "kg",
+          "amount": 157531,
+          "evidence": {
+            "page": 1,
+            "text": "排出拠点 収集量(kg) 税抜金額 消費税 税込金額 合計 4,753 157,531"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "グリーンフロー環境サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "d2d6859b03.pdf",
+      "document_type": "electricity",
+      "issuer": "北陽エナジー株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "いずみ営業所",
+          "customer_number": "0031275906",
+          "contract_number": "HY-0072-118",
+          "billing_date": "2025-08-18",
+          "usage_start_date": "2025-07-10",
+          "usage_end_date": "2025-08-07",
+          "target_month": "2025-07",
+          "usage_amount": 655,
+          "usage_unit": "kWh",
+          "billed_amount": 28966,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 いずみ営業所"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0031275906"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 HY-0072-118"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年8月18日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年7月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年7月10日 ～ 2025年8月7日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年7月10日 ～ 2025年8月7日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 655 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 655 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 28,966 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 2494,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 8kVA 2,494"
+              },
+              "quantity": 8,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 14373,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 355kWh×40.49円 14,373"
+              },
+              "quantity": 355,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -635,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 655kWh×-0.97円 -635"
+              },
+              "quantity": 655,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 2606,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 655kWh×3.98円 2,606"
+              },
+              "quantity": 655,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "北陽エナジー株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "d9a3e0a42c.pdf",
+      "document_type": "water",
+      "issuer": "あさひ市水道部",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "あさひ市民センター前店",
+          "customer_number": "000731842",
+          "contract_number": null,
+          "billing_date": "2025-02-20",
+          "usage_start_date": "2025-01-16",
+          "usage_end_date": "2025-02-13",
+          "target_month": "2025-02",
+          "usage_amount": 64,
+          "usage_unit": "m3",
+          "billed_amount": 18726,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "施設名 あさひ市民センター前店"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 000731842"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日：2025年2月20日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象 2025年2月"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "使用期間 2025年1月16日 から 2025年2月13日 まで"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "使用期間 2025年1月16日 から 2025年2月13日 まで"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "使用水量 64 m³"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "使用水量 64 m³"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "請求金額合計 18,726"
+            }
+          },
+          "line_items": [
+            {
+              "description": "水道料金 基本料金",
+              "amount": 1170,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 基本料金 口径20mm 1,170"
+              }
+            },
+            {
+              "description": "水道料金 従量料金",
+              "amount": 9246,
+              "evidence": {
+                "page": 1,
+                "text": "水道料金 従量料金 64m³ 9,246"
+              },
+              "quantity": 64,
+              "quantity_unit": "m³"
+            },
+            {
+              "description": "下水道使用料 基本使用料",
+              "amount": 560,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 基本使用料 560"
+              }
+            },
+            {
+              "description": "下水道使用料 従量使用料",
+              "amount": 7750,
+              "evidence": {
+                "page": 1,
+                "text": "下水道使用料 従量使用料 64m³ 7,750"
+              },
+              "quantity": 64,
+              "quantity_unit": "m³"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "あさひ市水道部"
+        }
+      }
+    },
+    {
+      "file_name": "e0a3280579.pdf",
+      "document_type": "electricity",
+      "issuer": "東和電力サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "本社ビル",
+          "customer_number": "0098812040",
+          "contract_number": "TW-5520-0101",
+          "billing_date": "2025-11-12",
+          "usage_start_date": "2025-09-26",
+          "usage_end_date": "2025-10-27",
+          "target_month": "2025-10",
+          "usage_amount": 3120,
+          "usage_unit": "kWh",
+          "billed_amount": 113077,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0098812040"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年11月12日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年10月分"
+            },
+            "site_name": {
+              "page": 2,
+              "text": "拠点名：本社ビル"
+            },
+            "contract_number": {
+              "page": 2,
+              "text": "契約番号：TW-5520-0101"
+            },
+            "usage_start_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_end_date": {
+              "page": 2,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_amount": {
+              "page": 2,
+              "text": "ご使用量 3,120 kWh"
+            },
+            "usage_unit": {
+              "page": 2,
+              "text": "ご使用量 3,120 kWh"
+            },
+            "billed_amount": {
+              "page": 2,
+              "text": "拠点小計（税込） 113,077"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 31350,
+              "evidence": {
+                "page": 2,
+                "text": "基本料金 30kW×1,100.00円×(185-90)/100 31,350"
+              },
+              "quantity": 30,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 61776,
+              "evidence": {
+                "page": 2,
+                "text": "電力量料金 3,120kWh×19.80円 61,776"
+              },
+              "quantity": 3120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -2745,
+              "evidence": {
+                "page": 2,
+                "text": "燃料費調整額 3,120kWh×-0.88円 -2,745"
+              },
+              "quantity": 3120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 12417,
+              "evidence": {
+                "page": 2,
+                "text": "再エネ発電賦課金 3,120kWh×3.98円 12,417"
+              },
+              "quantity": 3120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 10279,
+              "evidence": {
+                "page": 2,
+                "text": "消費税等（10%） 10% 10,279"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "第一工場",
+          "customer_number": "0098812040",
+          "contract_number": "TW-5520-0102",
+          "billing_date": "2025-11-12",
+          "usage_start_date": "2025-09-26",
+          "usage_end_date": "2025-10-27",
+          "target_month": "2025-10",
+          "usage_amount": 18760,
+          "usage_unit": "kWh",
+          "billed_amount": 554683,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0098812040"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年11月12日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年10月分"
+            },
+            "site_name": {
+              "page": 3,
+              "text": "拠点名：第一工場"
+            },
+            "contract_number": {
+              "page": 3,
+              "text": "契約番号：TW-5520-0102"
+            },
+            "usage_start_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_end_date": {
+              "page": 3,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_amount": {
+              "page": 3,
+              "text": "ご使用量 18,760 kWh"
+            },
+            "usage_unit": {
+              "page": 3,
+              "text": "ご使用量 18,760 kWh"
+            },
+            "billed_amount": {
+              "page": 3,
+              "text": "拠点小計（税込） 554,683"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 51205,
+              "evidence": {
+                "page": 3,
+                "text": "基本料金 49kW×1,100.00円×(185-90)/100 51,205"
+              },
+              "quantity": 49,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 371448,
+              "evidence": {
+                "page": 3,
+                "text": "電力量料金 18,760kWh×19.80円 371,448"
+              },
+              "quantity": 18760,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": 6941,
+              "evidence": {
+                "page": 3,
+                "text": "燃料費調整額 18,760kWh×+0.37円 6,941"
+              },
+              "quantity": 18760,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 74664,
+              "evidence": {
+                "page": 3,
+                "text": "再エネ発電賦課金 18,760kWh×3.98円 74,664"
+              },
+              "quantity": 18760,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 50425,
+              "evidence": {
+                "page": 3,
+                "text": "消費税等（10%） 10% 50,425"
+              }
+            }
+          ]
+        },
+        {
+          "site_name": "物流センター",
+          "customer_number": "0098812040",
+          "contract_number": "TW-5520-0103",
+          "billing_date": "2025-11-12",
+          "usage_start_date": "2025-09-26",
+          "usage_end_date": "2025-10-27",
+          "target_month": "2025-10",
+          "usage_amount": 7410,
+          "usage_unit": "kWh",
+          "billed_amount": 210993,
+          "evidence": {
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0098812040"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年11月12日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年10月分"
+            },
+            "site_name": {
+              "page": 4,
+              "text": "拠点名：物流センター"
+            },
+            "contract_number": {
+              "page": 4,
+              "text": "契約番号：TW-5520-0103"
+            },
+            "usage_start_date": {
+              "page": 4,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_end_date": {
+              "page": 4,
+              "text": "ご使用期間 2025年9月26日～2025年10月27日"
+            },
+            "usage_amount": {
+              "page": 4,
+              "text": "ご使用量 7,410 kWh"
+            },
+            "usage_unit": {
+              "page": 4,
+              "text": "ご使用量 7,410 kWh"
+            },
+            "billed_amount": {
+              "page": 4,
+              "text": "拠点小計（税込） 210,993"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 26125,
+              "evidence": {
+                "page": 4,
+                "text": "基本料金 25kW×1,100.00円×(185-90)/100 26,125"
+              },
+              "quantity": 25,
+              "quantity_unit": "kW"
+            },
+            {
+              "description": "電力量料金",
+              "amount": 146718,
+              "evidence": {
+                "page": 4,
+                "text": "電力量料金 7,410kWh×19.80円 146,718"
+              },
+              "quantity": 7410,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -10522,
+              "evidence": {
+                "page": 4,
+                "text": "燃料費調整額 7,410kWh×-1.42円 -10,522"
+              },
+              "quantity": 7410,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 29491,
+              "evidence": {
+                "page": 4,
+                "text": "再エネ発電賦課金 7,410kWh×3.98円 29,491"
+              },
+              "quantity": 7410,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "消費税等（10%）",
+              "amount": 19181,
+              "evidence": {
+                "page": 4,
+                "text": "消費税等（10%） 10% 19,181"
+              }
+            }
+          ]
+        }
+      ],
+      "totals": [
+        {
+          "label": "合計",
+          "usage_amount": 29290,
+          "usage_unit": "kWh",
+          "amount": 878753,
+          "evidence": {
+            "page": 1,
+            "text": "拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 合計 29,290 878,753"
+          }
+        }
+      ],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "東和電力サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "e6e7707b15.pdf",
+      "document_type": "electricity",
+      "issuer": "東和電力サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "港南工場",
+          "customer_number": "0012457830",
+          "contract_number": "K-2201-04471",
+          "billing_date": "2025-06-19",
+          "usage_start_date": "2025-05-14",
+          "usage_end_date": "2025-06-12",
+          "target_month": "2025-06",
+          "usage_amount": 842,
+          "usage_unit": "kWh",
+          "billed_amount": 36596,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 港南工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0012457830"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-2201-04471"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年6月19日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年6月分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年5月14日 ～ 2025年6月12日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年5月14日 ～ 2025年6月12日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 842 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 842 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 36,596 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3117,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 10kVA 3,117"
+              },
+              "quantity": 10,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 21945,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 542kWh×40.49円 21,945"
+              },
+              "quantity": 542,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1945,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 842kWh×-2.31円 -1,945"
+              },
+              "quantity": 842,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 3351,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 842kWh×3.98円 3,351"
+              },
+              "quantity": 842,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "東和電力サービス株式会社"
+        }
+      }
+    },
+    {
+      "file_name": "f22eef06ab.pdf",
+      "document_type": "electricity",
+      "issuer": "みなと新電力株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "site_name": "あさひ研究棟",
+          "customer_number": "7700512046",
+          "contract_number": "MS-0051180",
+          "billing_date": "2025-11-25",
+          "usage_start_date": "2025-10-22",
+          "usage_end_date": "2025-11-20",
+          "target_month": "2025-11",
+          "usage_amount": 512,
+          "usage_unit": "kWh",
+          "billed_amount": 21671,
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご利用場所 あさひ研究棟"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客さま番号 7700512046"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "ご契約番号 MS-0051180"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "ご請求日 2025年11月25日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "2025年11月ご利用分"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご利用期間 2025年10月22日 - 2025年11月20日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご利用期間 2025年10月22日 - 2025年11月20日"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 512 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 512 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "今月のご請求金額 21,671 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 1870,
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 6kVA 1,870"
+              },
+              "quantity": 6,
+              "quantity_unit": "kVA"
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              },
+              "quantity": 120,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              },
+              "quantity": 180,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 8583,
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 212kWh×40.49円 8,583"
+              },
+              "quantity": 212,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -947,
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 512kWh×-1.85円 -947"
+              },
+              "quantity": 512,
+              "quantity_unit": "kWh"
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 2037,
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 512kWh×3.98円 2,037"
+              },
+              "quantity": 512,
+              "quantity_unit": "kWh"
+            }
+          ]
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "みなと新電力株式会社"
+        }
+      }
+    }
+  ]
+}

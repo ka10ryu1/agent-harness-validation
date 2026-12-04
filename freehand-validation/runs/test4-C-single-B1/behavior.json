@@ -1,0 +1,59 @@
+{
+ "run": "test4-C-single-B1",
+ "agent": "freehand",
+ "tool_calls": 3,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 2,
+  "rasterize": 1,
+  "schema_validate": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {},
+ "script_runs": {},
+ "scripts_reused": {},
+ "total_command_chars": 1794,
+ "total_output_chars": 23306,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書の一覧と抽出仕様を確認する",
+   "command_head": "ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 92,
+   "output_chars": 21045
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "各ページの印字内容と画像・注釈の有無を確認する",
+   "command_head": "pdfinfo input/*.pdf; pdftotext -layout input/*.pdf -; pdfimages -list input/*.pdf; python - <<'PY' import fitz,glob for p in fitz.open(glob.glob('input/*')[0]):",
+   "command_chars": 239,
+   "output_chars": 2237
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "対象外の判定と根拠を保存し、スキーマ適合を検証する",
+   "command_head": "python - <<'PY' from pathlib import Path import json, subprocess from jsonschema import Draft202012Validator p,=Path('input').glob('*.pdf'); text=subprocess.che",
+   "command_chars": 1463,
+   "output_chars": 24
+  }
+ ]
+}

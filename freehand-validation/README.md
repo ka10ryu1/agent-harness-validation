@@ -29,12 +29,15 @@ freehand-validation/
 │   ├── run_codex_task.sh      # 同条件で Codex CLI を実行（比較用）
 │   ├── metrics.py / metrics_codex.py / sanitize_logs.py
 │   ├── external_check.sh / external_check_test2.sh   # 成果物の外部検証（サンドボックス内で実行）
-├── tasks/                     # 検証プロンプト・合成データ生成・正解データ・外部検証スクリプト
+│   ├── setup_ocr.sh           # Test 4 用：Poppler・Tesseract（jpn）・日本語フォント・PyMuPDF/OpenCV（管理者権限不要）
+│   ├── run_test4.sh           # Test 4 用：帳票を選んで実行（入力と仕様は読み取り専用、run ごとに新しいエージェントホーム）→ 外部評価
+│   ├── verify_test4_isolation.sh  # Test 4 の隔離を 14 項目で確認
+├── tasks/                     # 検証プロンプト・合成データ生成・正解データ・外部検証スクリプト（Test 4 は tasks/test4/README.md）
 ├── runs/<run>/work            # 各タスクでエージェントに与えた作業ディレクトリ（成果物）
 ├── runs/<run>/metrics.json    # 実測指標
 ├── logs/<run>/                # 機密情報をマスクしたログ（raw ログは runs/<run>/raw、Git 管理外）
 ├── docker/Dockerfile, compose.yaml   # Docker 導入後の代替手段（未検証、§7）
-├── versions.lock.txt          # インストールしたバージョン一覧
+├── versions.lock.txt          # インストールしたバージョン一覧（Test 4 のツールは versions.ocr.lock.txt）
 └── .freehand-home/ .codex-home/      # 認証情報・セッション（Git 管理外、権限 700）
 ```
 
@@ -68,6 +71,7 @@ freehand-validation/
 cd freehand-validation
 ./scripts/setup.sh            # uv 0.13.8（SHA256 検証）→ CPython 3.12 → freehand-ai==0.1.1 + pytest
 ./scripts/verify-sandbox.sh   # 全項目 PASS を確認
+./scripts/setup_ocr.sh        # Test 4（AI-OCR）を行う場合のみ。apt-get download + dpkg -x で .tools/ocr に展開（sudo 不要）
 ```
 
 バージョンは `UV_VERSION`, `PYTHON_VERSION`, `FREEHAND_VERSION` 環境変数で変更可能。結果は `versions.lock.txt` に記録される。
@@ -112,6 +116,9 @@ W=runs/myproject                                         # Freehand に触らせ
   → `runs/<run名>/work` が作業場所、`metrics.json` が指標、`logs/<run名>/` がマスク済みログ。
   - run 名は毎回新しくする（実行済みの run 名は拒否される）。`work/` に事前に置いたファイルは、エージェントの初期状態としてそのまま渡される。
   - 終了コードはエージェント実行のもの（成功 0、タイムアウト 124）。ログと指標は失敗時も回収される。
+- Test 4（AI-OCR）：`./scripts/run_test4.sh <run名> <帳票キー,…|all> [freehand|codex] [model] [effort] [timeout分]`
+  → `runs/<run名>/evaluation.md`（精度・BPO 指標）、`behavior.md`（行動分析）。詳細は [tasks/test4/README.md](tasks/test4/README.md)。
+  サンドボックスのオプション：`FH_OCR=1`（OCR ツールを読み取り専用でマウント）、`FH_RO_BINDS="<ホスト側>:/work/<パス> …"`（読み取り専用の追加マウント）、`FH_HOME` / `CX_HOME`（エージェントホームの切り替え）。
 - 外部検証：`./scripts/external_check.sh <test> <run名>`（Test 1）、`./scripts/external_check_test2.sh <run名> <adapter> "<ソース>"`（Test 2）。
   サンドボックス内で実行し、不合格があれば非ゼロで終了する。
 
@@ -148,6 +155,7 @@ WORKDIR=runs/myproject docker compose run --rm freehand -p "..."
 | `bwrap: setting up uid map: Permission denied` | AppArmor 等で unprivileged user namespace が無効。`sysctl kernel.apparmor_restrict_unprivileged_userns` を確認（変更は管理者権限）|
 | サインインでブラウザが「接続できません」| WSL2 の localhost 転送が無効。`.wslconfig` の `localhostForwarding=true`（または networkingMode=mirrored）を確認。`login.sh` を WSL 内のブラウザ無しで再実行し URL を開き直す |
 | ログイン URL が出力されない | 出力がバッファされている。`fh-sandbox.sh` は `PYTHONUNBUFFERED=1` を設定済み |
+| エージェントが過去の run のセッション（トランスクリプト）を読める | 共有の `.freehand-home` には全セッションが残り、`/freehand-home/sessions` としてサンドボックス内から見える。正解・過去の結果を見せたくない検証では、`run_test4.sh` のように run ごとに新しいホーム（サインイン情報だけ複製）を `FH_HOME` で渡す |
 | `-c` / `sessions` に別テストのセッションが混ざる | サンドボックス内では全プロジェクトの cwd が `/work` になるため、Freehand は同じフォルダとみなす。継続は `--resume <ID>` で指定する。分離したい場合は `FH_HOME=... ./scripts/fh-sandbox.sh` でホームを分ける |
 | `--resume ID --fork -p ...` で元のセッションが変わる | v0.1.1 の不具合（ヘッドレスでは `--fork` が無視される）。対話モードで `/fork` を使う |
 | `Usage limit reached on your ChatGPT plan` | プランの上限。時間をおくか https://chatgpt.com/settings/usage を確認 |

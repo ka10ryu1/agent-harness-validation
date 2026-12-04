@@ -1,0 +1,116 @@
+$ cat > work/auditocr.py <<'PY'
+import fitz,cv2,numpy as np,glob,os
+for f in glob.glob('input/*'):
+ d=fitz.open(f)
+ if d[0].get_text():continue
+ for i,p in enumerate(d):
+  im=cv2.imdecode(np.frombuffer(d.extract_image(p.get_images()[0][0])['image'],np.uint8),0)
+  if im.shape[1]>im.shape[0]:im=cv2.rotate(im,cv2.ROTATE_90_COUNTERCLOCKWISE)
+  if im.shape[1]<1000:im=cv2.resize(im,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC)
+  # estimate table skew and remove long rules
+  ed=cv2.Canny(im,50,150);ls=cv2.HoughLinesP(ed,1,np.pi/1800,125,minLineLength=250,maxLineGap=10);angs=[np.arctan2(y2-y1,x2-x1)*180/np.pi for [[x1,y1,x2,y2]] in ls];a=np.median([v for v in angs if abs(v)<3]);im=cv2.warpAffine(im,cv2.getRotationMatrix2D((im.shape[1]/2,im.shape[0]/2),a,1),im.shape[::-1],borderValue=255)
+  _,bin=cv2.threshold(im,0,255,cv2.THRESH_BINARY_INV|cv2.THRESH_OTSU);mask=cv2.bitwise_or(cv2.morphologyEx(bin,cv2.MORPH_OPEN,np.ones((1,60),np.uint8)),cv2.morphologyEx(bin,cv2.MORPH_OPEN,np.ones((45,1),np.uint8)));im[cv2.dilate(mask,np.ones((3,3),np.uint8))>0]=255
+  cv2.imwrite('work/aud'+f[6:10]+str(i)+'.png',im)
+PY
+python work/auditocr.py; ls work/aud*.png | xargs -P 4 -I@ sh -c 'OMP_THREAD_LIMIT=1 tesseract "$1" "${1%.png}" -l jpn+eng --psm 6 2>/dev/null' sh @; for f in work/aud{0cd*,0e98*,6895*,5c9*,4f14*}.txt; do echo ====;cat "$f";done
+/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3860: RuntimeWarning: Mean of empty slice.
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/home/<user>/Work/agent-harness-validation/freehand-validation/.tools/ocr-venv/lib/python3.12/site-packages/numpy/_core/_methods.py:145: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+====
+西海県いずみ広域水道企業団                                                                上下水道料金 請求書
+MRT AMRB4-S 0120-000-627
+YVI4 AMERASH 様                                   請求日 : 2025年12月12晶
+東和県あさひ市中央5-6-7
+
+お客様番号                0211-40-0068
+
+施設名                      いずみ駅前店
+
+対象                         2025年12月
+
+検針区分                   毎月検針
+
+使用期間              2025年11月5日 から 2025年12月3日 まで
+
+使用水量                 29 m
+
+Hane                                                     計算                                  金額 (8)
+
+水道料金 基本料金                                           220mm                                                         1,170
+
+水道料金従量料金 29m                                        |                       2,967
+PR ae                                                                                 |                          560
+
+下水道人用料 従量使用科                                   29m?                                        |                       2,360
+RAMA                                                    |                                                    |                          7,057
+
+上記人金額には消費税等 641 円が含まれています。
+====
+電気料金請求書 兼 ご使用量のお知らせ
+さくら電灯合同会社                                            〒100-0006
+西海県ひかり市栄町2-11                                                      北陽県いずみ市工業団地4
+TEL 0120-000-912
+登録番号 9709916312706                               コハク電子工業株式会社 御中
+請求日 2025/04/22
+お客さま番号       0004418263                                   契約番号              SD-118-2275
+ご使用場所        ひかり加工センター                        ご契約種別          低圧電力
+所在地               西海県ひかり市新浜3-3                          供給地点特定番号     1003 2445 1579 9218 7326 10
+ご使用期間           2025/03/18 ~ 2025/04/16                     対象月                    2025/04分
+検針日               2025/04/17                                    契約容量               12kW
+ご使用量                                                     ご請求金額 (税込)
+1,936 kwh                                         58,643 丘
+一 料金内訳
+基本料金                                                           12kWx1.100.00円x(185-90)/100                          12,540
+電力量料金                                                                        1.936kWhx18.50円                          35,816
+燃料費調整額                                                                               1.936kWhx-1.42円                              -2,749
+FEL AFAR                                                                          1,936kWhx3.98F9                               7,705
+消費税等 (10%)                                                                            10%                         5,331
+合計                                                                                                                                             58,643
+日座振替予定日 2025/05/12
+※ 本帳杯は検証用に生成した架空のサンプルです (REORRH - MELIMRHY EA)
+====
+====
+oD a A Se                                                               Ph Wk ee
+ee                                           Heeger:
+100-0006
+北陽県いずみ市工業団地4                                                         今月のご請求金額
+コハク電子工業株式会社 tk
+55,030
+2025年5月ご利用分
+お客さま番号                                    ご契約番号                                      ご利用場所
+7700604418                               MS-0062395                               みなと物流倉庫
+ご利用期間               2025年4月21日 - 2025年5月20日
+ご請求日               2025年5月26日
+お支払期限             2025年6月25日
+料金プラン         従量電灯C 15kVA
+ご使用量                                                 前年同月                 1,166 kWh
+1,204 kwh
+基本料金                                                                                           15kVA                                                                      4,676
+電力量料金 (第1段階)                             120kWhx29.80円                      3,576
+電力量料金 (第2段階)                             180kWhx36.40円                      6,552
+電力量料金 (第3段階)                            904kWhx40.49円                     36,602
+燃料費調整額                                                 1204kWhx-0.97円                              -1,167
+BLARBRRE                                             1204kWhx3.98円                               4.791
+合計 (税込)                                                                                             55,030
+うち消費税等 5.002円
+K 本帳票は検証用に生成した架空のサンブルです- (REOWRS - MECSMRHY EA)
+====
+廃棄物収集運搬・処分 委託料金明細書
+サンライブズ物産株式会社殿                                                        エコサイクル産業株式会社
+北陽県いずみ市工業団地12
+TEL 0120-000-846 許可番号 第0123045678号
+お客様番号     E-0091527                        発行日       2025.04.07
+契約番号       EC-2023-118                       対象年月      2025年3月
+排出場所      いずみ食品工場                     収集期間     2025.03.01-2025.03.31
+収集日                区分           数量      単位       単価            金額(円)
+3/01     一般廃棄物 (可燃)                       722 kg          36円/kg            25,992
+3/07    一般廃棄物 (不燃)                     750.8 kg          61円/kg            45,798
+3/10    一般廃棄物 (可燃)                       110 kg          36円/kg             3.960
+3/11     一般廃棄物 (不燃)                        89 kg          61円/kg             5,429
+3/15    一般廃棄物 (可燃)                     859.7 kg          36円/kg            30,949
+消費税 (10%)                                               10%            11,212
+総重量                             2.531.5 kg
+税抜金額                           112.128 円
+ご請求額(税込)                      123.340 円
+※ 本帳票は検証用に生成した架空のサンプルです (実在の事業者・所客とは関係ありません)

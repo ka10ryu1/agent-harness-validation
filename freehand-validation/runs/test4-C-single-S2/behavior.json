@@ -1,0 +1,138 @@
+{
+ "run": "test4-C-single-S2",
+ "agent": "freehand",
+ "tool_calls": 9,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 1,
+  "rasterize": 2,
+  "ocr_tesseract": 4,
+  "transcript_edit": 2,
+  "image_preprocess": 1,
+  "crop_region": 1,
+  "write_script": 2,
+  "schema_validate": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {
+  "rows.py": 1,
+  "extract.py": 1
+ },
+ "script_runs": {
+  "rows.py": 1,
+  "extract.py": 1
+ },
+ "scripts_reused": {},
+ "total_command_chars": 4337,
+ "total_output_chars": 29365,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書一覧と業務ルールを確認する",
+   "command_head": "pwd; ls -la; ls -lh input spec output; cat spec/business_rules.md",
+   "command_chars": 65,
+   "output_chars": 6338
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "出力スキーマの項目と制約を確認する",
+   "command_head": "cat spec/invoice_extraction.schema.json",
+   "command_chars": 39,
+   "output_chars": 14967
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "PDFのページ構成と文字・画像の配置を調べる",
+   "command_head": "pdfinfo input/*.pdf; pdftotext -layout input/*.pdf -; pdfimages -list input/*.pdf",
+   "command_chars": 81,
+   "output_chars": 607
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "transcript_edit"
+   ],
+   "description": "埋め込み画像を取り出して日本語OCRで印字を読む",
+   "command_head": "mkdir -p scratch; pdfimages -j input/*.pdf scratch/page; tesseract scratch/page-000.jpg stdout -l jpn+eng --psm 6; python - <<'PY' import json,glob p=glob.glob(",
+   "command_chars": 302,
+   "output_chars": 958
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "画像を確認するための表示形式を調べる",
+   "command_head": "python - <<'PY' import json,glob p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];d=json.load(open(p));print(str(d['items'][-1])[:1500]); print(str(d",
+   "command_chars": 184,
+   "output_chars": 521
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "別のOCR設定で項目と表を読み取り、色付き注記の位置を調べる",
+   "command_head": "tesseract scratch/page-000.jpg stdout -l jpn --psm 11; python - <<'PY' import cv2,numpy as np im=cv2.imread('scratch/page-000.jpg');a=cv2.cvtColor(im,cv2.COLOR_",
+   "command_chars": 482,
+   "output_chars": 888
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "image_preprocess",
+    "crop_region",
+    "write_script"
+   ],
+   "description": "見出し・利用期間・料金明細を行ごとに拡大して再読する",
+   "command_head": "cat > scratch/rows.py <<'PY' from PIL import Image,ImageOps import pytesseract as t im=Image.open('scratch/page-000.jpg') for x1,x2,y1,y2 in [(0,1654,90,155),(9",
+   "command_chars": 517,
+   "output_chars": 1192
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [],
+   "description": "使用水量の右側の小さな単位記号を画素形状で照合する",
+   "command_head": "python - <<'PY' import cv2 as c, numpy as n im=c.imread('scratch/page-000.jpg',0);a=im[900:990,:];s=c.connectedComponentsWithStats(n.uint8(a<150))[2][1:];print(",
+   "command_chars": 281,
+   "output_chars": 3875
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "根拠付きの抽出結果と報告書を保存し、スキーマと金額を検証する",
+   "command_head": "cat > scratch/extract.py <<'PY' import json from pathlib import Path from jsonschema import Draft202012Validator def ev(text): return {'page':1,'text':text} fie",
+   "command_chars": 2386,
+   "output_chars": 19
+  }
+ ]
+}

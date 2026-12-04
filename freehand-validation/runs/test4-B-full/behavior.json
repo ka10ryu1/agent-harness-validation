@@ -1,0 +1,265 @@
+{
+ "run": "test4-B-full",
+ "agent": "freehand",
+ "tool_calls": 11,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 1,
+  "text_layer": 2,
+  "transcript_edit": 2,
+  "rasterize": 1,
+  "write_script": 4,
+  "ocr_tesseract": 1,
+  "orientation_osd": 1,
+  "rotate_deskew": 1,
+  "schema_validate": 2,
+  "verify_crosscheck": 4
+ },
+ "image_views": 3,
+ "images_viewed": 13,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 4,
+   "viewed": [
+    {
+     "kb": 151,
+     "h": 1684,
+     "w": 1191
+    },
+    {
+     "kb": 269,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 269,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 191,
+     "h": 1684,
+     "w": 1191
+    },
+    {
+     "kb": 277,
+     "h": 1685,
+     "w": 1191
+    }
+   ],
+   "images_before": 0,
+   "images_after": 5,
+   "tokens_before": 23065,
+   "tokens_after_est": 30697
+  },
+  {
+   "turn": 5,
+   "viewed": [
+    {
+     "kb": 264,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 263,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 238,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 254,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 289,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 251,
+     "h": 1685,
+     "w": 1191
+    },
+    {
+     "kb": 240,
+     "h": 1685,
+     "w": 1191
+    }
+   ],
+   "images_before": 5,
+   "images_after": 12,
+   "tokens_before": 35688,
+   "tokens_after_est": 46391
+  },
+  {
+   "turn": 6,
+   "viewed": [
+    {
+     "kb": 170,
+     "h": 1685,
+     "w": 1191
+    }
+   ],
+   "images_before": 12,
+   "images_after": 13,
+   "tokens_before": 52940,
+   "tokens_after_est": 54487
+  }
+ ],
+ "scripts_written": {
+  "img.py": 1,
+  "view.py": 1,
+  "scan.py": 1,
+  "extract.py": 1,
+  "check.py": 1
+ },
+ "script_runs": {
+  "img.py": 1,
+  "view.py": 3,
+  "extract.py": 2,
+  "check.py": 2
+ },
+ "scripts_reused": {
+  "view.py": 3,
+  "extract.py": 2,
+  "check.py": 2
+ },
+ "total_command_chars": 18414,
+ "total_output_chars": 82897,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力帳票、業務ルール、出力仕様を確認する",
+   "command_head": "ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 92,
+   "output_chars": 22730
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer"
+   ],
+   "description": "全ページの文字層を抽出し、帳票の構成を調べる",
+   "command_head": "mkdir -p tmp; for p in input/*; do id=$(basename \"$p\" .pdf); pdftotext -layout \"$p\" tmp/$id.txt; echo $id $(pdfinfo \"$p\"|grep Pages) $(wc -c < tmp/$id.txt) $(he",
+   "command_chars": 199,
+   "output_chars": 40126
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "画像の解像度、回転、ページ別明細の構造を確認する",
+   "command_head": "python - <<'PY' import fitz,glob for f in sorted(glob.glob('input/*')): d=fitz.open(f);print(f,[(p.rotation,[i[2:4] for i in p.get_images()],len(p.get_drawings(",
+   "command_chars": 275,
+   "output_chars": 6456
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "画像帳票と文字層に重なる注記をページごとに確認する",
+   "command_head": "cat > tmp/img.py <<'PY' import fitz, glob,io from PIL import Image from pathlib import Path for f in sorted(glob.glob('input/*')): d=fitz.open(f) for i,p in enu",
+   "command_chars": 1002,
+   "output_chars": 14
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "orientation_osd"
+   ],
+   "description": "残りの画像帳票を読み取り、横向きページの回転方向を調べる",
+   "command_head": "identify tmp/5c*.jpg; tesseract tmp/5c*jpg stdout --psm 0 2>/dev/null; python tmp/view.py 689 88f cc3 d2d d9a f22",
+   "command_chars": 113,
+   "output_chars": 186
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "rotate_deskew"
+   ],
+   "description": "横向きの帳票を正立させ、印字欄を確認する",
+   "command_head": "python - <<'PY' from PIL import Image import glob a=Image.open(glob.glob('tmp/5c*jpg')[0]);print(a.size);a.transpose(Image.Transpose.ROTATE_90).save('tmp/rot.jp",
+   "command_chars": 189,
+   "output_chars": 27
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "画像帳票の印字値、表見出し、明細行をページ別に転記する",
+   "command_head": "cat > tmp/scan.py <<'PY' # Transcriptions from the printed fields on rendered pages. Two spaces separate table columns. scan={ '0cd':'''西海県いずみ広域水道企業団 請求日：2025年1",
+   "command_chars": 3919,
+   "output_chars": 14
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "帳票別に値と根拠を構造化し、明細の照合とスキーマ検証を行う",
+   "command_head": "cat > tmp/extract.py <<'PY' from pathlib import Path import json,re,copy,calendar,collections from scan import scan from jsonschema import Draft202012Validator ",
+   "command_chars": 7527,
+   "output_chars": 4769
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "verify_crosscheck"
+   ],
+   "description": "根拠原文、利用期間、年間・拠点別の集計結果を点検する",
+   "command_head": "python - <<'PY' import json,collections x=json.load(open('output/results.json'))['documents'];print('counts',len(x),sum(len(d['records']) for d in x),sum(len(r[",
+   "command_chars": 570,
+   "output_chars": 7945
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "入力との一対一対応、根拠ページ、日付、集計値を検証する",
+   "command_head": "cat > tmp/check.py <<'PY' from pathlib import Path import json,fitz,collections,datetime,math from jsonschema import Draft202012Validator out=Path('output/resul",
+   "command_chars": 1916,
+   "output_chars": 257
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "verify_crosscheck"
+   ],
+   "description": "収集量の差異を記録し、最終検証結果と確認事項を報告書に保存する",
+   "command_head": "python - <<'PY' p='tmp/extract.py';s=open(p).read();i=s.index(\" if id=='88f':reason\");s=s[:i]+''' if id=='cc3': for i,r in enumerate(rs): detail_qty=sum(x['quan",
+   "command_chars": 2612,
+   "output_chars": 373
+  }
+ ]
+}

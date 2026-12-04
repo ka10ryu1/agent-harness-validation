@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "documents": [
+    {
+      "file_name": "e6e7707b15.pdf",
+      "document_type": "electricity",
+      "issuer": "東和電力サービス株式会社",
+      "status": "success",
+      "review_reasons": [],
+      "records": [
+        {
+          "evidence": {
+            "site_name": {
+              "page": 1,
+              "text": "ご使用場所 港南工場"
+            },
+            "customer_number": {
+              "page": 1,
+              "text": "お客様番号 0012457830"
+            },
+            "contract_number": {
+              "page": 1,
+              "text": "契約番号 K-2201-04471"
+            },
+            "billing_date": {
+              "page": 1,
+              "text": "請求日 2025年6月19日"
+            },
+            "usage_start_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年5月14日 ～ 2025年6月12日"
+            },
+            "usage_end_date": {
+              "page": 1,
+              "text": "ご使用期間 2025年5月14日 ～ 2025年6月12日"
+            },
+            "target_month": {
+              "page": 1,
+              "text": "対象年月 2025年6月分"
+            },
+            "usage_amount": {
+              "page": 1,
+              "text": "ご使用量 842 kWh"
+            },
+            "usage_unit": {
+              "page": 1,
+              "text": "ご使用量 842 kWh"
+            },
+            "billed_amount": {
+              "page": 1,
+              "text": "ご請求金額（税込） 36,596 円"
+            }
+          },
+          "line_items": [
+            {
+              "description": "基本料金",
+              "amount": 3117,
+              "quantity": 10,
+              "quantity_unit": "kVA",
+              "evidence": {
+                "page": 1,
+                "text": "基本料金 10kVA 3,117"
+              }
+            },
+            {
+              "description": "電力量料金（第1段階）",
+              "amount": 3576,
+              "quantity": 120,
+              "quantity_unit": "kWh",
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第1段階） 120kWh×29.80円 3,576"
+              }
+            },
+            {
+              "description": "電力量料金（第2段階）",
+              "amount": 6552,
+              "quantity": 180,
+              "quantity_unit": "kWh",
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第2段階） 180kWh×36.40円 6,552"
+              }
+            },
+            {
+              "description": "電力量料金（第3段階）",
+              "amount": 21945,
+              "quantity": 542,
+              "quantity_unit": "kWh",
+              "evidence": {
+                "page": 1,
+                "text": "電力量料金（第3段階） 542kWh×40.49円 21,945"
+              }
+            },
+            {
+              "description": "燃料費調整額",
+              "amount": -1945,
+              "quantity": 842,
+              "quantity_unit": "kWh",
+              "evidence": {
+                "page": 1,
+                "text": "燃料費調整額 842kWh×-2.31円 -1,945"
+              }
+            },
+            {
+              "description": "再エネ発電賦課金",
+              "amount": 3351,
+              "quantity": 842,
+              "quantity_unit": "kWh",
+              "evidence": {
+                "page": 1,
+                "text": "再エネ発電賦課金 842kWh×3.98円 3,351"
+              }
+            }
+          ],
+          "site_name": "港南工場",
+          "customer_number": "0012457830",
+          "contract_number": "K-2201-04471",
+          "billing_date": "2025-06-19",
+          "usage_start_date": "2025-05-14",
+          "usage_end_date": "2025-06-12",
+          "target_month": "2025-06",
+          "usage_amount": 842,
+          "usage_unit": "kWh",
+          "billed_amount": 36596
+        }
+      ],
+      "totals": [],
+      "evidence": {
+        "issuer": {
+          "page": 1,
+          "text": "東和電力サービス株式会社"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+$ mkdir -p work; for f in input/*; do n=$(basename "$f" .pdf); pdftotext -layout "$f" work/$n.txt; echo $n $(wc -c <work/$n.txt) $(head -c 100 work/$n.txt); done; python - <<'PY'
+import fitz,glob
+for f in sorted(glob.glob('input/*')):
+ d=fitz.open(f);print(f,len(d),[(p.rotation,len(p.get_images()),len(p.get_drawings())) for p in d]);
+ if not d[0].get_text().strip():
+  for i,p in enumerate(d):
+   pix=p.get_pixmap(matrix=fitz.Matrix(2.6,2.6));pix.save('work/'+f[6:-4]+'_'+str(i+1)+'.png')
+PY
+nohup bash -c 'for f in work/*.png; do echo "$f"; done | xargs -P4 -I% bash -c '\''OMP_THREAD_LIMIT=1 tesseract "$1" "${1%.png}" -l jpn+eng --psm 6 2>/dev/null'\'' _ %' >/tmp/ocrlog 2>&1 &
+08234ec931 2390 2025年 年間収集実績・請求額一覧 〒100-0001
+08c4f1dc9e 2901 電気ご使用量のお知らせ 兼 ご請求書 〒100-0006
+0cd8740a81 1 
+0e9826b953 1 
+1b59a261fe 2164 みなと新電力株式会社
+306a4bd690 1579 みずほ台市上下水道局 上下水道料
+3c89623501 1 
+3d85dd9863 2585 電気料金請求書（高圧） 〒100-0003
+437549ffe7 2592 請 求 書 〒100-0002
+4519e0b491 2561 請 求 書 〒100-0001
+4f14ea5e68 1 
+5c9fe319db 1 
+67e02f89a8 2364 水道料金・下水道使用料のお知らせ（請求書） 〒100-0001
+6895324fad 1 
+7787a6b95d 2297 水道料金・下水道使用料のお知らせ（請求書） 〒100-0005
+7d73a57a70 2291 水道料金・下水道使用料のお知らせ（2か月分） 〒100-0002
+88f46d43ab 1 
+8ed9c136ee 6055 電気料金請求書（一括） 〒100-0006
+92901d068e 3503 電気ご使用量のお知らせ 兼 ご請求書 〒100-0006
+9b499a41ba 2694 年間ご使用量・ご請求額のお知らせ（2024年度） 〒100-0001
+aa65b6dee4 2547 請 求 書 〒100-0003
+c314043c3a 2608 電気ご使用量のお知らせ 兼 ご請求書 〒100-0003
+c55c937828 3737 上下水道料金 請求明細（複数栓一括請求）
+ca7c82df36 2165 水道料金・下水道使用料のお知らせ（請求書） 〒100-0002
+cc38a8d12e 2 
+d2d6859b03 1 
+d9a3e0a42c 1 
+e0a3280579 5777 電気料金ご請求書（総括） 〒100-0004
+e6e7707b15 2694 電気ご使用量のお知らせ 兼 ご請求書 〒100-0006
+f22eef06ab 1 
+input/08234ec931.pdf 1 [(0, 0, 35)]
+input/08c4f1dc9e.pdf 1 [(0, 0, 39)]
+input/0cd8740a81.pdf 1 [(0, 1, 0)]
+input/0e9826b953.pdf 1 [(0, 1, 0)]
+input/1b59a261fe.pdf 1 [(0, 0, 16)]
+input/306a4bd690.pdf 1 [(0, 0, 23)]
+input/3c89623501.pdf 1 [(0, 1, 0)]
+input/3d85dd9863.pdf 1 [(0, 0, 36)]
+input/437549ffe7.pdf 1 [(0, 1, 32)]
+input/4519e0b491.pdf 1 [(0, 0, 32)]
+input/4f14ea5e68.pdf 1 [(0, 1, 0)]
+input/5c9fe319db.pdf 1 [(0, 1, 0)]
+input/67e02f89a8.pdf 1 [(0, 0, 27)]
+input/6895324fad.pdf 1 [(0, 1, 0)]
+input/7787a6b95d.pdf 1 [(0, 0, 27)]
+input/7d73a57a70.pdf 1 [(0, 0, 27)]
+input/88f46d43ab.pdf 1 [(0, 1, 0)]
+input/8ed9c136ee.pdf 3 [(0, 0, 15), (0, 0, 47), (0, 0, 24)]
+input/92901d068e.pdf 1 [(0, 0, 46)]
+input/9b499a41ba.pdf 1 [(0, 0, 37)]
+input/aa65b6dee4.pdf 1 [(0, 0, 32)]
+input/c314043c3a.pdf 1 [(0, 0, 29)]
+input/c55c937828.pdf 2 [(0, 0, 23), (0, 0, 24)]
+input/ca7c82df36.pdf 1 [(0, 0, 27)]
+input/cc38a8d12e.pdf 2 [(0, 1, 0), (0, 1, 0)]
+input/d2d6859b03.pdf 1 [(0, 1, 0)]
+input/d9a3e0a42c.pdf 1 [(0, 1, 0)]
+input/e0a3280579.pdf 4 [(0, 0, 15), (0, 0, 23), (0, 0, 23), (0, 0, 23)]
+input/e6e7707b15.pdf 1 [(0, 0, 29)]
+input/f22eef06ab.pdf 1 [(0, 1, 0)]

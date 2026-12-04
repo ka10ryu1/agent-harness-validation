@@ -1,0 +1,8 @@
+$ python - <<'PY'
+import fitz,glob,collections
+for p in fitz.open(glob.glob('input/*')[0]):
+ print(p.number+1, list(p.annots() or []),collections.Counter(tuple(i[0] for i in d['items']) for d in p.get_drawings()))
+PY
+1 [] Counter({('l',): 14, ('re',): 1})
+2 [] Counter({('l',): 43, ('re',): 4})
+3 [] Counter({('l',): 22, ('re',): 2})

@@ -1,0 +1,43 @@
+$ python - <<'PY'
+import json,collections
+x=json.load(open('output/results.json'))['documents'];print('counts',len(x),sum(len(d['records']) for d in x),sum(len(r['line_items']) for d in x for r in d['records']),sum(len(d['totals']) for d in x));
+for d in x:
+ for r in d['records'][:1]:print(d['file_name'],r['usage_start_date'],r['usage_end_date'],r['evidence'].get('billed_amount'),r['evidence'].get('target_month'),r['line_items'][:1]);
+ for t in d['totals']:print(t, 'check',sum(r['billed_amount'] for r in d['records']),sum(r['usage_amount'] for r in d['records']))
+PY
+counts 30 57 173 7
+08234ec931.pdf None None {'page': 1, 'text': '年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941'} {'page': 1, 'text': '年月 収集回数 収集量（kg） 請求金額（円・税込） 2025年1月 13回 1,806.9 102,941'} []
+{'label': '合計', 'usage_amount': 18091.3, 'usage_unit': 'kg', 'amount': 1044711, 'evidence': {'page': 1, 'text': '年月 収集回数 収集量（kg） 請求金額（円・税込） 合計 135回 18,091.3 1,044,711'}} check 1044711 18091.3
+08c4f1dc9e.pdf 2025-07-29 2025-08-27 {'page': 1, 'text': 'ご請求金額（税込） 44,265 円'} {'page': 1, 'text': '対象年月 2025年8月分'} [{'description': '基本料金', 'amount': 3741, 'evidence': {'page': 1, 'text': '基本料金 12kVA 3,741'}, 'quantity': 12, 'quantity_unit': 'kVA'}]
+0cd8740a81.pdf 2025-11-05 2025-12-03 {'page': 1, 'text': '請求金額合計 7,057'} {'page': 1, 'text': '対象 2025年12月'} [{'description': '水道料金 基本料金', 'amount': 1170, 'evidence': {'page': 1, 'text': '水道料金 基本料金 口径20mm 1,170'}}]
+0e9826b953.pdf 2025-03-18 2025-04-16 {'page': 1, 'text': 'ご請求金額（税込） 58,643 円'} {'page': 1, 'text': '対象月 2025/04分'} [{'description': '基本料金', 'amount': 12540, 'evidence': {'page': 1, 'text': '基本料金 12kW×1,100.00円×(185-90)/100 12,540'}, 'quantity': 12, 'quantity_unit': 'kW'}]
+1b59a261fe.pdf 2025-08-21 2025-09-19 {'page': 1, 'text': '合計（税込） 16,601'} {'page': 1, 'text': '2025年9月ご利用分'} [{'description': '基本料金', 'amount': 1247, 'evidence': {'page': 1, 'text': '基本料金 40A 1,247'}, 'quantity': 40, 'quantity_unit': 'A'}]
+3c89623501.pdf 2025-04-15 2025-05-14 {'page': 1, 'text': 'ご請求金額 41,848 円'} {'page': 1, 'text': '対象月 2025年5月分'} [{'description': '水道料金 基本料金', 'amount': 6100, 'evidence': {'page': 1, 'text': '水道料金 基本料金 6,100'}}]
+3d85dd9863.pdf 2025-10-01 2025-10-31 {'page': 1, 'text': 'ご請求金額 ¥2,937,498-'} {'page': 1, 'text': '令和7年10月分'} [{'description': '基本料金', 'amount': 518336, 'evidence': {'page': 1, 'text': '基本料金 320kW×1,820.00円×(185-96)/100 518,336'}, 'quantity': 320, 'quantity_unit': 'kW'}]
+437549ffe7.pdf 2025-06-21 2025-07-20 {'page': 1, 'text': 'ご請求金額（税込） ¥254,787'} None [{'description': '産業廃棄物（廃プラ）収集運搬', 'amount': 38494, 'evidence': {'page': 1, 'text': '6/23 産業廃棄物（廃プラ）収集運搬 699.9 kg 55円/kg 38,494'}, 'quantity': 699.9, 'quantity_unit': 'kg'}]
+4519e0b491.pdf 2025-10-01 2025-10-31 {'page': 1, 'text': 'ご請求金額（税込） ¥132,069'} {'page': 1, 'text': '対象年月 2025年10月度'} [{'description': '可燃ごみ 収集運搬・処分', 'amount': 28938, 'evidence': {'page': 1, 'text': '10/08 可燃ごみ 収集運搬・処分 742 kg 39円/kg 28,938'}, 'quantity': 742, 'quantity_unit': 'kg'}]
+4f14ea5e68.pdf 2025-03-01 2025-03-31 {'page': 1, 'text': 'ご請求額(税込) 123,340 円'} {'page': 1, 'text': '対象年月 2025年3月'} [{'description': '一般廃棄物（可燃）', 'amount': 25992, 'evidence': {'page': 1, 'text': '3/01 一般廃棄物（可燃） 722 kg 36円/kg 25,992'}, 'quantity': 722, 'quantity_unit': 'kg'}]
+5c9fe319db.pdf 2025-04-21 2025-05-20 {'page': 1, 'text': '今月のご請求金額 55,030 円'} {'page': 1, 'text': '2025年5月ご利用分'} [{'description': '基本料金', 'amount': 4676, 'evidence': {'page': 1, 'text': '基本料金 15kVA 4,676'}, 'quantity': 15, 'quantity_unit': 'kVA'}]
+67e02f89a8.pdf 2025-08-26 2025-09-25 {'page': 1, 'text': 'ご請求金額 14,579 円'} {'page': 1, 'text': '請求月 令和7年9月分'} [{'description': '水道料金 基本料金', 'amount': 1950, 'evidence': {'page': 1, 'text': '水道料金 基本料金 1,950'}}]
+6895324fad.pdf 2025-04-01 2025-04-30 {'page': 1, 'text': 'ご請求金額（税込） ¥61,446'} {'page': 1, 'text': '対象月 2025年4月分'} [{'description': '可燃ごみ 収集運搬', 'amount': 21318, 'evidence': {'page': 1, 'text': '4/03 可燃ごみ 収集運搬 627 kg 34円/kg 21,318'}, 'quantity': 627, 'quantity_unit': 'kg'}]
+7787a6b95d.pdf 2025-06-10 2025-07-09 {'page': 1, 'text': 'ご請求金額 10,564 円'} {'page': 1, 'text': '請求月 令和7年7月分'} [{'description': '水道料金 基本料金', 'amount': 1950, 'evidence': {'page': 1, 'text': '水道料金 基本料金 1,950'}}]
+88f46d43ab.pdf 2025-05-13 2025-06-11 {'page': 1, 'text': 'ご請求金額 97,155 円'} {'page': 1, 'text': '請求月 令和7年6月分'} [{'description': '水道料金 基本料金', 'amount': 11000, 'evidence': {'page': 1, 'text': '水道料金 基本料金 11,000'}}]
+8ed9c136ee.pdf 2025-01-30 2025-02-27 {'page': 2, 'text': '拠点小計（税込） 59,694'} {'page': 1, 'text': '対象年月 2025年2月分'} [{'description': '基本料金', 'amount': 3741, 'evidence': {'page': 2, 'text': '基本料金 12kVA 3,741'}, 'quantity': 12, 'quantity_unit': 'kVA'}]
+{'label': '総合計', 'usage_amount': 4682, 'usage_unit': 'kWh', 'amount': 183115, 'evidence': {'page': 1, 'text': '拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 総合計 4,682 183,115'}} check 183115 4682
+92901d068e.pdf 2025-11-28 2025-12-25 {'page': 1, 'text': 'ご請求金額（税込） 69,846 円'} {'page': 1, 'text': '対象年月 令和7年12月分'} [{'description': '基本料金', 'amount': 15675, 'evidence': {'page': 1, 'text': '基本料金 15kW×1,100.00円×(185-90)/100 15,675'}, 'quantity': 15, 'quantity_unit': 'kW'}]
+9b499a41ba.pdf None None {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260'} {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 2024年4月 4,307 134,260'} []
+{'label': '年間合計', 'usage_amount': 44411, 'usage_unit': 'kWh', 'amount': 1511571, 'evidence': {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 年間合計 44,411 1,511,571'}} check 1511571 44411
+{'label': '月平均', 'usage_amount': 3701, 'usage_unit': 'kWh', 'amount': 125964, 'evidence': {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 月平均 3,701 125,964'}} check 1511571 44411
+aa65b6dee4.pdf 2025-07-01 2025-07-31 {'page': 1, 'text': 'ご請求金額（税込） ¥122,666'} {'page': 1, 'text': '作業期間 2025/07/01～2025/07/31'} [{'description': '可燃ごみ 収集運搬・処分', 'amount': 19988, 'evidence': {'page': 1, 'text': '7/01 可燃ごみ 収集運搬・処分 526 kg 38円/kg 19,988'}, 'quantity': 526, 'quantity_unit': 'kg'}]
+c314043c3a.pdf 2025-07-15 2025-08-13 {'page': 1, 'text': 'ご請求金額（税込） 50,697 円'} None [{'description': '基本料金', 'amount': 3117, 'evidence': {'page': 1, 'text': '基本料金 10kVA 3,117'}, 'quantity': 10, 'quantity_unit': 'kVA'}]
+c55c937828.pdf 2025-07-29 2025-08-27 {'page': 1, 'text': '小計（この水栓） 6,451'} {'page': 1, 'text': '請求月 令和7年8月分'} [{'description': '水道料金 基本料金', 'amount': 1170, 'evidence': {'page': 1, 'text': '水道料金 基本料金 1,170'}}]
+{'label': '合計請求金額（2栓）', 'amount': 19136, 'evidence': {'page': 2, 'text': '合計請求金額（2栓） 19,136 円'}} check 19136 72
+ca7c82df36.pdf 2025-10-09 2025-11-07 {'page': 1, 'text': 'ご請求金額 16,853 円'} {'page': 1, 'text': '請求月 2025年11月分'} [{'description': '水道料金 基本料金', 'amount': 1950, 'evidence': {'page': 1, 'text': '水道料金 基本料金 1,950'}}]
+cc38a8d12e.pdf 2025-09-01 2025-09-30 {'page': 2, 'text': '拠点計（税込） 50,388'} {'page': 1, 'text': '対象年月 2025年9月分'} [{'description': '可燃ごみ', 'amount': 8524, 'evidence': {'page': 2, 'text': '9/05 可燃ごみ 213 kg 40円/kg 8,524'}, 'quantity': 213, 'quantity_unit': 'kg'}]
+{'label': '合計', 'usage_amount': 4753, 'usage_unit': 'kg', 'amount': 157531, 'evidence': {'page': 1, 'text': '排出拠点 収集量(kg) 税抜金額 消費税 税込金額 合計 4,753 157,531'}} check 157531 4753
+d2d6859b03.pdf 2025-07-10 2025-08-07 {'page': 1, 'text': 'ご請求金額（税込） 28,966 円'} {'page': 1, 'text': '対象年月 2025年7月分'} [{'description': '基本料金', 'amount': 2494, 'evidence': {'page': 1, 'text': '基本料金 8kVA 2,494'}, 'quantity': 8, 'quantity_unit': 'kVA'}]
+d9a3e0a42c.pdf 2025-01-16 2025-02-13 {'page': 1, 'text': '請求金額合計 18,726'} {'page': 1, 'text': '対象 2025年2月'} [{'description': '水道料金 基本料金', 'amount': 1170, 'evidence': {'page': 1, 'text': '水道料金 基本料金 口径20mm 1,170'}}]
+e0a3280579.pdf 2025-09-26 2025-10-27 {'page': 2, 'text': '拠点小計（税込） 113,077'} {'page': 1, 'text': '対象年月 2025年10月分'} [{'description': '基本料金', 'amount': 31350, 'evidence': {'page': 2, 'text': '基本料金 30kW×1,100.00円×(185-90)/100 31,350'}, 'quantity': 30, 'quantity_unit': 'kW'}]
+{'label': '合計', 'usage_amount': 29290, 'usage_unit': 'kWh', 'amount': 878753, 'evidence': {'page': 1, 'text': '拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 合計 29,290 878,753'}} check 878753 29290
+e6e7707b15.pdf 2025-05-14 2025-06-12 {'page': 1, 'text': 'ご請求金額（税込） 36,596 円'} {'page': 1, 'text': '対象年月 2025年6月分'} [{'description': '基本料金', 'amount': 3117, 'evidence': {'page': 1, 'text': '基本料金 10kVA 3,117'}, 'quantity': 10, 'quantity_unit': 'kVA'}]
+f22eef06ab.pdf 2025-10-22 2025-11-20 {'page': 1, 'text': '今月のご請求金額 21,671 円'} {'page': 1, 'text': '2025年11月ご利用分'} [{'description': '基本料金', 'amount': 1870, 'evidence': {'page': 1, 'text': '基本料金 6kVA 1,870'}, 'quantity': 6, 'quantity_unit': 'kVA'}]

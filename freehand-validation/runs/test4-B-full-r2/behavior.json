@@ -1,0 +1,204 @@
+{
+ "run": "test4-B-full-r2",
+ "agent": "freehand",
+ "tool_calls": 8,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 1,
+  "rasterize": 2,
+  "ocr_tesseract": 2,
+  "transcript_edit": 2,
+  "rotate_deskew": 1,
+  "crop_region": 1,
+  "write_script": 2,
+  "schema_validate": 1,
+  "verify_crosscheck": 1
+ },
+ "image_views": 2,
+ "images_viewed": 13,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 6,
+   "viewed": [
+    {
+     "kb": 111,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 187,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 187,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 190,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 153,
+     "h": 1620,
+     "w": 1146
+    }
+   ],
+   "tokens_before": 24218,
+   "tokens_after_est": 31882
+  },
+  {
+   "turn": 7,
+   "viewed": [
+    {
+     "kb": 184,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 180,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 159,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 175,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 202,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 171,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 159,
+     "h": 1620,
+     "w": 1146
+    },
+    {
+     "kb": 165,
+     "h": 1620,
+     "w": 1146
+    }
+   ],
+   "tokens_before": 35766,
+   "tokens_after_est": 48034
+  }
+ ],
+ "scripts_written": {
+  "show.py": 1,
+  "extract.py": 1
+ },
+ "script_runs": {
+  "show.py": 2
+ },
+ "scripts_reused": {
+  "show.py": 2
+ },
+ "total_command_chars": 9551,
+ "total_output_chars": 53914,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力PDF一覧と抽出仕様・業務ルールを確認する",
+   "command_head": "ls -lR; cat spec/*",
+   "command_chars": 18,
+   "output_chars": 22890
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "ocr_tesseract"
+   ],
+   "description": "全帳票をテキスト化し、画像ページのローカルOCRを開始する",
+   "command_head": "mkdir -p work; for f in input/*; do n=$(basename \"$f\" .pdf); pdftotext -layout \"$f\" work/$n.txt; echo $n $(wc -c <work/$n.txt) $(head -c 100 work/$n.txt); done;",
+   "command_chars": 680,
+   "output_chars": 2110
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "文字層のある帳票について、見出し・明細・集計行を確認する",
+   "command_head": "for f in work/??????????.txt; do if [ $(wc -c <$f) -gt 10 ]; then echo ==== $f; sed '/^ *$/d;s/ */ /g' \"$f\"; fi; done",
+   "command_chars": 118,
+   "output_chars": 14396
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [],
+   "description": "画像帳票の初回OCR結果と処理状況を確認する",
+   "command_head": "for f in work/*_*.txt; do echo ====$f; cat $f; done; cat /tmp/ocrlog; ls -lh work/*png",
+   "command_chars": 86,
+   "output_chars": 1542
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "transcript_edit"
+   ],
+   "description": "原画像の解像度を調べ、OCRをページごとに実行する",
+   "command_head": "python - <<'PY' import json,glob p=glob.glob('/freehand-home/sessions/*/transcript.json')[0]; j=json.load(open(p));print(type(j),str(j)[:700],str(j)[-1000:]); i",
+   "command_chars": 447,
+   "output_chars": 2316
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "rotate_deskew",
+    "crop_region",
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "低解像度ページと追記を含む帳票を画像で照合する",
+   "command_head": "cat > work/show.py <<'PY' from PIL import Image import json,glob,base64,sys,io,fitz p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open",
+   "command_chars": 993,
+   "output_chars": 14
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "残りの画像帳票で印字値・注記・複数ページの対応を確認する",
+   "command_head": "for f in work/*_*.txt; do echo ====$f; head -8 $f; done; identify work/5c*.png; for f in work/*.txt; do if grep -q '基本料金' $f; then grep '基本料金' $f |head -1; fi; ",
+   "command_chars": 236,
+   "output_chars": 6413
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "画像で確認した値と根拠を対応づけ、明細の転記処理を作成する",
+   "command_head": "cat >work/extract.py <<'PY' from pathlib import Path import re,json,calendar,datetime,copy from collections import Counter import fitz,jsonschema W=Path('work')",
+   "command_chars": 6973,
+   "output_chars": 4233
+  }
+ ]
+}

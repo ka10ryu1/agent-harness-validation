@@ -1,0 +1,27 @@
+$ for f in work/*_*.txt; do echo ====$f; cat $f; done; cat /tmp/ocrlog; ls -lh work/*png
+====work/*_*.txt
+cat: 'work/*_*.txt': No such file or directory
+_: line 1: ${1work/0cd8740a81_1.png.png}: bad substitution
+_: line 1: ${1work/0e9826b953_1.png.png}: bad substitution
+_: line 1: ${1work/3c89623501_1.png.png}: bad substitution
+_: line 1: ${1work/4f14ea5e68_1.png.png}: bad substitution
+_: line 1: ${1work/5c9fe319db_1.png.png}: bad substitution
+_: line 1: ${1work/6895324fad_1.png.png}: bad substitution
+_: line 1: ${1work/88f46d43ab_1.png.png}: bad substitution
+_: line 1: ${1work/cc38a8d12e_1.png.png}: bad substitution
+_: line 1: ${1work/cc38a8d12e_2.png.png}: bad substitution
+_: line 1: ${1work/d2d6859b03_1.png.png}: bad substitution
+_: line 1: ${1work/d9a3e0a42c_1.png.png}: bad substitution
+_: line 1: ${1work/f22eef06ab_1.png.png}: bad substitution
+-rw-r--r-- 1 lsyp lsyp 510K Dec  4 00:36 work/0cd8740a81_1.png
+-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/0e9826b953_1.png
+-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/3c89623501_1.png
+-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/4f14ea5e68_1.png
+-rw-r--r-- 1 lsyp lsyp 1.8M Dec  4 00:36 work/5c9fe319db_1.png
+-rw-r--r-- 1 lsyp lsyp 1.8M Dec  4 00:36 work/6895324fad_1.png
+-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/88f46d43ab_1.png
+-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/cc38a8d12e_1.png
+-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/cc38a8d12e_2.png
+-rw-r--r-- 1 lsyp lsyp 1.7M Dec  4 00:36 work/d2d6859b03_1.png
+-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/d9a3e0a42c_1.png
+-rw-r--r-- 1 lsyp lsyp 1.6M Dec  4 00:36 work/f22eef06ab_1.png

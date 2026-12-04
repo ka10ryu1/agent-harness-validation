@@ -1,0 +1,44 @@
+$ sed -i "s/7700604489/7700604418/;s/MS-0062033/MS-0062395/;s/ご利用場所 みずほ台営業所/ご利用場所 みなと物流倉庫/;s/2025年4月20日 - 2025年5月19日/2025年4月21日 - 2025年5月20日/;s/ご請求日 2025年5月23日/ご請求日 2025年5月26日/;s/顧客コード E-0091527/お客様番号 E-0091527/;s/EC-2023-119/EC-2023-118/;s/対象年月 2025年3月分/対象年月 2025年3月/" work/scans
+python - <<'PY'
+import cv2, numpy as np
+im=cv2.imread('work/6895324fad_1.png',0);ed=cv2.Canny(im,50,150);ls=cv2.HoughLinesP(ed,1,np.pi/1800,70,minLineLength=150,maxLineGap=20);print(np.median([np.arctan2(y2-y1,x2-x1)*180/np.pi for [[x1,y1,x2,y2]] in ls if abs(y2-y1)<.5*abs(x2-x1)]));
+PY
+sed 's/abs(v)<3/abs(v)<12/g;s/for f in glob.glob(\x27input\/\*\x27)/for f in glob.glob(\x27input\/6895*\x27)/' work/auditocr.py > work/skew.py; python work/skew.py; OMP_THREAD_LIMIT=1 tesseract work/aud68950.png stdout -l jpn+eng --psm 6 2>/dev/null; python work/make.py >work/check.txt
+python - <<'PY'
+import json
+for d in json.load(open('output/results.json'))['documents']:
+ for t in d['totals']:print(d['file_name'],t,'sums:',sum(r['usage_amount'] for r in d['records']),sum(r['billed_amount'] for r in d['records']))
+PY
+-3.4085744224852057
+請 式 書
+〒100-0002                                           グリーンフロー環境サービス株式会社
+東和県あさひび市中央5-6-7                                                                                                西海県ひかり市新浜19
+|            ti                                                                                                                                TEL 0120-000-279
+サンライブ物産株式会社 御中                                                                                   登録番号 T1486766380704
+| 下記のとおりご請求申し上げます。                                 請求日 2025年5月9日
+請求書番号 GF-0509-221
+ご請求金額 (税込)                                ¥61,446
+顧客コード            G-007219                                                                          契約番号           GF-2024-0510
+排出事業場        ひかり資材置場
+対象月             2025年4月分
+作業期間        2025年4月1日て2025年4月30日
+Tatts.                         品名                     数量           単位             単価                      金額            |
+4/03       可燃ごみ 収集運搬                                         627      kg                 34円/kg                   21,318
+4/07     木くず 処分                                      81.6    kg             28円/kg                 2,284
+4/12         BYR An 収集運搬                                                      348       kg                      34円/kg                          11,832
+4/20        木くず 処分                                                        102.3       kg                    28円/kg                         2,864
+4/21       BYR An 収集運搬                                       134.2      kg                34円/kg                     4.562
+車両費 (2t車)                                                る      回                 6.500円                    13.000
+小計                                                                                                                            55.860
+消費税 (10%)                                                                              10%                     5,586
+合計                                                                                                                            61.446
+収集量合計              1.293.1 kg
+|           お振込先 : みらい銀行 中央支店 普通 8841930
+※ 本帳杯は検証用に生成した梨空のサンプルです (実在の事業者 ・額者とは関係ありません)
+08234ec931.pdf {'label': '合計', 'amount': 1044711, 'evidence': {'page': 1, 'text': '年月 収集回数 収集量（kg） 請求金額（円・税込） 合計 135回 18,091.3 1,044,711'}, 'usage_amount': 18091.3, 'usage_unit': 'kg'} sums: 18091.3 1044711
+8ed9c136ee.pdf {'label': '総合計', 'amount': 183115, 'evidence': {'page': 1, 'text': '拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 総合計 4,682 183,115'}, 'usage_amount': 4682, 'usage_unit': 'kWh'} sums: 4682 183115
+9b499a41ba.pdf {'label': '年間合計', 'amount': 1511571, 'evidence': {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 年間合計 44,411 1,511,571'}, 'usage_amount': 44411, 'usage_unit': 'kWh'} sums: 44411 1511571
+9b499a41ba.pdf {'label': '月平均', 'amount': 125964, 'evidence': {'page': 1, 'text': '年月 使用量（kWh） 請求金額（円） 月平均 3,701 125,964'}, 'usage_amount': 3701, 'usage_unit': 'kWh'} sums: 44411 1511571
+c55c937828.pdf {'label': '合計請求金額（2栓）', 'amount': 19136, 'evidence': {'page': 2, 'text': '合計請求金額（2栓） 19,136 円'}, 'usage_amount': None, 'usage_unit': None} sums: 72 19136
+cc38a8d12e.pdf {'label': '合計', 'amount': 157531, 'evidence': {'page': 1, 'text': '排出拠点 収集量(kg) 税抜金額 消費税 税込金額 合計 4,752.6 157,531'}, 'usage_amount': 4752.6, 'usage_unit': 'kg'} sums: 4752.6 157531
+e0a3280579.pdf {'label': '合計', 'amount': 878753, 'evidence': {'page': 1, 'text': '拠点名 契約番号 契約種別 使用量(kWh) 請求金額(円) 合計 29,290 878,753'}, 'usage_amount': 29290, 'usage_unit': 'kWh'} sums: 29290 878753

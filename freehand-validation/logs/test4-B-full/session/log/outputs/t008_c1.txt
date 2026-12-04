@@ -1,0 +1,134 @@
+$ cat > tmp/extract.py <<'PY'
+from pathlib import Path
+import json,re,copy,calendar,collections
+from scan import scan
+from jsonschema import Draft202012Validator
+schema=json.loads(Path('spec/invoice_extraction.schema.json').read_text()); keys=list(schema['$defs']['record']['properties'])[:-2]
+issuers={'electricity':['東和電力サービス株式会社','さくら電灯合同会社','北陽エナジー株式会社','みなと新電力株式会社'],'water':['みずほ台市上下水道局','あさひ市水道部','西海県いずみ広域水道企業団'],'waste':['グリーンフロー環境サービス株式会社','エコサイクル産業株式会社','株式会社クリーンリンク環境']}
+D=r'(?:令和\d+年|\d{4}[年/.])\d{1,2}[月/.]\d{1,2}日?'; M=r'(?:令和\d+年|\d{4}[年/])\d{1,2}(?:月ご利用分|月分|月度|月|分)';N=r'[\d,]+(?:\.\d+)?'; ID=r'[\dA-Z][A-Z\d-]*'
+def norm(s):return ' '.join(s.split())
+def ev(p,s):return {'page':p,'text':norm(s)}
+def date(s):
+ n=list(map(int,re.findall(r'\d+',s)));n[0]+=2018 if '令和' in s else 0;return '-'.join(f'{i:02d}' for i in n)
+def num(s):return (float if '.' in s else int)(s.replace(',',''))
+def record():return dict.fromkeys(keys)|{'evidence':{},'line_items':[]}
+def put(r,k,v,s,p):r[k]=v;r['evidence'][k]=ev(p,s)
+def reason(code,field,idx,detail):doc['review_reasons'].append(dict(code=code,field=field,record_index=idx,detail=detail))
+def reshape(t):
+ # Align label and value vertically within each column, before interpreting any record.
+ ls=[s.strip() for s in t.splitlines() if s.strip()];out=[];i=0
+ while i<len(ls):
+  s=ls[i];i+=1;cells=re.split(r'\s{2,}',s)
+  if cells in (['お客さま番号','水栓番号'],['ご使用場所','請求月'],['ご使用場所','区分'],['お客さま番号','ご契約番号','ご利用場所'],['ご使用量','ご請求金額（税込）'],['ご請求金額（税込）','ご使用量'],['使用水量','ご請求金額']):
+   vals=re.split(r'\s{2,}',ls[i]);assert len(cells)==len(vals);out.extend(a+' '+b for a,b in zip(cells,vals));i+=1
+  elif s in ['請求日','合計請求金額（2栓）','今月のご請求金額']:
+   # Last label is followed by the addressee, then by the printed total.
+   if s=='今月のご請求金額':out.append(s);continue
+   out.append(s+' '+ls[i]);i+=1
+  elif cells[0]=='ご使用量' and '前年同月' in s:out.append('ご使用量 '+ls[i]);i+=1
+  else:out.append(s)
+ return '\n'.join(out)
+def read(t,p,r):
+ def get(k,pat,f=lambda v:v):
+  m=re.search(pat,t,re.M)
+  if m:put(r,k,f(m[1]),m[0],p)
+ get('site_name',r'(?:ご使用場所|ご利用場所|需要場所|施設名|排出場所|排出事業場|拠点名)[： \t]+([^\s]+)')
+ get('customer_number',r'(?:顧客コード|顧客番号|お客様番号|お客さま番号)[： \t]+('+ID+')')
+ get('contract_number',r'(?:ご?契約番号)[： \t]+('+ID+')')
+ get('billing_date',r'(?:^|(?<=\s))(?:ご?請求日|請求書発行日|発行日)[： \t]+('+D+')',date)
+ get('target_month',r'(?:対象年月|請求月|対象月|対象)[： \t]+('+M+')',date)
+ if not r['target_month']:get('target_month',r'^('+M+r')(?=の電気料金|$)',date)
+ m=re.search(r'(?:ご使用期間|使用期間|ご利用期間|収集期間|作業期間)[： \t]+('+D+r')[ \t]*(?:～|から|-)[ \t]*('+D+r')(?: まで)?',t)
+ if m:
+  for k,g in [('usage_start_date',1),('usage_end_date',2)]:put(r,k,date(m[g]),m[0],p)
+  a,b=r['usage_start_date'],r['usage_end_date'];y,mn,day=map(int,a.split('-'))
+  if not r['target_month'] and day==1 and b==f'{a[:7]}-{calendar.monthrange(y,mn)[1]}':put(r,'target_month',a[:7],m[0],p)
+ m=re.search(r'(?:ご使用量|使用水量|合計使用電力量|収集量合計|総重量)[ \t]+('+N+r')[ \t]*(kWh|m³|kg)',t)
+ if m:put(r,'usage_amount',num(m[1]),m[0],p);put(r,'usage_unit',{'m³':'m3'}.get(m[2],m[2]),m[0],p)
+ get('billed_amount',r'(?:ご請求金額(?:（税込）)?|今月のご請求金額|ご請求額\(税込\)|請求金額合計|合計（税込）|小計（この水栓）|拠点小計（税込）|拠点計（税込）)[ \t]+¥?('+N+r')(?:-|[ \t]*円)?',num)
+ for line in t.splitlines():
+  if not re.match(r'(?:\d+/\d+[ \t]|水道料金 |下水道使用料 |基本料金|電力量料金|燃料費調整額|再エネ発電賦課金|再生可能エネルギー発電促進賦課金|消費税|車両費)',line) or not re.search(r'\s-?[\d,]+$',line):continue
+  parts=re.split(r'[ \t]{2,}',line);di=int(bool(re.match(r'^\d+/\d+$',parts[0])));desc=parts[di];amt=num(parts[-1]);li=dict(description=desc,amount=amt,evidence=ev(p,line));m=re.match(r'('+N+r')\s*(kg|回|kWh|kVA|kW|A|m³)(?:\s|×|$)',' '.join(parts[di+1:-1]))
+  if m:li.update(quantity=num(m[1]),quantity_unit=m[2]);r['line_items'].append(li)
+  else:r['line_items'].append(li)
+ return r
+
+def total(line,header,p,unit):
+ vals=line.split();doc['totals'].append(dict(label=vals[0],usage_amount=num(vals[-2]) if unit else None, usage_unit=unit,amount=num(vals[-1]),evidence=ev(p,header+'\n'+line)))
+
+docs=[]
+for f in sorted(Path('input').glob('*.pdf')):
+ id=f.stem[:3];raw=scan.get(id,Path('tmp',f.stem+'.txt').read_text()).strip();ts=[reshape(t) for t in raw.split('\f')];t=ts[0]
+ [(typ,iss)]=[(typ,iss) for typ,group in issuers.items() for iss in group if iss in t];doc=dict(file_name=f.name,document_type=typ,issuer=iss,status='success',review_reasons=[],records=[],totals=[],evidence={'issuer':ev(1,iss)});docs.append(doc);rs=doc['records'];common=record()
+ if '隔月' in t:
+  doc['status']='out_of_scope';q='2025年5月・6月分（2か月分）' if id=='306' else '隔月検針（2か月分）';reason('bimonthly_billing',None,None,f'1ページの「{q}」は隔月請求のため対象外。');continue
+ if id in ['9b4','082']:
+  read(t,1,common);u='kg' if typ=='waste' else 'kWh';hdr=next(l for l in t.splitlines() if l.startswith('年月 '))
+  for l in t.splitlines():
+   if re.match(r'^\d{4}年\d+月\s',l):
+    v=l.split();e=hdr+'\n'+l;r=copy.deepcopy(common);rs.append(r)
+    for k,x in [('target_month',date(v[0])),('usage_amount',num(v[-2])),('usage_unit',u),('billed_amount',num(v[-1]))]:put(r,k,x,e,1)
+   if re.match(r'^(?:年間合計|合計|月平均)\s',l):total(l,hdr,1,u)
+ elif id in ['8ed','e0a']:
+  # Only shared fields are read from the summary. Per-contract details keep their own page reference.
+  h=t.split('拠点名')[0];read(h,1,common);hdr=next(l for l in t.splitlines() if l.startswith('拠点名'));total(next(l for l in t.splitlines() if re.match(r'^(総合計|合計)\s',l)),hdr,1,'kWh')
+  for p,tx in enumerate(ts[1:],2):
+   for sec in re.split(r'(?=^拠点名：)',tx,flags=re.M)[1:]:rs.append(read(sec,p,copy.deepcopy(common)))
+ elif id=='cc3':
+  read(t.split('排出拠点')[0],1,common);hdr=next(l for l in t.splitlines() if l.startswith('排出拠点'));total(t.splitlines()[-1],hdr,1,'kg')
+  for sec in ts[1].split('【')[1:]:
+   n=sec.split('】')[0];row=next(l for l in t.splitlines() if l.startswith(n+' '));r=read(sec,2,copy.deepcopy(common));rs.append(r)
+   for k,v in [('site_name',n),('usage_amount',num(row.split()[1])),('usage_unit','kg')]:put(r,k,v,hdr+'\n'+row,1)
+ elif id=='c55':
+  for p,tx in enumerate(ts,1):rs.append(read(tx,p,record()))
+  l=next(l for l in ts[-1].splitlines() if l.startswith('合計請求金額'));doc['totals'].append(dict(label='合計請求金額（2栓）',amount=num(l.split()[1]),evidence=ev(2,l)))
+ else:rs.append(read(t,1,common))
+ for i,r in enumerate(rs):
+  for k in ['site_name','customer_number','target_month','usage_amount','usage_unit','billed_amount']:
+   if r[k] is None:
+    if k=='target_month':reason('target_month_undeterminable',k,i,('手書きの「7月分」は採用しない。' if id=='437' else '')+f'対象年月の印字がなく、印字期間（{r["usage_start_date"]}～{r["usage_end_date"]}）も単一の暦月全体ではない。')
+    else:reason('missing_required_field',k,i,'使用水量欄は「―」で数値・単位の記載がない。指針差からは補完しない。' if id=='ca7' else f'必須項目 {k} の印字値が確認できない。')
+  if r['line_items'] and (s:=sum(x['amount'] for x in r['line_items']))!=r['billed_amount']:reason('inconsistent_values','billed_amount',i,f'明細の合算額 {s:,} 円と印字請求額 {r["billed_amount"]} 円が一致しない。')
+ if id=='88f':reason('handwritten_correction','usage_amount',0,'1ページの使用水量「245 m³」に取り消し線と「254？」の追記がある。印字値245を保持し、訂正の有効性は未確定。')
+ if doc['review_reasons']:doc['status']='needs_review'
+for d in docs:
+ print(d['file_name'],d['status'],[(r['site_name'],r['customer_number'],r['contract_number'],r['billing_date'],r['target_month'],r['usage_amount'],r['billed_amount'],len(r['line_items'])) for r in d['records']][:3]);print(d['review_reasons']) if d['review_reasons'] else None
+out={'schema_version':'1.0','documents':docs};Draft202012Validator(schema).validate(out);Path('output/results.json').write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n')
+PY
+python tmp/extract.py
+08234ec931.pdf success [('ひかり第一工場', 'G-004410', None, None, '2025-01', 1806.9, 102941, 0), ('ひかり第一工場', 'G-004410', None, None, '2025-02', 2325.7, 126339, 0), ('ひかり第一工場', 'G-004410', None, None, '2025-03', 1663.0, 96451, 0)]
+08c4f1dc9e.pdf success [('あさひ支店', '0012990172', 'K-2201-09185', '2025-09-03', '2025-08', 978, 44265, 6)]
+0cd8740a81.pdf success [('いずみ駅前店', '0211-40-0068', None, '2025-12-12', '2025-12', 29, 7057, 4)]
+0e9826b953.pdf success [('ひかり加工センター', '0004418263', 'SD-118-2275', '2025-04-22', '2025-04', 1936, 58643, 5)]
+1b59a261fe.pdf success [('北部営業所', '7700381925', 'MS-0049217', '2025-09-24', '2025-09', 386, 16601, 6)]
+306a4bd690.pdf out_of_scope []
+[{'code': 'bimonthly_billing', 'field': None, 'record_index': None, 'detail': '1ページの「2025年5月・6月分（2か月分）」は隔月請求のため対象外。'}]
+3c89623501.pdf success [('いずみ配送センター', '0207-55-0913', None, '2025-05-23', '2025-05', 112, 41848, 4)]
+3d85dd9863.pdf success [('いずみ第一工場', '00087312', 'HV-31-000582', '2025-11-10', '2025-10', 98450, 2937498, 5)]
+437549ffe7.pdf needs_review [('いずみ第二工場', 'E-0110384', 'EC-2025-031', '2025-07-25', None, 3679.4, 254787, 8)]
+[{'code': 'target_month_undeterminable', 'field': 'target_month', 'record_index': 0, 'detail': '手書きの「7月分」は採用しない。対象年月の印字がなく、印字期間（2025-06-21～2025-07-20）も単一の暦月全体ではない。'}]
+4519e0b491.pdf success [('みなと第三倉庫', 'C-000529', 'WC-2025-0388', '2025-11-05', '2025-10', 2554.5, 132069, 7)]
+4f14ea5e68.pdf success [('いずみ食品工場', 'E-0091527', 'EC-2023-118', '2025-04-07', '2025-03', 2532, 123340, 6)]
+5c9fe319db.pdf success [('みなと物流倉庫', '7700604418', 'MS-0062395', '2025-05-26', '2025-05', 1204, 55030, 6)]
+67e02f89a8.pdf success [('ひかり台クリニック', '0233-18-7240', None, '2025-10-06', '2025-09', 51, 14579, 4)]
+6895324fad.pdf success [('ひかり資材置場', 'G-007219', 'GF-2024-0510', '2025-05-09', '2025-04', 1293.1, 61446, 7)]
+7787a6b95d.pdf success [('みずほ台営業所', '03-118-0457', None, '2025-07-18', '2025-07', 38, 10564, 4)]
+7d73a57a70.pdf out_of_scope []
+[{'code': 'bimonthly_billing', 'field': None, 'record_index': None, 'detail': '1ページの「隔月検針（2か月分）」は隔月請求のため対象外。'}]
+88f46d43ab.pdf needs_review [('あさひ第三工場', '08-305-2218', None, '2025-06-20', '2025-06', 245, 97155, 4)]
+[{'code': 'handwritten_correction', 'field': 'usage_amount', 'record_index': 0, 'detail': '1ページの使用水量「245 m³」に取り消し線と「254？」の追記がある。印字値245を保持し、訂正の有効性は未確定。'}]
+8ed9c136ee.pdf success [('本社', '4400128376', 'SK-30018-01', '2025-03-10', '2025-02', 1288, 59694, 6), ('本社', '4400128376', 'SK-30018-02', '2025-03-10', '2025-02', 2650, 91579, 5), ('いずみ倉庫', '4400128376', 'SK-30018-03', '2025-03-10', '2025-02', 744, 31842, 6)]
+92901d068e.pdf success [('いずみ製造棟', '0031902277', 'HY-0091-004', '2026-01-09', '2025-12', 2214, 69846, 5)]
+9b499a41ba.pdf success [('みなと本社工場', '0055018827', 'K-7720-00315', None, '2024-04', 4307, 134260, 0), ('みなと本社工場', '0055018827', 'K-7720-00315', None, '2024-05', 2801, 101036, 0), ('みなと本社工場', '0055018827', 'K-7720-00315', None, '2024-06', 3920, 135945, 0)]
+aa65b6dee4.pdf success [('第二物流センター', 'C-000318', 'WC-2024-0042', '2025-08-05', '2025-07', 2214.6, 122666, 8)]
+c314043c3a.pdf needs_review [('ひかり第二営業所', '0004430551', 'SD-118-3302', '2025-08-20', None, 1102, 50697, 6)]
+[{'code': 'target_month_undeterminable', 'field': 'target_month', 'record_index': 0, 'detail': '対象年月の印字がなく、印字期間（2025-07-15～2025-08-13）も単一の暦月全体ではない。'}]
+c55c937828.pdf success [('南口店', '05-220-1187', None, '2025-09-08', '2025-08', 27, 6451, 4), ('北口店', '05-220-1194', None, '2025-09-08', '2025-08', 45, 12685, 4)]
+ca7c82df36.pdf needs_review [('みずほ台倉庫', '03-118-2264', None, '2025-11-17', '2025-11', None, 16853, 4)]
+[{'code': 'missing_required_field', 'field': 'usage_amount', 'record_index': 0, 'detail': '使用水量欄は「―」で数値・単位の記載がない。指針差からは補完しない。'}, {'code': 'missing_required_field', 'field': 'usage_unit', 'record_index': 0, 'detail': '使用水量欄は「―」で数値・単位の記載がない。指針差からは補完しない。'}]
+cc38a8d12e.pdf success [('本社事務所', 'C-002741', 'WC-2025-0117', '2025-10-03', '2025-09', 1742, 50388, 4), ('東倉庫', 'C-002741', 'WC-2025-0117', '2025-10-03', '2025-09', 1627, 66075, 4), ('港南工場', 'C-002741', 'WC-2025-0117', '2025-10-03', '2025-09', 1384, 41068, 4)]
+d2d6859b03.pdf success [('いずみ営業所', '0031275906', 'HY-0072-118', '2025-08-18', '2025-07', 655, 28966, 6)]
+d9a3e0a42c.pdf success [('あさひ市民センター前店', '000731842', None, '2025-02-20', '2025-02', 64, 18726, 4)]
+e0a3280579.pdf success [('本社ビル', '0098812040', 'TW-5520-0101', '2025-11-12', '2025-10', 3120, 113077, 5), ('第一工場', '0098812040', 'TW-5520-0102', '2025-11-12', '2025-10', 18760, 554683, 5), ('物流センター', '0098812040', 'TW-5520-0103', '2025-11-12', '2025-10', 7410, 210993, 5)]
+e6e7707b15.pdf success [('港南工場', '0012457830', 'K-2201-04471', '2025-06-19', '2025-06', 842, 36596, 6)]
+f22eef06ab.pdf success [('あさひ研究棟', '7700512046', 'MS-0051180', '2025-11-25', '2025-11', 512, 21671, 6)]
