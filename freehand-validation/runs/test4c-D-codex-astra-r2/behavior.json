@@ -1,0 +1,213 @@
+{
+ "run": "test4c-D-codex-astra-r2",
+ "agent": "codex",
+ "tool_calls": 14,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 4,
+  "ocr_tesseract": 3,
+  "rasterize": 2,
+  "crop_region": 1,
+  "schema_validate": 3,
+  "write_script": 2,
+  "verify_crosscheck": 4
+ },
+ "image_views": 3,
+ "images_viewed": 11,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image"
+   ]
+  }
+ ],
+ "scripts_written": {
+  "extract.py": 2
+ },
+ "script_runs": {
+  "extract.py": 2
+ },
+ "scripts_reused": {
+  "extract.py": 2
+ },
+ "total_command_chars": 20446,
+ "total_output_chars": 58106,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md; cat spec/invoice_extraction.schema.json'",
+   "command_chars": 83,
+   "output_chars": 23773
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"pwd; ls -la; rg --files --hidden -g '\"'!**/.git/**'\"'\"",
+   "command_chars": 69,
+   "output_chars": 1109
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "ocr_tesseract"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'mkdir -p .analysis for f in input/*.pdf; do pdftotext -layout \"$f\" \".analysis/$(basename \"$f\" .pdf).txt\"; done python - <<'\"'PY' import fitz,path",
+   "command_chars": 383,
+   "output_chars": 2976
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'for f in .analysis/*.txt; do if [ \"$(wc -c <\"$f\")\" -gt 5 ]; then echo \"$f\"; sed -E '\"'s/[[:blank:]]+/ /g; /\"'^'\"\\\\s*\"'$/d'\"' \\\"\"'$f\"; fi; done'",
+   "command_chars": 158,
+   "output_chars": 15396
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize",
+    "ocr_tesseract"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import fitz,pathlib,io from PIL import Image for f in pathlib.Path('input').glob('*.pdf'): d=fitz.open(f) if d[0].get_text(): con",
+   "command_chars": 484,
+   "output_chars": 0
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -1 input | wc -l; ls .analysis/*.ocr.txt | wc -l; cat .analysis/b89c7dee6a.ocr.txt; cat .analysis/2390f0f65b.txt; cat .analysis/c6e13ffef3.txt",
+   "command_chars": 191,
+   "output_chars": 5095
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import fitz from pathlib import Path for f in ['3872a8dba2','36116182e6','2390f0f65b','25318d5d78','47284789bc']: d=fitz.open(f'i",
+   "command_chars": 217,
+   "output_chars": 3156
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image im=Image.open('.analysis/b89c7dee6a.png'); im.crop((140,379,1509,595)).save('.analysis/detail.png') PY ls i",
+   "command_chars": 165,
+   "output_chars": 510
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .analysis/extract.py <<'PY' from pathlib import Path from collections import defaultdict, Counter from datetime import date import re, json",
+   "command_chars": 7975,
+   "output_chars": 0
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import runpy docs=runpy.run_path('.analysis/extract.py')['docs'] for f,d in docs.items(): print(f,d['issuer'],d['document_type'],",
+   "command_chars": 315,
+   "output_chars": 4211
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat >> .analysis/extract.py <<'PY' def flag(f,status,code,detail,related,field=None,index=None): d=docs[f] d['status']=status reason=dict(code=co",
+   "command_chars": 4886,
+   "output_chars": 124
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "rasterize"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image,ImageDraw import fitz from pathlib import Path files=sorted(f for f in Path('input').glob('*.pdf') if Path(",
+   "command_chars": 642,
+   "output_chars": 0
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > output/report.md <<'MD' # 請求書の抽出結果 入力34件（各1ページ）をすべて処理した。電気18件、水道12件、廃棄物処理4件で、判定は成功22件、要確認6件、対象外6件。出力は27レコード、料金明細135行、総括表の集計3行。27レコードには、同じ請求",
+   "command_chars": 4151,
+   "output_chars": 119
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path import json,jsonschema,collections p=Path('output/results.json'); d=json.loads(p.read_text()); jsonschem",
+   "command_chars": 727,
+   "output_chars": 1637
+  }
+ ]
+}

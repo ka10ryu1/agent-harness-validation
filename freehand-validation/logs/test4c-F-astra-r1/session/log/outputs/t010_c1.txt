@@ -1,0 +1,43 @@
+$ cat >> tmp/extract.py <<'PY'
+def mark(n,code,detail,related,*,field=None,idx=None,out=False):
+ d=docs[n];d['status']='out_of_scope' if out else 'needs_review';r=dict(code=code,detail=detail,related_files=[docs[k]['file_name'] for k in related]);
+ if field:r['field']=field
+ if idx is not None:r['record_index']=idx
+ d['review_reasons'].append(r)
+ if out:d['records']=[]
+mark('ee5a28e67a','superseded','汐見町事務所8月分。9月12日付訂正版が9月3日付の請求書を破棄するよう指定している。',['6f26f6fc7e'],out=True)
+mark('f4e4f1c537','superseded','みずほ台第二倉庫10月分。10月27日付のお知らせが検針値を訂正し、10月16日発行分を無効としている。',['d257daec41'],out=True)
+mark('48ebc415b3','duplicate','「再発行」表示あり。ひかり資材置場10月分の原本と2,341.1 kg・91,548円が一致。',['c6e13ffef3'],out=True)
+mark('9de53ba1ab','duplicate','FAX送信ヘッダあり。港南第三工場10月分の原本と2,387 kWh・84,771円が一致。',['d0f51cbab1'],out=True)
+mark('4e7da3151d','duplicate','ひかり台第三クリニック7月分の同内容の画像帳票（66 m³・19,484円）。両方とも控・再発行等の表示やテキスト層がなく、ファイル名の辞書順で先の帳票を採用。',['4e346dccc1'],out=True)
+def pair(a,b,code,detail,field,idxa=0,idxb=0):
+ for n,o,i in ((a,b,idxa),(b,a,idxb)):mark(n,code,detail,[o],field=field,idx=i)
+pair('47284789bc','96febcef4a','conflicting_documents','あさひ中央第二店9月分。訂正の表示がなく、使用水量が58 m³と85 m³で異なる。','usage_amount')
+pair('47284789bc','96febcef4a','conflicting_documents','同一請求の税込金額が17,232円と27,465円で異なる。原本の優先順位では解消できない。','billed_amount')
+for n,o,f in [('d7a378fc05','dc2b20e0ef','current_meter_reading'),('dc2b20e0ef','d7a378fc05','previous_meter_reading')]: mark(n,'cross_document_inconsistency','水栓 AS-25-1185：10月分「今回指針 22,810」と11月分「前回指針 22,801」が不一致。',[o],field=f,idx=0)
+# Match summary rows before dropping records that are already represented individually.
+def key(d,r):return tuple([d['issuer']]+[r[k] for k in ['customer_number','site_name','contract_number','target_month']])
+bykey={key(d,r):(n,r) for n,d in docs.items() if not d['totals'] for r in d['records']}
+for n,d in docs.items():
+ if not d['totals']:continue
+ keep=[];related=[]
+ for r in d['records']:
+  match=bykey.get(key(d,r));
+  if not match:keep.append(r);continue
+  o,other=match;related.append(o)
+  for k in ['billed_amount','usage_amount']:
+   if r[k]!=other[k]:pair(n,o,'cross_document_inconsistency',f"{r['site_name']}（{r['contract_number']}）の請求金額：総括は{r[k]:,}円、個別は{other[k]:,}円。使用量は双方とも{r['usage_amount']:,} kWh。",k,None,0)
+ d['records']=keep
+ if not keep and d['status']=='success':mark(n,'covered_by_other_documents','総括の全拠点について個別請求書があり、契約別の使用量・請求金額が一致。',related,out=True)
+res=dict(schema_version='1.0',documents=list(docs.values()));outpath=Path('output/results.json');outpath.write_text(json.dumps(res,ensure_ascii=False,indent=2)+'\n');res=json.loads(outpath.read_text());jsonschema.Draft202012Validator(json.load(open('spec/invoice_extraction.schema.json'))).validate(res)
+assert sorted(d['file_name'] for d in res['documents'])==sorted(p.name for p in Path('input').glob('*.pdf'))
+for d in docs.values():
+ for r in d['records']:
+  if r['line_items']:assert sum(it['amount'] for it in r['line_items'])==r['billed_amount']
+  assert all(r[k] is not None for k in ('site_name','customer_number','usage_amount','usage_unit','billed_amount','target_month'))
+  assert set(r['evidence'])=={k for k in fields if r[k] is not None}
+ for reason in d['review_reasons']:assert set(reason['related_files'])<={a['file_name'] for a in docs.values()}-{d['file_name']}
+print(collections.Counter(d['status'] for d in docs.values()),sum(len(d['records']) for d in docs.values()),sum(len(r['line_items']) for d in docs.values() for r in d['records']))
+PY
+python tmp/extract.py
+Counter({'success': 22, 'out_of_scope': 6, 'needs_review': 6}) 27 135

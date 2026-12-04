@@ -1,0 +1,47 @@
+$ cat > tmp/view.py <<'PY'
+import glob,base64,json,sys,io
+from PIL import Image
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];j=json.load(open(p));c=[]
+for s in sys.argv[1:]:
+ f=glob.glob('tmp/'+s+'*-000.png')[0];im=Image.open(f).convert('RGB'); im.thumbnail((1050,1600));b=io.BytesIO();im.save(b,format='JPEG',quality=90); c.extend([{'type':'input_text','text':f},{'type':'input_image','image_url':'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()}]);
+j['items'].append({'type':'message','role':'user','content':c});json.dump(j,open(p,'w'))
+PY
+python tmp/view.py 48e8 4e346 96fe b89c; python - <<'PY'
+import fitz,glob,collections
+for f in glob.glob('input/*'):
+ p=fitz.open(f)[0];print(f, len(p.get_images()), sorted({str(k['color']) for k in p.get_drawings() if k['color'] and max(k['color'])-min(k['color'])>.2}))
+PY
+input/a7dddbc530.pdf 0 []
+input/f4e4f1c537.pdf 0 ['(0.0, 0.3499999940395355, 0.6499999761581421)']
+input/d0f51cbab1.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/aabdb532c2.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/47284789bc.pdf 0 []
+input/a8ab4eaa3e.pdf 1 []
+input/2390f0f65b.pdf 0 ['(0.15000000596046448, 0.30000001192092896, 0.5)']
+input/b9f2f0bc4b.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/4e7da3151d.pdf 1 []
+input/d257daec41.pdf 1 []
+input/9930449e8f.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/3872a8dba2.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/97d541fc04.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/b380323616.pdf 1 []
+input/25318d5d78.pdf 0 []
+input/5ae7507fd0.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/97a8fd8c44.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/9de53ba1ab.pdf 1 []
+input/b89c7dee6a.pdf 1 []
+input/af1745553b.pdf 0 ['(0.15000000596046448, 0.30000001192092896, 0.5)']
+input/48ebc415b3.pdf 0 []
+input/48e8b34f20.pdf 1 []
+input/169c19dcc1.pdf 0 ['(0.15000000596046448, 0.30000001192092896, 0.5)']
+input/4c21724f5f.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/7dfa3472d1.pdf 0 ['(0.0, 0.3499999940395355, 0.6499999761581421)']
+input/96febcef4a.pdf 1 []
+input/d7a378fc05.pdf 0 ['(0.0, 0.3499999940395355, 0.6499999761581421)']
+input/6f26f6fc7e.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/dc2b20e0ef.pdf 0 ['(0.0, 0.3499999940395355, 0.6499999761581421)']
+input/ee5a28e67a.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/c6e13ffef3.pdf 0 []
+input/2dbde10e28.pdf 0 ['(0.10000000149011612, 0.30000001192092896, 0.6000000238418579)']
+input/36116182e6.pdf 0 ['(0.0, 0.3499999940395355, 0.6499999761581421)']
+input/4e346dccc1.pdf 1 []

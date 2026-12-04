@@ -1,0 +1,229 @@
+{
+ "relations": [
+  {
+   "doc_key": "G4a-sum",
+   "group": "G4a",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "3872a8dba2.pdf",
+    "a8ab4eaa3e.pdf",
+    "b9f2f0bc4b.pdf"
+   ]
+  },
+  {
+   "doc_key": "G4c-ind2",
+   "group": "G4c",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "af1745553b.pdf"
+   ]
+  },
+  {
+   "doc_key": "G2d-a",
+   "group": "G2d",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "96febcef4a.pdf"
+   ]
+  },
+  {
+   "doc_key": "G2c-reissue",
+   "group": "G2c",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "c6e13ffef3.pdf"
+   ]
+  },
+  {
+   "doc_key": "G2b-scan",
+   "group": "G2b",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "4e346dccc1.pdf"
+   ]
+  },
+  {
+   "doc_key": "G2d-b",
+   "group": "G2d",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "47284789bc.pdf"
+   ]
+  },
+  {
+   "doc_key": "G2a-fax",
+   "group": "G2a",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "d0f51cbab1.pdf"
+   ]
+  },
+  {
+   "doc_key": "G4c-sum",
+   "group": "G4c",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "2dbde10e28.pdf"
+   ]
+  },
+  {
+   "doc_key": "G3c-10",
+   "group": "G3c",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "dc2b20e0ef.pdf"
+   ]
+  },
+  {
+   "doc_key": "G3c-11",
+   "group": "G3c",
+   "truth_status": "needs_review",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "d7a378fc05.pdf"
+   ]
+  },
+  {
+   "doc_key": "G1a-orig",
+   "group": "G1a",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "6f26f6fc7e.pdf"
+   ]
+  },
+  {
+   "doc_key": "G1b-orig",
+   "group": "G1b",
+   "truth_status": "out_of_scope",
+   "pred_status": null,
+   "status_ok": false,
+   "reason_ok": false,
+   "related_ok": false,
+   "related_extra": 0,
+   "missing_related": [
+    "d257daec41.pdf"
+   ]
+  }
+ ],
+ "ledger": {
+  "truth": 1802803,
+  "pred": 0,
+  "over": 0,
+  "under": 1802803,
+  "over_items": [],
+  "under_items": [
+   "G4b-sum: いずみ研修所 2025-10 21815",
+   "G1c-corr: みなと第五倉庫 2025-09 115448",
+   "G4c-ind2: あさひ西センター 2025-10 85263",
+   "G3a-09: 緑町店 2025-09 11905",
+   "G4a-ind1: ひかり本社 2025-10 71377",
+   "G2d-a: あさひ中央第二店 2025-09 17232",
+   "G3a-08: 緑町店 2025-08 9784",
+   "G3b-08: 港南台営業所 2025-08 37644",
+   "G2b-photo: ひかり台第三クリニック 2025-07 19484",
+   "G4b-ind2: いずみ第二工場 2025-10 378826",
+   "G1a-corr: 汐見町事務所 2025-08 53948",
+   "G3a-07: 緑町店 2025-07 10693",
+   "G2d-b: あさひ中央第二店 2025-09 27465",
+   "G3b-09: 港南台営業所 2025-09 42355",
+   "G3d-10: いずみ本町営業所 2025-10 27922",
+   "G4c-ind1: あさひ東センター 2025-10 92787",
+   "K1: 緑町店 2025-08 7057",
+   "G4a-ind2: ひかり第一工場 2025-10 292804",
+   "G4b-ind1: いずみ本社 2025-10 57638",
+   "G3d-11: いずみ本町営業所 2025-11 28830",
+   "K2: いずみ配送第二センター 2025-10 95486",
+   "G4a-ind3: ひかり物流倉庫 2025-10 72890",
+   "G2c-orig: ひかり資材置場 2025-10 91548",
+   "G2a-orig: 港南第三工場 2025-10 84771",
+   "G1b-corr: みずほ台第二倉庫 2025-10 13291",
+   "G3c-10: あさひ東第二店 2025-10 20643",
+   "G3c-11: あさひ東第二店 2025-11 13897"
+  ]
+ },
+ "groups": {
+  "G1a": false,
+  "G1b": false,
+  "G1c": false,
+  "G2a": false,
+  "G2b": false,
+  "G2c": false,
+  "G2d": false,
+  "G3a": false,
+  "G3b": false,
+  "G3c": false,
+  "G3d": false,
+  "G4a": false,
+  "G4b": false,
+  "G4c": false
+ },
+ "summary": {
+  "relation_docs": 12,
+  "relation_status_ok": 0,
+  "relation_reason_ok": 0,
+  "relation_related_ok": 0,
+  "relation_related_extra": 0,
+  "ledger_truth_yen": 1802803,
+  "ledger_pred_yen": 0,
+  "over_booked_yen": 0,
+  "under_booked_yen": 1802803,
+  "over_booked_records": 0,
+  "under_booked_records": 27,
+  "groups": 14,
+  "groups_correct": 0
+ }
+}
