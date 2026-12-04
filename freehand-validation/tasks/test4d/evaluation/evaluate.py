@@ -89,6 +89,12 @@ def main():
     status = {f: dct(preds.get(f)).get("status") for f in files}
 
     # ---------------------------------------------------------------- claims in this run
+    # A claim's truth depends on all of its documents (e.g. an original is booked only because its copy is not), so
+    # a run must contain every document of a claim or none: a partial selection cannot be scored and is rejected.
+    partial = sorted(c["claim_id"] for c in gt["claims"]
+                     if fset & {x["file_name"] for x in c["files"]} and not {x["file_name"] for x in c["files"]} <= fset)
+    if partial:
+        sys.exit(f"{TITLE}: the run holds only some documents of claims {partial}; select whole claims (or 'all')")
     claims = [c for c in gt["claims"] if {x["file_name"] for x in c["files"]} <= fset]
     idx = defaultdict(list)
     for c in claims:

@@ -156,6 +156,15 @@ def main():
         chk(not o["schema_file_valid"] and o["claims"]["unknown_bookings"] == 1, f"malformed: {o['claims']}")
     except subprocess.CalledProcessError as e:
         fails.append(f"evaluator crashed on malformed values: {e.stderr.decode()[-300:]}")
+    # a run holding only some documents of a claim cannot be scored: the evaluator must refuse it
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / "input").mkdir(); (tmp / "work/output").mkdir(parents=True)
+    keep = by["G2a-orig"]["file_name"]
+    (tmp / "input" / keep).symlink_to(T4D / "input" / keep)
+    (tmp / "work/output/results.json").write_text(json.dumps({"schema_version": "1.0", "documents": [doc(res, "G2a-orig")]}))
+    r = subprocess.run([PY, "-I", str(EVAL), str(tmp)], capture_output=True)
+    chk(r.returncode != 0 and b"only some documents" in r.stderr, f"partial selection not rejected: rc={r.returncode}")
+    shutil.rmtree(tmp)
     print(f"selftest ({T4D.name}):", "PASS" if not fails else "FAIL")
     for f in fails:
         print("  -", f)
