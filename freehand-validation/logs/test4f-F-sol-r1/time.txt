@@ -1,0 +1,7 @@
+start: 2026-12-04T21:57:10+09:00
+end: 2026-12-04T22:08:16+09:00
+exit: 0
+wall_s: 665.830065913
+model: gpt-6.2-sol
+effort: high
+timeout_min: 90

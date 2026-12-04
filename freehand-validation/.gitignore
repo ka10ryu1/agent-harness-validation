@@ -20,11 +20,13 @@ tasks/test4/generator/build/
 tasks/test4b/generator/build/
 tasks/test4c/generator/build/
 tasks/test4d/generator/build/
+tasks/test4f/generator/build/
 runs/test4-*/input/
 runs/test4b-*/input/
 runs/test4c-*/input/
 runs/test4d-*/input/
 runs/test4e-*/input/
+runs/test4f-*/input/
 # per-run agent home (sessions; the copied sign-in is deleted after the run)
 runs/*/agent-home/
 # Test 4: page images the agents rendered while working (regenerable, large); their scripts/OCR text/outputs are kept

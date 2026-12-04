@@ -1,0 +1,40 @@
+$ cat > workfiles/align.py <<'PY'
+from pathlib import Path
+import numpy as np,cv2,fitz
+refs=dict(zip('1a33b0281a 4724be9eda 48e8b34f20 4e346dccc1 4e7da3151d 96febcef4a 9de53ba1ab a8ab4eaa3e b380323616 c882dd620b d257daec41'.split(),'ea1cbae065 d0f51cbab1 36116182e6 4e7da3151d 36116182e6 47284789bc d0f51cbab1 d0f51cbab1 97d541fc04 dc26b3049a dc26b3049a'.split()))
+W,H=1654,2339
+sift=cv2.SIFT_create(9000,contrastThreshold=.012)
+cv2.setNumThreads(2)
+path=Path('workfiles/al'); path.mkdir(exist_ok=True)
+def read(name):
+ f=f'workfiles/img/{name}.png'
+ if Path(f).exists():
+  im=cv2.imread(f,0); return cv2.resize(im,None,fx=2/3,fy=2/3,interpolation=cv2.INTER_AREA)
+ d=fitz.open(f'input/{name}.pdf'); p=d[0].get_pixmap(matrix=fitz.Matrix(200/72,200/72),colorspace=fitz.csGRAY); return np.frombuffer(p.samples,np.uint8).reshape(p.h,p.w)
+def flatten(im):
+ bg=cv2.GaussianBlur(im,(0,0),15)
+ return cv2.divide(im, np.maximum(bg,35),scale=230)
+for name,ref in refs.items():
+ a,b=map(read,(name,ref)); aa=flatten(a); bb=flatten(b)
+ ka, da=sift.detectAndCompute(aa,None); kb, db=sift.detectAndCompute(bb,None)
+ pairs=cv2.BFMatcher().knnMatch(da,db,k=2)
+ good=[m for m,n in pairs if m.distance<.73*n.distance]; pts1,pts2=[np.array([k[getattr(m,key)].pt for m in good]) for k,key in [(ka,'queryIdx'),(kb,'trainIdx')]]
+ M,ok=cv2.findHomography(pts1,pts2,cv2.USAC_MAGSAC,4.0,maxIters=20000)
+ if M is None: continue
+ print(name,ref,len(good),ok.sum(),np.round(M,3).tolist(),flush=True)
+ al=cv2.warpPerspective(a,M,(W,H),borderValue=255); cv2.imwrite(str(path/(name+'.png')),al)
+ cv2.imwrite(str(path/(name+'-norm.png')),flatten(al))
+ cv2.imwrite(str(path/(ref+'-ref.png')),b)
+PY
+python workfiles/align.py
+1a33b0281a ea1cbae065 1335 742 [[1.0, 0.0, 0.031], [0.0, 1.0, 0.133], [0.0, -0.0, 1.0]]
+4724be9eda d0f51cbab1 1413 970 [[1.0, 0.0, 0.155], [-0.0, 1.0, 0.167], [-0.0, 0.0, 1.0]]
+48e8b34f20 36116182e6 1330 911 [[1.0, -0.0, 0.194], [0.0, 1.0, 0.015], [0.0, 0.0, 1.0]]
+4e346dccc1 4e7da3151d 1700 1171 [[0.945, -0.026, -58.892], [0.0, 0.964, -87.661], [-0.0, -0.0, 1.0]]
+4e7da3151d 36116182e6 502 273 [[1.0, -0.0, 0.161], [0.0, 1.0, -0.088], [0.0, -0.0, 1.0]]
+96febcef4a 47284789bc 1188 899 [[1.0, 0.0, 0.115], [0.0, 1.0, 0.114], [0.0, 0.0, 1.0]]
+9de53ba1ab d0f51cbab1 760 500 [[1.0, -0.0, 0.238], [0.0, 1.0, -0.47], [0.0, -0.0, 1.0]]
+a8ab4eaa3e d0f51cbab1 1422 956 [[1.0, -0.0, 0.182], [-0.0, 1.0, 0.22], [-0.0, -0.0, 1.0]]
+b380323616 97d541fc04 1135 763 [[1.0, 0.0, 0.158], [0.0, 1.0, 0.186], [-0.0, 0.0, 1.0]]
+c882dd620b dc26b3049a 265 170 [[1.0, -0.0, -0.116], [0.0, 1.0, -0.357], [0.0, -0.0, 1.0]]
+d257daec41 dc26b3049a 564 266 [[1.0, 0.0, 0.374], [-0.0, 1.0, 0.032], [-0.0, 0.0, 1.0]]

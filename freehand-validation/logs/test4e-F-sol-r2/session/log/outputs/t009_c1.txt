@@ -1,0 +1,138 @@
+$ for n in 4e346dccc1 4e7da3151d d0f51cbab1 9de53ba1ab dc26b3049a c882dd620b b380323616 96febcef4a; do echo =====$n; pdfinfo input/$n.pdf | sed -n '1,20p'; done; python - <<'PY'
+import cv2,glob,numpy as np
+for f in sorted(glob.glob('workfiles/img/*.png')):
+ im=cv2.imread(f); b,g,r=[p.astype('int16') for p in cv2.split(im)]
+ print(f,im.shape,'gray',[(i,round((g<i).mean()*100,4)) for i in (30,70,150,200,245)],'strong color',[(k, int(v.sum())) for k,v in [('red', (r-b>40)&(r-g>40)),('blue',(b-g>40)&(b-r>40)),('green',(g-r>40)&(g-b>40))]])
+PY
+=====4e346dccc1
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       678.24 x 924.48 pts
+Page rot:        0
+File size:       148975 bytes
+Optimized:       no
+PDF version:     1.7
+=====4e7da3151d
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       195508 bytes
+Optimized:       no
+PDF version:     1.7
+=====d0f51cbab1
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.276 x 841.89 pts (A4)
+Page rot:        0
+File size:       55037 bytes
+Optimized:       no
+PDF version:     1.3
+=====9de53ba1ab
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       22712 bytes
+Optimized:       no
+PDF version:     1.7
+=====dc26b3049a
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.276 x 841.89 pts (A4)
+Page rot:        0
+File size:       78803 bytes
+Optimized:       no
+PDF version:     1.3
+=====c882dd620b
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       21475 bytes
+Optimized:       no
+PDF version:     1.7
+=====b380323616
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       227429 bytes
+Optimized:       no
+PDF version:     1.7
+=====96febcef4a
+Custom Metadata: no
+Metadata Stream: no
+Tagged:          no
+UserProperties:  no
+Suspects:        no
+Form:            none
+JavaScript:      no
+Pages:           1
+Encrypted:       no
+Page size:       595.44 x 842.04 pts (A4)
+Page rot:        0
+File size:       186472 bytes
+Optimized:       no
+PDF version:     1.7
+workfiles/img/1a33b0281a.png (3509, 2481, 3) gray [(30, np.float64(0.0379)), (70, np.float64(0.2281)), (150, np.float64(2.5984)), (200, np.float64(5.5989)), (245, np.float64(99.9986))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/4724be9eda.png (3509, 2481, 3) gray [(30, np.float64(0.0371)), (70, np.float64(0.2101)), (150, np.float64(2.2436)), (200, np.float64(4.6887)), (245, np.float64(99.8044))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/48e8b34f20.png (3509, 2481, 3) gray [(30, np.float64(0.0258)), (70, np.float64(0.2355)), (150, np.float64(1.9184)), (200, np.float64(4.6086)), (245, np.float64(99.999))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/4e346dccc1.png (3852, 2826, 3) gray [(30, np.float64(0.0003)), (70, np.float64(16.5215)), (150, np.float64(17.8457)), (200, np.float64(33.0292)), (245, np.float64(77.4124))] strong color [('red', 0), ('blue', 13301), ('green', 0)]
+workfiles/img/4e7da3151d.png (3509, 2481, 3) gray [(30, np.float64(0.0078)), (70, np.float64(0.1127)), (150, np.float64(1.3349)), (200, np.float64(4.2608)), (245, np.float64(99.994))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/96febcef4a.png (3509, 2481, 3) gray [(30, np.float64(0.0012)), (70, np.float64(0.1083)), (150, np.float64(1.2407)), (200, np.float64(3.516)), (245, np.float64(99.9861))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/9de53ba1ab.png (3509, 2481, 3) gray [(30, np.float64(1.3736)), (70, np.float64(1.7773)), (150, np.float64(2.5744)), (200, np.float64(3.0665)), (245, np.float64(3.6971))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/a8ab4eaa3e.png (3509, 2481, 3) gray [(30, np.float64(0.0428)), (70, np.float64(0.2153)), (150, np.float64(2.2571)), (200, np.float64(4.7045)), (245, np.float64(99.9215))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/b380323616.png (3509, 2481, 3) gray [(30, np.float64(0.008)), (70, np.float64(0.0479)), (150, np.float64(1.6054)), (200, np.float64(4.7985)), (245, np.float64(99.0705))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/b89c7dee6a.png (3509, 2481, 3) gray [(30, np.float64(0.1282)), (70, np.float64(0.4465)), (150, np.float64(2.366)), (200, np.float64(4.8475)), (245, np.float64(99.6765))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/c882dd620b.png (3509, 2481, 3) gray [(30, np.float64(0.9009)), (70, np.float64(1.1732)), (150, np.float64(1.9211)), (200, np.float64(2.4306)), (245, np.float64(2.9871))] strong color [('red', 0), ('blue', 0), ('green', 0)]
+workfiles/img/d257daec41.png (3509, 2481, 3) gray [(30, np.float64(0.0249)), (70, np.float64(0.2122)), (150, np.float64(1.8907)), (200, np.float64(4.5919)), (245, np.float64(97.9668))] strong color [('red', 0), ('blue', 0), ('green', 0)]

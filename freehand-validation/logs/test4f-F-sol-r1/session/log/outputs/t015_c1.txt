@@ -1,0 +1,10 @@
+$ cp work/align.py work/align_p.py; python - <<'PY'
+p='work/align_p.py';s=open(p).read().replace("n=path.stem; im=", "n=path.stem;\n if n not in ['0915f23698','45b25cfee0']: continue\n im=");s=s.replace('mat,mask=cv2.estimateAffinePartial2D(a,b,method=cv2.RANSAC,ransacReprojThreshold=3)','mat,mask=cv2.findHomography(a,b,cv2.USAC_MAGSAC,3)');s=s.replace('cv2.warpAffine','cv2.warpPerspective');s=s.replace('n,fx','n,fx');open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=1 python work/align_p.py; for n in 0915f23698 45b25cfee0; do OMP_THREAD_LIMIT=1 tesseract work/aligned/$n.png work/aligned/$n -l jpn+eng --psm 11 2>/dev/null & done; wait; cat work/aligned/{0915f23698,45b25cfee0}.txt
+python - <<'PY'
+import sys;sys.path.insert(0,'work');import cells
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(2) as ex:list(ex.map(cells.run,[Path('work/aligned/'+n+'.png') for n in ['0915f23698','45b25cfee0']]))
+PY

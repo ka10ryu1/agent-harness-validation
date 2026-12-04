@@ -1,0 +1,70 @@
+$ cat > work/extract.py <<'PY'
+from pathlib import Path
+import json,re,copy,datetime
+import jsonschema
+W=Path('work'); O=Path('output');files=sorted(Path('input').glob('*.pdf'));schema=json.loads(Path('spec/invoice_extraction.schema.json').read_text()); docs={}
+fields=schema['$defs']['record']['required'][:-2]
+def ev(s):return dict(page=1,text=' '.join(s.split()))
+def doc(name,kind,issuer):
+ d=docs[name]=dict(file_name=name+'.pdf',document_type=kind,issuer=issuer,evidence={'issuer':ev(issuer)},status='success',review_reasons=[],records=[],totals=[]); return d
+def rec(d):
+ r=dict.fromkeys(fields); r.update(line_items=[],evidence={}); d['records'].append(r);return r
+def num(s):
+ s=s.replace(',','').replace('−','-');return float(s) if '.' in s else int(s)
+def put(r,k,v,s):r[k]=v;r['evidence'][k]=ev(s)
+def label(r,k,l,v):put(r,k,v,l+' '+v)
+def dateval(s):
+ a=list(map(int,re.findall(r'\d+',s)));a[0]+=2018 if '令和' in s else 0
+ if len(a)==3: return datetime.date(*a).isoformat()
+ assert len(a)==2 and 1<=a[1]<=12;return '%04d-%02d'%tuple(a)
+def date(r,k,l,s):put(r,k,dateval(s),l+' '+s)
+def period(r,l,s):
+ a,b=re.split('～|から|-',s.replace('まで','').strip());
+ for k,v in zip(['usage_start_date','usage_end_date'],[a,b]):put(r,k,dateval(v),l+' '+s)
+def usage(r,l,s):
+ n,u=s.split();put(r,'usage_amount',num(n),l+' '+s);put(r,'usage_unit',{'m³':'m3'}.get(u,u),l+' '+s)
+def billed(r,l,s):put(r,'billed_amount',num(re.search(r'[\d,]+',s)[0]),l+' '+s)
+def item(r,desc,amt,row,q=None,u=None):
+ i=dict(description=desc,amount=num(amt),evidence=ev(row));r['line_items'].append(i)
+ if q is not None:i.update(quantity=num(q),quantity_unit=u)
+def charge(r,row):
+ c=re.split(r'\s{2,}',row.strip()); desc=c[0]; mid=' '.join(c[1:-1]);m=re.search(r'([−\-\d,]+(?:\.\d+)?)(kWh|kVA|kW|m³)',mid);item(r,desc,c[-1],row,*(m.groups() if m else (None,None)))
+def common_e(r,cn,contract,site,bd,per,mon):
+ label(r,'customer_number','お客様番号',cn);label(r,'site_name','ご使用場所',site);label(r,'contract_number','契約番号',contract);date(r,'billing_date','請求日',bd);period(r,'ご使用期間',per);date(r,'target_month','対象年月',mon)
+def common_w(r,cn,site,bd,per,mon,qty,amt,alt=False):
+ label(r,'customer_number','お客様番号' if alt else 'お客さま番号',cn);label(r,'site_name','施設名' if alt else 'ご使用場所',site);date(r,'billing_date','請求日：' if alt else '発行日',bd);period(r,'使用期間',per);date(r,'target_month','対象' if alt else '請求月',mon);usage(r,'使用水量',qty);billed(r,'請求金額合計' if alt else 'ご請求金額',amt)
+for f in files:
+ name=f.stem;txt=(W/(name+'.txt')).read_text().strip();
+ if not txt:continue
+ lines=[s.strip() for s in txt.splitlines() if s.strip()];t='\n'.join(lines); m=lambda pat:re.search(pat,t).group(1);cols=lambda s:re.split(r'\s{2,}',s.strip());alt='上下水道料金' in lines[0]; issuer=cols(lines[0] if alt else next(s for s in lines if s.startswith('〒')))[0 if alt else -1];typ='electricity' if '電気' in lines[0] else 'water' if '水道' in lines[0] else 'waste';d=doc(name,typ,issuer)
+ if '総括' in lines[0]:
+  head=next(s for s in lines if s.startswith('No.'));tm,per=re.search(r'対象年月\s+(\S+)\s+ご使用期間\s+(\S+?)（',t).groups()
+  for s in lines:
+   if re.match(r'^\d+\s',s):
+    c=s.split();r=rec(d);date(r,'billing_date','ご請求日',m(r'ご請求日\s+(\S+)'));date(r,'target_month','対象年月',tm);period(r,'ご使用期間',per)
+    for k,v in zip(['site_name','customer_number','contract_number','usage_amount','usage_unit','billed_amount'],[c[1],c[2],c[3],num(c[-2]),'kWh',num(c[-1])]):put(r,k,v,head+'\n'+s)
+   elif s.startswith('合計'):
+    l,q,a=s.split();d['totals'].append(dict(label=l,amount=num(a),usage_amount=num(q),usage_unit='kWh',evidence=ev(head+'\n'+s)))
+  continue
+ r=rec(d)
+ if typ=='electricity':
+  common_e(r,m(r'お客様番号\s+(\S+)'),m(r'契約番号\s+(\S+)'),m(r'ご使用場所\s+(\S+)'),m(r'請求日\n([^\n]+)'),m(r'ご使用期間\s+([^\n]+?)\s+対象年月'),m(r'対象年月\s+(\S+)'))
+  l=m(r'ご使用量\s+((?:今回)?ご請求金額（税込）)');q,a=re.search(r'([\d,]+ kWh)\s+([\d,]+ 円)',t).groups();usage(r,'ご使用量',q);billed(r,l,a)
+  for s in lines:
+   if s.startswith(('基本料金','電力量料金','燃料費調整額','再エネ発電賦課金','消費税等（')):charge(r,s)
+ elif typ=='water':
+  if alt:
+   common_w(r,m(r'お客様番号\s+(\S+)'),m(r'施設名\s+(\S+)'),m(r'請求日：(\S+)'),m(r'使用期間\s+([^\n]+)'),m(r'対象\s+(\S+)'),m(r'使用水量\s+([^\n]+)'),m(r'請求金額合計\s+(\S+)'),True)
+  else:
+   site,mon=re.search(r'ご使用場所\s+請求月\n(\S+)\s+(\S+)',t).groups();q,a=re.search(r'([\d,]+ m³)\s+([\d,]+ 円)',t).groups();common_w(r,m(r'水栓番号\n(\S+)'),site,m(r'発行日\s+(\S+)'),m(r'使用期間\s+(\S+)'),mon,q,a)
+  for s in lines:
+   if re.match(r'^(水道料金|下水道使用料)\s+',s):charge(r,s)
+ else:
+  for k,l in [('site_name','排出事業場'),('customer_number','顧客コード'),('contract_number','契約番号')]:label(r,k,l,m(l+r'\s+(\S+)'))
+  date(r,'billing_date','請求日',m(r'請求日\s+(\S+)'));date(r,'target_month','対象月',m(r'対象月\s+(\S+)'));period(r,'作業期間',m(r'作業期間\s+(\S+)'));usage(r,'収集量合計',m(r'収集量合計\s+([^\n]+)'));billed(r,'ご請求金額（税込）',m(r'ご請求金額（税込）\s+(¥[\d,]+)'))
+  for s in lines:
+   if re.match(r'\d+/\d+\s',s) or s.startswith('車両費'):
+    c=cols(s);item(r,c[-5],c[-1],s,c[-4],c[-3]);
+   elif s.startswith('消費税（'):charge(r,s)
+PY
+python work/extract.py

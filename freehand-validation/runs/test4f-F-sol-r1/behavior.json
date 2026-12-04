@@ -1,0 +1,356 @@
+{
+ "run": "test4f-F-sol-r1",
+ "agent": "freehand",
+ "tool_calls": 28,
+ "nonzero_exit": 1,
+ "category_counts": {
+  "text_layer": 4,
+  "rasterize": 3,
+  "ocr_tesseract": 7,
+  "image_preprocess": 8,
+  "write_script": 8,
+  "transcript_edit": 1,
+  "rotate_deskew": 2,
+  "verify_crosscheck": 3,
+  "schema_validate": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {
+  "ocr_run.py": 1,
+  "align.py": 1,
+  "extract.py": 1,
+  "cells.py": 1,
+  "inspect.py": 1,
+  "compare.py": 1,
+  "scans.py": 1,
+  "finalize.py": 1
+ },
+ "script_runs": {
+  "ocr_run.py": 1,
+  "align.py": 1,
+  "extract.py": 1,
+  "cells.py": 1,
+  "align_p.py": 2,
+  "inspect_cells.py": 3,
+  "compare.py": 1,
+  "scans.py": 1,
+  "finalize.py": 1
+ },
+ "scripts_reused": {
+  "align_p.py": 2,
+  "inspect_cells.py": 3
+ },
+ "total_command_chars": 50181,
+ "total_output_chars": 229156,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力ファイルと抽出仕様を確認する",
+   "command_head": "ls -la; du -ah input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 101,
+   "output_chars": 26335
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "PDF全件のページ構成とテキスト層を調べる",
+   "command_head": "mkdir -p work/{txt,fitz,ocr}; for f in input/*; do b=${f##*/}; pdftotext -layout \"$f\" \"work/txt/${b%.pdf}.txt\"; done; python - <<'PY' import fitz,glob,collectio",
+   "command_chars": 630,
+   "output_chars": 21455
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "画像OCRを開始し、代表的な帳票の配置を確認する",
+   "command_head": "cat > work/ocr_run.py <<'PY' import fitz,glob,pathlib,subprocess,os from concurrent.futures import ThreadPoolExecutor from PIL import Image,ImageOps os.environ[",
+   "command_chars": 983,
+   "output_chars": 17363
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "訂正・隔月表示と注記のある帳票を洗い出す",
+   "command_head": "cat work/ocr.log; grep -HnE '旧請求|再発行|訂正|取消|参考|差替|無効|正誤|修正|複製|控え|隔月|検針区分|年間|前月分|請求書番号' work/txt/*.txt | grep -v '請求書番号' ; grep -HnE '旧請求|再発行|訂正|取消|参考|差替|無効|正誤|修正",
+   "command_chars": 717,
+   "output_chars": 26388
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [],
+   "description": "画像PDFのOCR結果から帳票形式と注記を確認する",
+   "command_head": "for f in work/ocr/*.txt; do echo ==== ${f##*/}; sed '/本帳票/,$d' \"$f\" |grep -v '^$'; done",
+   "command_chars": 87,
+   "output_chars": 31162
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "画像の寸法と複数拠点・Web明細の項目を確認する",
+   "command_head": "ls -l /freehand-home/sessions/20261204-215711-7b9270; python - <<'PY' import json p='/freehand-home/sessions/20261204-215711-7b9270/transcript.json';a=json.load",
+   "command_chars": 586,
+   "output_chars": 13617
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "画像の文字位置と照合用の請求書番号を確認する",
+   "command_head": "ls -1 work/ocr/*.png | while read p; do b=${p##*/}; echo -n \"${b%.png} \"; ls work/ocr/${b%.png}.* | sed -e 's/.*\\././' | paste -sd' '; done; sed -n '1,140p' wor",
+   "command_chars": 355,
+   "output_chars": 4702
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "OCRの領域分割に使う帳票上の座標を調べる",
+   "command_head": "python - <<'PY' import fitz,glob,os for f in ['07880c6641','063','0915f23698','175a4841fb','45b25cfee0','529dcd5651','a04af42595','e10f61be2a','4b1018eba7','09a",
+   "command_chars": 562,
+   "output_chars": 8790
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "rotate_deskew",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "OCR画像を基準帳票の座標に合わせる",
+   "command_head": "cat > work/align.py <<'PY' from pathlib import Path import cv2,fitz,numpy as np refs={'e':['07880c6641','2303c17236','4b7d07a743','002ad431a3','7872c3af24','841",
+   "command_chars": 2379,
+   "output_chars": 574
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "印字PDFから項目・料金明細・集計行を抽出する",
+   "command_head": "cat > work/extract.py <<'PY' from pathlib import Path import re, unicodedata as ud, calendar from datetime import date from collections import defaultdict FIELD",
+   "command_chars": 10366,
+   "output_chars": 1761
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "image_preprocess"
+   ],
+   "description": "画像内の筆記や押印を色と座標で探す",
+   "command_head": "for f in work/ocr/*jpeg; do :; done; python - <<'PY' import cv2,numpy as np,glob from collections import Counter for f in sorted(glob.glob('work/aligned/*.color",
+   "command_chars": 608,
+   "output_chars": 534
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "画像の項目別OCRを実行し、印字帳票間の重複候補を照合する",
+   "command_head": "cat > work/cells.py <<'PY' from pathlib import Path import cv2, numpy as np, pandas as pd, os, subprocess,json,csv from concurrent.futures import ThreadPoolExec",
+   "command_chars": 5044,
+   "output_chars": 3466
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [],
+   "description": "項目別OCRの読み取り結果を前処理間で比較する",
+   "command_head": "cat work/cells.log; ls work/cells/*.json | wc -l; python - <<'PY' import glob,json for p in sorted(glob.glob('work/cells/*.json')): d=json.load(open(p));c=d['cu",
+   "command_chars": 341,
+   "output_chars": 5517
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [],
+   "description": "斜め撮影画像の座標と追加の照合候補を調べる",
+   "command_head": "for n in 0915f23698 45b25cfee0; do echo ====; awk -F'\\t' '$1==4{print $7,$8,$9,$10}' work/ocr/$n.tsv | paste - <(grep -v '^$' work/ocr/$n.txt); done; cat work/c",
+   "command_chars": 333,
+   "output_chars": 3080
+  },
+  {
+   "n": 15,
+   "exit": null,
+   "categories": [
+    "ocr_tesseract",
+    "rotate_deskew",
+    "image_preprocess"
+   ],
+   "description": "斜め撮影画像の遠近を補正して再読取する",
+   "command_head": "cp work/align.py work/align_p.py; python - <<'PY' p='work/align_p.py';s=open(p).read().replace(\"n=path.stem; im=\", \"n=path.stem;\\n if n not in ['0915f23698','45",
+   "command_chars": 952,
+   "output_chars": 26
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [],
+   "description": "残りの画像帳票から項目と明細の認識候補を確認する",
+   "command_head": "ls -l work/aligned/{0915f23698,45b25cfee0}*; ls work/cells/*.json |wc -l; python - <<'PY' import glob,json for p in sorted(glob.glob('work/cells/*.json'))[9:]: ",
+   "command_chars": 369,
+   "output_chars": 13453
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "遠近補正をやり直し、対象月と請求番号を突き合わせる",
+   "command_head": "sed -i '/refs={/i cv2.setNumThreads(1)' work/align_p.py; sed -i '/families={/i refs[\"e\"]=[\"f2d68c83a2\",\"4b7d07a743\",\"08a88cd818\"]' work/align_p.py; nohup bash -",
+   "command_chars": 1068,
+   "output_chars": 2285
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [],
+   "description": "同一番号の原本と画像帳票で相違する可能性のある欄を確認する",
+   "command_head": "cat work/perspective.log; ls -l work/aligned/{0915f23698,45b25cfee0}.txt; for n in 0871cf3d5f 66ffa9a337 7932862979 716988c585 841e7e7917 7872c3af24; do echo ==",
+   "command_chars": 200,
+   "output_chars": 10445
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "画像補正の進行状況を確認する",
+   "command_head": "ps -eo pid,etime,pcpu,cmd | grep -E 'align_p|tesseract|perspective' | cut -c1-220; cat work/perspective.log; sed -n '1,55p' work/align_p.py",
+   "command_chars": 139,
+   "output_chars": 2860
+  },
+  {
+   "n": 20,
+   "exit": "2",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "不鮮明な数字と日付を欄ごとに再認識する",
+   "command_head": "cat > work/inspect.py <<'PY' import cv2,numpy as np,fitz,sys,os,shlex from pathlib import Path from concurrent.futures import ThreadPoolExecutor from cells impo",
+   "command_chars": 2734,
+   "output_chars": 264
+  },
+  {
+   "n": 21,
+   "exit": "0",
+   "categories": [],
+   "description": "再認識結果と訂正前後・複写候補の印字内容を確認する",
+   "command_head": "cat work/perspective.log; cat work/reocr.log; python - <<'PY' import json D,M=json.load(open('work/textresults.json')); keys=['0012630086','0031623510','7700736",
+   "command_chars": 431,
+   "output_chars": 2337
+  },
+  {
+   "n": 22,
+   "exit": null,
+   "categories": [],
+   "description": "FAXの日付を文字形状まで比較し、斜め撮影画像の再読取を確認する",
+   "command_head": "cat work/reocr.log; cat work/perspective.log; for n in 0915f23698 45b25cfee0; do echo ====OCR; cat work/aligned/$n.txt |grep .; [ ! -f work/cells/$n.json ] || c",
+   "command_chars": 417,
+   "output_chars": 10442
+  },
+  {
+   "n": 23,
+   "exit": "0",
+   "categories": [],
+   "description": "再認識で確定できた値と候補が残る値を整理する",
+   "command_head": "cat work/reocr.log; cat work/perspective.log; for n in 0915f23698 45b25cfee0; do echo $n; cat work/cells/$n.json;echo;done; python - <<'PY' import json D,M=json",
+   "command_chars": 271,
+   "output_chars": 4008
+  },
+  {
+   "n": 24,
+   "exit": null,
+   "categories": [
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "複写候補の印字と画像劣化を画素比較で区別する",
+   "command_head": "cat > work/compare.py <<'PY' from inspect_cells import pp,get,BOX,families import cv2,sys,numpy as np cv2.setNumThreads(1) def prob(a,b): # Fraction of ink not ",
+   "command_chars": 1300,
+   "output_chars": 4525
+  },
+  {
+   "n": 25,
+   "exit": "0",
+   "categories": [
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "画像の確認済み転記をデータ化し、全帳票を請求単位で照合する",
+   "command_head": "cat > work/scans.py <<'PY' from extract import * # 校合済みの転記。列：発行日／顧客／契約／拠点／期間／対象月／使用量／税込額／照合番号／旧番号。 E=''' 0915f23698|H|令和7年9月26日|0031494699|HY-0057-005|工業団地工場|令和",
+   "command_chars": 8295,
+   "output_chars": 6478
+  },
+  {
+   "n": 26,
+   "exit": "0",
+   "categories": [],
+   "description": "旧番号が未収録の訂正版と、拠点別金額の不一致を確認する",
+   "command_head": "grep -Hn -E '62640|MS2510' work/txt/*.txt work/ocr/*.txt | grep '請求書番号'; cat work/txt/d5bc45b1b4.txt |grep -v '^$'; cat work/txt/143b23c694.txt | grep -v '^$'; ",
+   "command_chars": 202,
+   "output_chars": 5975
+  },
+  {
+   "n": 27,
+   "exit": "0",
+   "categories": [
+    "image_preprocess"
+   ],
+   "description": "斜め撮影画像の色成分から押印や筆記の候補を再点検する",
+   "command_head": "python - <<'PY' import cv2,numpy as np from collections import Counter for n in ['0915f23698','45b25cfee0']: a=cv2.imread('work/aligned/'+n+'.color.png'); hsv=c",
+   "command_chars": 791,
+   "output_chars": 1011
+  },
+  {
+   "n": 28,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "ocr_tesseract",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "重複と矛盾を反映し、最終JSONと検証レポートを保存する",
+   "command_head": "cat > work/finalize.py <<'PY' from pathlib import Path import json,collections,decimal import fitz,jsonschema from extract import check, issue, FIELDS, REQUIRED",
+   "command_chars": 9920,
+   "output_chars": 303
+  }
+ ]
+}

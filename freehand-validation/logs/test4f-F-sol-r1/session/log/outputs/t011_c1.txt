@@ -1,0 +1,35 @@
+$ for f in work/ocr/*jpeg; do :; done; python - <<'PY'
+import cv2,numpy as np,glob
+from collections import Counter
+for f in sorted(glob.glob('work/aligned/*.color.png')):
+ a=cv2.imread(f); b,g,r=cv2.split(a.astype('int16')); mask=(r>g+30)&(r>b+23)&(g<190); c=(b>g+26)&(b>r+35)&(r<160); z=np.maximum(np.maximum(r,g),b)-np.minimum(np.minimum(r,g),b); arr=[]
+ for m in [mask,c]:
+  n,_,st,_=cv2.connectedComponentsWithStats(cv2.dilate(m.astype('uint8'),np.ones((5,5),np.uint8)));arr.append([(int(x/2.778),int(y/2.778),round(w/2.778),round(h/2.778),s) for x,y,w,h,s in st[1:] if s>300][:25])
+ print(f[13:23],arr)
+PY
+0915f23698 [[], []]
+175a4841fb [[], []]
+1dd788a212 [[], []]
+31f4a638fa [[], []]
+3edc46a4a8 [[], []]
+42cdaf370d [[], []]
+45b25cfee0 [[], []]
+4a33ba489f [[], []]
+4b1018eba7 [[], []]
+529dcd5651 [[], []]
+6b4b1932b8 [[], []]
+7c29a5c34a [[], []]
+81ba9de35d [[], []]
+930e82e26b [[], []]
+a04af42595 [[], []]
+aa1a166dc7 [[], []]
+adc32fbfc4 [[], []]
+b4103e8e43 [[], []]
+ba8f0b8ffa [[], []]
+bc46c88a45 [[], []]
+c6897ee013 [[], []]
+d3a27982fd [[], []]
+e10f61be2a [[], []]
+ef0f4b1847 [[], []]
+f8e5b8e39b [[], []]
+fb9d602c3f [[], []]
