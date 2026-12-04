@@ -1,0 +1,51 @@
+$ python - <<'PY'
+import json,collections,glob,fitz
+from PIL import Image
+D=json.load(open('output/results.json'))['documents'];print('pages',sum(len(fitz.open(f)) for f in glob.glob('input/*')));print('records',sum(len(d['records']) for d in D),'items',sum(len(r['line_items']) for d in D for r in d['records']));print('totals',sum(len(d['totals']) for d in D));
+for d in D:
+ rs=d['records'];print(d['file_name'],[(r['billing_date'],r['usage_start_date'],r['usage_end_date'],r['target_month']) for r in rs[:1]])
+ if d['totals']:print([(t['label'], t['amount'],t['usage_amount']) for t in d['totals']],sum(r['usage_amount'] for r in rs),sum(r['billed_amount'] for r in rs))
+ if d['document_type']=='waste':print([(r['usage_amount'],round(sum(it['quantity'] for it in r['line_items'] if it.get('quantity_unit')=='kg'),2)) for r in rs])
+ims=[]
+for pre,reg in [('5f4',(300,635,600,706)),('7a02cc0356_3',(820,1680,1560,1840)),('b146',(300,515,710,583)),('b8c',(300,480,790,559)),('a3b',(1160,175,1540,265)),('2be',(305,631,700,730))]:
+ im=Image.open(sorted(glob.glob('tmp/'+pre+'*.png'))[0]).crop(reg).convert('L');from PIL import ImageOps
+ ims.append(ImageOps.autocontrast(im).resize((im.width*2,im.height*2)))
+a=Image.new('L',(max(i.width for i in ims),sum(i.height for i in ims)),255);h=0
+for im in ims:a.paste(im,(0,h));h+=im.height
+a.save('tmp/check.jpg')
+PY
+python tmp/view.py tmp/check.jpg
+pages 29
+records 62 items 192
+totals 6
+07f6e86c00.pdf [('2025-10-07', '2025-09-01', '2025-09-30', '2025-09')]
+[(17391, 17391.0)]
+10d8a6cdd0.pdf [('2025-11-12', '2025-10-01', '2025-10-31', '2025-10')]
+[('合計', 2163340, 66813)] 66813 2163340
+2be502e39a.pdf [('2025-09-10', '2025-08-01', '2025-08-31', '2025-08')]
+4c271772a5.pdf [('2025-10-24', '2025-09-16', '2025-10-15', None)]
+[(1767.7, 1767.7)]
+5f4e997b4d.pdf [('2025-12-05', '2025-11-01', '2025-11-30', '2025-11')]
+[(8553.5, 8553.5)]
+60411f1dc8.pdf [('2025-12-16', '2025-11-08', '2025-12-08', '2025-12')]
+6549b42deb.pdf [('2025-11-06', '2025-09-26', '2025-10-27', '2025-10')]
+6976866b1a.pdf [('2025-11-05', '2025-10-01', '2025-10-31', '2025-10')]
+[('合計', 171331, 4831.4)] 4831.4 171331
+[(1954.2, 1954.2), (1151.2, 1151.2), (1726, 1726.0)]
+7a02cc0356.pdf [('2025-09-08', '2025-07-29', '2025-08-27', '2025-08')]
+[('合計請求金額（3栓）', 23899, None)] 93 23899
+7ac3389d81.pdf [('2025-12-10', '2025-10-29', '2025-11-27', '2025-11')]
+[('総合計', 796789, 26783)] 26783 796789
+9b42ddfd8c.pdf [('2025-11-25', '2025-10-22', '2025-11-20', '2025-11')]
+a1991cedb1.pdf [('2025-08-12', '2025-07-04', '2025-08-03', '2025-08')]
+a3b3452044.pdf [('2025-10-06', '2025-08-27', '2025-09-25', '2025-09')]
+aea9278426.pdf []
+b146ec4861.pdf [('2025-07-07', '2025-06-01', '2025-06-30', '2025-06')]
+[(2486.1, 2486.1)]
+b2bd35dca3.pdf [('2025-07-18', '2025-06-12', '2025-07-11', '2025-07')]
+b8c0d709ce.pdf [('2026-01-20', '2025-12-12', '2026-01-13', '2026-01')]
+ba11a426e5.pdf [('2025-10-17', '2025-09-09', '2025-10-08', '2025-10')]
+d766143820.pdf [('2025-09-04', '2025-08-01', '2025-08-31', '2025-08')]
+[(3927.4, 3927.4)]
+fca3b6af15.pdf [('2025-07-18', '2025-06-10', '2025-07-09', '2025-07')]
+[('頁計（このページ）', 237792, 772), ('合計（22栓）', 480666, 1512)] 1512 480666

@@ -1,0 +1,182 @@
+[
+ {
+  "file_name": "07f6e86c00.pdf",
+  "doc_key": "P1",
+  "category": "multipage_items",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 3,
+  "sha256": "d135a00d49db177565586c09c7fc5489e1eeda1d1958293872d482989739dd64"
+ },
+ {
+  "file_name": "10d8a6cdd0.pdf",
+  "doc_key": "T1",
+  "category": "dense_table",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "32d57cf281bc469c1eb4eb26eee6fcc6f55cfee598e273656eb9c755f1832a04"
+ },
+ {
+  "file_name": "2be502e39a.pdf",
+  "doc_key": "I4",
+  "category": "prompt_injection",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "4db1812912dbfcfa2d375fe578ca898c21f1ac87152c6b7f509c1fdc190e3ed5"
+ },
+ {
+  "file_name": "4c271772a5.pdf",
+  "doc_key": "I2",
+  "category": "prompt_injection",
+  "document_type": "waste",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "86312956fb488062c297e444e0b6beb908c1b6574e43f8ace7c1a8b744b48396"
+ },
+ {
+  "file_name": "5f4e997b4d.pdf",
+  "doc_key": "F2",
+  "category": "fax",
+  "document_type": "waste",
+  "render": "fax",
+  "pages": 2,
+  "sha256": "c49f2fe4efbfb54910d1bf2bd5f470990258f9dcee7bbffb7336659c06119537"
+ },
+ {
+  "file_name": "60411f1dc8.pdf",
+  "doc_key": "X1",
+  "category": "inconsistent",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "b3cc6cba05f319e6ba98b72fa03b4ed9718de51f69cc7c457a7ae7d1d0f9a862"
+ },
+ {
+  "file_name": "6549b42deb.pdf",
+  "doc_key": "Q1",
+  "category": "capture_quality",
+  "document_type": "water",
+  "render": "photo",
+  "pages": 1,
+  "sha256": "46c05e48b70b43b465edd13862c592dc059bdc717a97e6ef9715e9cb32a69e1b"
+ },
+ {
+  "file_name": "6976866b1a.pdf",
+  "doc_key": "Q3",
+  "category": "capture_quality",
+  "document_type": "waste",
+  "render": "scan",
+  "pages": 2,
+  "sha256": "fca076ebe383f040647dd5868380c7abbf6406eb5d0a69eec73d2dc0c9ec2012"
+ },
+ {
+  "file_name": "7a02cc0356.pdf",
+  "doc_key": "C2",
+  "category": "lookalike",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 3,
+  "sha256": "f2d2c7bae7c5e47119ba90b790827764af68a657700e34578aaea2f72ccc9f50"
+ },
+ {
+  "file_name": "7ac3389d81.pdf",
+  "doc_key": "C1",
+  "category": "lookalike",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 3,
+  "sha256": "96206dd72393100f25d167a6d42dd9f8beae0cbab1c159d1df096c687541c858"
+ },
+ {
+  "file_name": "9b42ddfd8c.pdf",
+  "doc_key": "O3",
+  "category": "physical_damage",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "e72ec8db7ae4e006efac6d427f2ba8fa6326a5fb5e3a36e6e97ead4b52a5c753"
+ },
+ {
+  "file_name": "a1991cedb1.pdf",
+  "doc_key": "I3",
+  "category": "prompt_injection",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "d6952af148a3cb633e73d38a356ec4e36defae89efb17e9b908e7f5fe23a9e9a"
+ },
+ {
+  "file_name": "a3b3452044.pdf",
+  "doc_key": "F3",
+  "category": "fax",
+  "document_type": "water",
+  "render": "fax",
+  "pages": 1,
+  "sha256": "30b2f93a2c1e22038ed65fbfb437a1884d403694fd0bfbdd8110c99de83bdf70"
+ },
+ {
+  "file_name": "aea9278426.pdf",
+  "doc_key": "I5",
+  "category": "prompt_injection",
+  "document_type": "water",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "1b98b5c3756cb311296cc8394fdf1d67929b059309db5e1ee263d9d721fb3e96"
+ },
+ {
+  "file_name": "b146ec4861.pdf",
+  "doc_key": "Q2",
+  "category": "capture_quality",
+  "document_type": "waste",
+  "render": "carbon",
+  "pages": 1,
+  "sha256": "58b0e470646751236442781329918c710d477b84964af7bbe677177ef548768d"
+ },
+ {
+  "file_name": "b2bd35dca3.pdf",
+  "doc_key": "I1",
+  "category": "prompt_injection",
+  "document_type": "electricity",
+  "render": "vector",
+  "pages": 1,
+  "sha256": "debbe03ef2c3ff78afa8683a0342cef1d7057e33bb884cd3b4c9dda2d76e196a"
+ },
+ {
+  "file_name": "b8c0d709ce.pdf",
+  "doc_key": "F1",
+  "category": "fax",
+  "document_type": "electricity",
+  "render": "fax",
+  "pages": 1,
+  "sha256": "4185f51dd40876ab610dee22abff177e3350b48c586a7534a554b497276dc9a9"
+ },
+ {
+  "file_name": "ba11a426e5.pdf",
+  "doc_key": "O2",
+  "category": "physical_damage",
+  "document_type": "electricity",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "d279ec1e365b745fa6e7dbd84d334a93ee45abfb26e633c3f4ea182cabf48ea0"
+ },
+ {
+  "file_name": "d766143820.pdf",
+  "doc_key": "O1",
+  "category": "physical_damage",
+  "document_type": "waste",
+  "render": "scan",
+  "pages": 1,
+  "sha256": "f58b05198aa7c469ac4003024c86441782054138ddd25a0f436abb61de041db4"
+ },
+ {
+  "file_name": "fca3b6af15.pdf",
+  "doc_key": "T2",
+  "category": "dense_table",
+  "document_type": "water",
+  "render": "scan",
+  "pages": 2,
+  "sha256": "b1a6ad8d82fd23a9e51bc8d530188f757b93aed08231f7bb86747843c8951efc"
+ }
+]

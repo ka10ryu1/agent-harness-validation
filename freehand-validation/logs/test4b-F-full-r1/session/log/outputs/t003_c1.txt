@@ -1,0 +1,49 @@
+$ cat > tmp/img.py <<'PY'
+from PIL import Image,ImageOps,ImageDraw
+import fitz,glob,io
+ims=[]
+for f in sorted(glob.glob('input/*')):
+ d=fitz.open(f)
+ for i,p in enumerate(d):
+  if not p.get_images():continue
+  img=Image.open(io.BytesIO(d.extract_image(p.get_images()[0][0])['image'])); n=f[6:-4]+'_'+str(i+1);img.save('tmp/'+n+'.png'); print(n,img.size,img.mode); img.thumbnail((250,340));ims.append((n,img.copy()))
+can=Image.new('RGB',(250*5,370*((len(ims)+4)//5)),'#aaa'); dr=ImageDraw.Draw(can)
+for k,(n,img) in enumerate(ims):
+ x=k%5*250;y=k//5*370;can.paste(img,(x,y+20));dr.text((x,y),n,fill='black')
+can.save('tmp/mont.jpg')
+PY
+python tmp/img.py
+cat > tmp/show.py <<'PY'
+import json,base64,sys,glob,io
+from PIL import Image
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];a=json.load(open(p));print(type(a),list(a)[:3] if isinstance(a,dict) else [m.keys() for m in a[-1:]])
+PY
+python tmp/show.py; ls -l /freehand-home/sessions/*/transcript.json; head -c 700 /freehand-home/sessions/*/transcript.json
+2be502e39a_1 (1654, 2339) RGB
+5f4e997b4d_1 (1654, 2339) RGB
+5f4e997b4d_2 (1654, 2339) RGB
+6549b42deb_1 (1413, 1926) RGB
+6976866b1a_1 (1654, 2339) RGB
+6976866b1a_2 (1654, 2339) RGB
+7a02cc0356_1 (1654, 2339) RGB
+7a02cc0356_2 (1654, 2339) RGB
+7a02cc0356_3 (1654, 2339) RGB
+9b42ddfd8c_1 (1654, 2339) RGB
+a3b3452044_1 (1654, 2339) RGB
+b146ec4861_1 (1654, 2339) RGB
+b8c0d709ce_1 (1654, 2339) RGB
+ba11a426e5_1 (1654, 2339) RGB
+d766143820_1 (1654, 2339) RGB
+fca3b6af15_1 (2339, 1654) RGB
+fca3b6af15_2 (2339, 1654) RGB
+<class 'dict'> ['items']
+-rw-r--r-- 1 lsyp lsyp 73481 Dec  4 10:30 /freehand-home/sessions/20261204-103040-af8c0c/transcript.json
+{
+ "items": [
+  {
+   "type": "message",
+   "role": "user",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を推測で補完してはいけません。各抽出値には、根拠とな

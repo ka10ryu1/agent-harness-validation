@@ -1,0 +1,18 @@
+10:30:40 start: model=gpt-6.2-astra effort=high api=https://api.openai.com/v1
+10:30:46 turn 1 | context 1,138 / 272,000 tokens | total in 1,138 (cached 0) out 61 | $0.01 | 0.1 min elapsed | 1 tool calls | 4 items
+10:30:53 turn 2 | context 9,177 / 272,000 tokens | total in 10,315 (cached 0) out 225 | $0.09 | 0.2 min elapsed | 1 tool calls | 7 items
+10:31:09 turn 3 | context 18,624 / 272,000 tokens | total in 28,939 (cached 8,704) out 631 | $0.19 | 0.5 min elapsed | 1 tool calls | 10 items
+10:31:16 turn 4 | context 19,683 / 272,000 tokens | total in 48,622 (cached 26,880) out 871 | $0.22 | 0.6 min elapsed | 1 tool calls | 15 items
+10:31:33 model call failed (the connection was cut before the reply was finished); retrying in 0.185621s (stream retry 1)
+10:31:39 turn 5 | context 22,293 / 272,000 tokens | total in 70,915 (cached 49,024) out 987 | $0.23 | 1.0 min elapsed | 1 tool calls | 19 items
+10:31:51 turn 6 | context 22,479 / 272,000 tokens | total in 93,394 (cached 70,912) out 1,386 | $0.26 | 1.2 min elapsed | 1 tool calls | 24 items
+10:32:29 turn 7 | context 34,168 / 272,000 tokens | total in 127,562 (cached 92,928) out 3,104 | $0.44 | 1.8 min elapsed | 1 tool calls | 30 items
+10:32:58 turn 8 | context 47,182 / 272,000 tokens | total in 174,744 (cached 125,696) out 4,350 | $0.62 | 2.3 min elapsed | 1 tool calls | 35 items
+10:33:07 model call failed (the stream failed (server_error)); retrying in 0.203132s (stream retry 1)
+10:33:16 turn 9 | context 65,573 / 272,000 tokens | total in 240,317 (cached 191,104) out 4,574 | $0.65 | 2.6 min elapsed | 1 tool calls | 40 items
+10:34:05 turn 10 | context 76,134 / 272,000 tokens | total in 316,451 (cached 254,336) out 6,715 | $0.87 | 3.4 min elapsed | 1 tool calls | 44 items
+10:34:56 turn 11 | context 79,837 / 272,000 tokens | total in 396,288 (cached 328,064) out 9,011 | $1.04 | 4.3 min elapsed | 1 tool calls | 48 items
+10:35:14 turn 12 | context 82,701 / 272,000 tokens | total in 478,989 (cached 407,552) out 9,604 | $1.12 | 4.6 min elapsed | 1 tool calls | 54 items
+10:35:53 turn 13 | context 86,327 / 272,000 tokens | total in 565,316 (cached 489,856) out 11,181 | $1.25 | 5.2 min elapsed | 1 tool calls | 58 items
+10:36:04 turn 14 | context 88,018 / 272,000 tokens | total in 653,334 (cached 575,744) out 11,469 | $1.31 | 5.4 min elapsed | 0 tool calls | 60 items
+10:36:04 finished: done after 14 turns, $1.31

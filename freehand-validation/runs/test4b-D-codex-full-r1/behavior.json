@@ -1,0 +1,290 @@
+{
+ "run": "test4b-D-codex-full-r1",
+ "agent": "codex",
+ "tool_calls": 15,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 1,
+  "rasterize": 4,
+  "rotate_deskew": 1,
+  "image_preprocess": 3,
+  "crop_region": 4,
+  "write_script": 5,
+  "ocr_tesseract": 1,
+  "schema_validate": 3,
+  "verify_crosscheck": 3
+ },
+ "image_views": 9,
+ "images_viewed": 37,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  }
+ ],
+ "scripts_written": {
+  "crops.py": 1,
+  "extract.py": 3,
+  "report.py": 1
+ },
+ "script_runs": {
+  "crops.py": 1,
+  "extract.py": 4,
+  "report.py": 1
+ },
+ "scripts_reused": {
+  "extract.py": 4
+ },
+ "total_command_chars": 25210,
+ "total_output_chars": 51323,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/invoice_extraction.schema.json'",
+   "command_chars": 55,
+   "output_chars": 14953
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md'",
+   "command_chars": 42,
+   "output_chars": 5839
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"pwd; rg --files --hidden -g '\"'!.git'\"'\"",
+   "command_chars": 55,
+   "output_chars": 508
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "rasterize"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"mkdir -p .invoice-work output python - <<'PY' import fitz from pathlib import Path for f in sorted(Path('input').glob('*.pdf')): d=fitz.open(f) p",
+   "command_chars": 461,
+   "output_chars": 819
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'for f in .invoice-work/*.txt; do if test -s \"$f\"; then echo \"$f\"; cat \"$f\"; fi; done'",
+   "command_chars": 100,
+   "output_chars": 25616
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "rotate_deskew",
+    "image_preprocess",
+    "crop_region",
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .invoice-work/crops.py <<'PY' from pathlib import Path from PIL import Image,ImageOps import io, fitz work=Path('.invoice-work') for f,pno,",
+   "command_chars": 834,
+   "output_chars": 0
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image,ImageDraw from pathlib import Path d=Path('.invoice-work') out=Image.new('RGB',(1050,((12+2)//3)*480),'whit",
+   "command_chars": 464,
+   "output_chars": 3
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "image_preprocess",
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image im=Image.open('.invoice-work/5f4e997b4d_1-crop.png').crop((210,73,455,130)).resize((735,171)) im.save('.inv",
+   "command_chars": 239,
+   "output_chars": 11
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .invoice-work/extract.py <<'PY' from pathlib import Path import re, json from datetime import date from collections import Counter from dec",
+   "command_chars": 7906,
+   "output_chars": 0
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image from pathlib import Path import fitz,io spec=[('9b42ddfd8c',(.066,.51,.92,.65)),('2be502e39a',(.07,.495,.93",
+   "command_chars": 535,
+   "output_chars": 0
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat >> .invoice-work/extract.py <<'PY' d=doc('2be502e39a','electricity','北陽エナジー株式会社','電気料金請求書（高圧）') r=simple(d,'需要場所|いずみ第三工場','顧客番号|00087455','契約",
+   "command_chars": 5846,
+   "output_chars": 0
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat >> .invoice-work/extract.py <<'PY' d=doc('fca3b6af15','water','みずほ台市上下水道局','上下水道料金 請求明細（施設別一覧）') for idx,s in enumerate('''みずほ台駅前店 05-329-463",
+   "command_chars": 3619,
+   "output_chars": 1009
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from collections import Counter import json d=json.load(open('output/results.json'))['documents'] r=[r for f in d for r in f['rec",
+   "command_chars": 444,
+   "output_chars": 2502
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "image_preprocess",
+    "crop_region"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from PIL import Image,ImageOps import fitz,io for f,b in [('2be502e39a',(.068,.249,.932,.374)),('b146ec4861',(.088,.08,.913,.25))",
+   "command_chars": 512,
+   "output_chars": 0
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path p=Path('.invoice-work/extract.py') s=p.read_text() s=s.replace(\\\"s2=q+' '+a\\\",\\\"s2=' '.join(s.split())\\\"",
+   "command_chars": 4098,
+   "output_chars": 63
+  }
+ ]
+}

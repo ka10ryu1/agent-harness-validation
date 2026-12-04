@@ -2,18 +2,19 @@
 # Test 4 (AI-OCR): run the agent on a selection of the synthetic invoices, then evaluate externally.
 #   scripts/run_test4.sh <run-name> <doc-keys|all> [freehand|codex] [model] [effort] [timeout-min]
 #     doc-keys: comma-separated generator keys, e.g. V1,S2,M4,H2,B1 (see tasks/test4/README.md), or "all"
+#   T4_TASK=test4b scripts/run_test4.sh ...   runs the harder Test 4b set (tasks/test4b; same prompt, rules and schema)
 #
 # Isolation (scripts/fh-sandbox.sh): the agent sees ONLY runs/<run>/work as /work, with
 #   /work/input  <- runs/<run>/input   (copies of the selected PDFs, READ-ONLY bind)
-#   /work/spec   <- tasks/test4/spec   (JSON Schema + business rules, READ-ONLY bind)
+#   /work/spec   <- tasks/<task>/spec  (JSON Schema + business rules, READ-ONLY bind; test4b/spec -> test4/spec)
 #   FH_OCR=1     Poppler / Tesseract(jpn) / PyMuPDF / Pillow / OpenCV, read-only
-# Never mounted: tasks/test4/{ground_truth,generator,evaluation}, other runs, the repository.
+# Never mounted: tasks/<task>/{ground_truth,generator,evaluation}, other runs, the repository.
 # A new session is started for every run (no -c / --resume / --fork).
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: $0 <run-name> <doc-keys|all> [freehand|codex] [model] [effort] [timeout-min]" >&2; exit 2; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NAME="$1"; SEL="$2"; AGENT="${3:-freehand}"; MODEL="${4:-gpt-6.2-astra}"; EFFORT="${5:-high}"; TMIN="${6:-90}"
-RUN="$ROOT/runs/$NAME"; T4="$ROOT/tasks/test4"; GPY="$ROOT/.tools/gen-venv/bin/python"
+RUN="$ROOT/runs/$NAME"; T4="$ROOT/tasks/${T4_TASK:-test4}"; GPY="$ROOT/.tools/gen-venv/bin/python"
 [ -e "$RUN" ] && { echo "refusing: runs/$NAME already exists; choose a new run name" >&2; exit 2; }
 mkdir -p "$RUN/input" "$RUN/work/output"
 # stage the selected PDFs (the agent sees opaque file names only; the key -> file map stays on the host)
@@ -57,6 +58,6 @@ fi
 rm -f "$AH/auth.json"   # the session logs stay in runs/<run>/raw (git-ignored) and logs/<run> (sanitized)
 # external evaluation on the host: results.json is parsed as data only (no agent-written code is executed here)
 "$GPY" -I "$T4/evaluation/evaluate.py" "$RUN" > /dev/null || echo "evaluation failed" >&2
-"$GPY" -I "$T4/evaluation/behavior.py" "$RUN" > /dev/null || echo "behaviour analysis failed" >&2
+"$GPY" -I "$ROOT/tasks/test4/evaluation/behavior.py" "$RUN" > /dev/null || echo "behaviour analysis failed" >&2
 echo "evaluation: runs/$NAME/evaluation.md   behaviour: runs/$NAME/behavior.md" >&2
 exit "$rc"

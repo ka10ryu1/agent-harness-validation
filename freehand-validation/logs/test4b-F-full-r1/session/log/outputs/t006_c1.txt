@@ -1,0 +1,13 @@
+$ nohup sh -c 'ls tmp/*png | xargs -P 4 -I{} sh -c '\''OMP_THREAD_LIMIT=1 tesseract "$1" "${1%.png}.ocr" -l jpn+eng --psm 6 2>/dev/null'\'' _ {}' >/dev/null 2>&1 &
+cat > tmp/crop.py <<'PY'
+from PIL import Image,ImageOps, ImageFilter
+import glob,sys
+for s in sys.argv[1:]:
+ pat,low,high=s.split(':');
+ for f in glob.glob('tmp/'+pat+'*.png'):
+  im=Image.open(f);im=im.crop((0,int(low),im.width,int(high)))
+  if pat.startswith('b146'):im=ImageOps.autocontrast(im.convert('L'),cutoff=(0.2,0.2))
+  im.save(f[:-4]+'.jpg',quality=94)
+PY
+python tmp/crop.py 2be:150:1670 654:120:1200 697:100:1250 9b4:0:1710 a3b:80:1580 b146:90:1320 b8c:30:1520 ba1:30:1520 d76:30:1480 7a02:50:1700 fca:0:1070 5f4:50:1880
+python tmp/view.py 'tmp/2be*.jpg' 'tmp/654*.jpg' 'tmp/9b4*.jpg' 'tmp/a3b*.jpg'

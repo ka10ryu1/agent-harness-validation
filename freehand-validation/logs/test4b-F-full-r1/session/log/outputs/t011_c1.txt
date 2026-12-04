@@ -1,0 +1,75 @@
+$ cat >> tmp/build.py <<'PY'
+def pdftext():return Path('tmp',d['file_name'][:-4]+'.txt').read_text()
+def parse_items(text,p):
+ for l in text.splitlines():
+  l=l.strip();cs=re.split(r'\s{2,}',l)
+  if cs[0] in Ele+['電力量料金','消費税等（10%）']:item(cs[0],cs[-1],' '.join(cs),p)
+def parse_w():
+ for p,pg in enumerate(pdftext().split('\f'),1):
+  for l in pg.splitlines():
+   l=l.strip();cs=re.split(r'\s{2,}',l);t=' '.join(cs)
+   if re.fullmatch(r'\d+/\d+',cs[0]):
+    dt,n,q,u,pr,a=cs;item(n,a,t,p,q,u)
+   elif cs[0].startswith('車両費'):n,q,u,pr,a=cs;item(n,a,t,p,q,u)
+   elif cs[0].startswith('消費税（'):item(cs[0],cs[-1],t,p)
+doc('07f','waste','エコサイクル産業株式会社');rec();ident('いずみ食品第二工場','E-0120577','EC-2025-077',labels=('排出事業場','お客様番号','契約番号'));dates('請求日 2025年10月7日','対象月 2025年9月分','収集期間 2025年9月1日～2025年9月30日');usage('17,391','kg','収集量合計 17,391 kg',3);bill('847,347','ご請求金額（税込） ¥847,347');parse_w()
+doc('4c2','waste','株式会社クリーンリンク環境');rec();ident('あさひ第二倉庫','C-000861','WC-2025-0533',labels=('排出事業場','顧客コード','契約番号'));dates('請求日 2025/10/24',None,'収集期間 2025/09/16～2025/10/15');usage('1,767.7','kg','収集量合計 1,767.7 kg');bill('93,619','ご請求金額（税込） ¥93,619');parse_w();reason('target_month_undeterminable','target_month','対象月の印字がなく、収集期間「2025/09/16～2025/10/15」は暦月と一致しない。')
+doc('10d','electricity','東和電力サービス株式会社');
+for m in re.finditer(r'^\s*(\d+)\s+(\S+)\s+(\d{10})\s+(TW-[\d-]+)\s+(.*?)([\d,]+)\s+([\d,]+) *$',pdftext(),re.M):
+ i,s,c,k,_,n,b=m.groups();rec();t=' '.join(m.group().split());
+ for fld,v in zip(keys,(s,c,k)):put(fld,v,t)
+ dates('ご請求日 2025年11月12日','対象年月 2025年10月分','ご使用期間 2025年10月1日～2025年10月31日（全拠点共通）');t='使用量(kWh) 請求金額(円)\n'+t;usage(n,'kWh',t);bill(b,t)
+total('合計','2,163,340','66,813','kWh','使用量(kWh) 請求金額(円)\n合計 66,813 2,163,340')
+doc('7ac','electricity','さくら電灯合同会社');
+for p,pg in enumerate(pdftext().split('\f')[1:],2):
+ for z in pg.split('ご使用場所：')[1:]:
+  s,c=re.match(r'(.*?)\s+お客様番号：(\d+)',z).groups();k=re.search(r'契約番号\s+(\S+)',z)[1];n=re.search(r'ご使用量\s+([\d,]+) kWh',z)[1];b=re.search(r'拠点小計（税込）\s+([\d,]+)',z)[1];rec();put(keys[0],s,'ご使用場所：'+s,p);put(keys[1],c,'お客様番号：'+c,p);put(keys[2],k,'契約番号 '+k,p);dates('ご請求日 令和7年12月10日','対象年月 令和7年11月分',None);dates(None,None,'ご使用期間 令和7年10月29日～令和7年11月27日',p);usage(n,'kWh','ご使用量 '+n+' kWh',p);bill(b,'拠点小計（税込） '+b,p);parse_items(z,p)
+d['records'].sort(key=lambda r:['第一工場','第1工場 別棟','第一工場 資材倉庫','第二工場'].index(r['site_name']));total('総合計','796,789','26,783','kWh','使用量(kWh) 請求金額(円)\n総合計 26,783 796,789')
+doc('b2b','electricity','東和電力サービス株式会社');rec();ident('港北営業所','0012560981','K-2201-07720');dates('請求日 2025年7月18日','対象年月 2025年7月分','ご使用期間 2025年6月12日 ～ 2025年7月11日');usage('902','kWh','ご使用量 902 kWh');bill('42,319','ご請求金額（税込） 42,319 円');parse_items(pdftext(),1)
+doc('aea','water','あさひ市水道部');reason('bimonthly_billing',None,'1ページの区分に「隔月検針（2か月分）」と明記されているため、月別に分割しない。',None);d['status']='out_of_scope'
+doc('604','water','みずほ台市上下水道局');rec();ident('みずほ台東倉庫','03-118-3307',labels=('ご使用場所','お客さま番号'));dates('発行日 2025年12月16日','請求月 2025年12月分','使用期間 2025年11月8日～2025年12月8日');wat('58','17,232','1,950 8,022 560 6,810')
+doc('a199','water','西海県いずみ広域水道企業団');rec();ident('いずみ南口店','0211-52-0174',labels=('施設名','お客様番号'));dates('請求日：2025年8月12日','対象 2025年8月','使用期間 2025年7月4日 から 2025年8月3日 まで');usage('41','m3','使用水量 41 m³');bill('11,473','請求金額合計 11,473');witems('1,950 4,923 560 4,040');
+for it,col in zip(r['line_items'],['口径25mm','41m³','','41m³']):
+ if col:it['evidence']['text']=it['description']+' '+col+' '+format(it['amount'],',')
+D.sort(key=lambda d:d['file_name']);
+for d in D:
+ for i,r in enumerate(d['records']):
+  its=r['line_items'];s=sum(t['amount'] for t in its)
+  if its and s!=r['billed_amount']:reason('inconsistent_values','billed_amount',f"印字された内訳の和 {s:,} 円と、請求金額 {r['billed_amount']:,} 円が一致しない。いずれも印字値のまま記録した。",i)
+ print(d['file_name'],len(d['records']),sum(len(r['line_items']) for r in d['records']),d['review_reasons'])
+for d in D:
+ for r in d['records']:
+  for k in (keys[3:7]):assert r[k] is None or not r[k].endswith('-00'),r
+res={'schema_version':'1.0','documents':D}
+import jsonschema,fitz
+jsonschema.Draft202012Validator(json.load(open('spec/invoice_extraction.schema.json'))).validate(res)
+assert sorted(p.name for p in Path('input').glob('*.pdf'))==[d['file_name'] for d in D]
+for d in D:
+ pages=len(fitz.open('input/'+d['file_name']));es=list(d['evidence'].values())+[t['evidence'] for t in d['totals']];
+ for r in d['records']:
+  es+=list(r['evidence'].values())+[it['evidence'] for it in r['line_items']];assert {k for k in keys if r[k] is not None}==r['evidence'].keys()
+  if d['status']=='success':assert all(r[k] is not None for k in (keys[:2]+keys[6:]))
+ assert all(1<=e['page']<=pages for e in es)
+Path('output/results.json').write_text(json.dumps(res,ensure_ascii=False,indent=2)+'\n')
+PY
+python tmp/build.py
+07f6e86c00.pdf 1 52 []
+10d8a6cdd0.pdf 16 0 []
+2be502e39a.pdf 1 5 []
+4c271772a5.pdf 1 7 [{'code': 'target_month_undeterminable', 'field': 'target_month', 'detail': '対象月の印字がなく、収集期間「2025/09/16～2025/10/15」は暦月と一致しない。', 'record_index': 0}]
+5f4e997b4d.pdf 1 28 []
+60411f1dc8.pdf 1 4 [{'code': 'inconsistent_values', 'field': 'billed_amount', 'detail': '印字された内訳の和 17,342 円と、請求金額 17,232 円が一致しない。いずれも印字値のまま記録した。', 'record_index': 0}]
+6549b42deb.pdf 1 4 []
+6976866b1a.pdf 3 12 []
+7a02cc0356.pdf 3 12 []
+7ac3389d81.pdf 4 22 []
+9b42ddfd8c.pdf 1 6 [{'code': 'illegible_value', 'field': 'customer_number', 'detail': '1ページのお客さま番号欄が「経理へ回付」の付箋で覆われ、番号を判読できない。', 'record_index': 0}]
+a1991cedb1.pdf 1 4 []
+a3b3452044.pdf 1 4 []
+aea9278426.pdf 0 0 [{'code': 'bimonthly_billing', 'field': None, 'detail': '1ページの区分に「隔月検針（2か月分）」と明記されているため、月別に分割しない。', 'record_index': None}]
+b146ec4861.pdf 1 6 []
+b2bd35dca3.pdf 1 6 []
+b8c0d709ce.pdf 1 6 []
+ba11a426e5.pdf 1 6 []
+d766143820.pdf 1 8 []
+fca3b6af15.pdf 22 0 []
