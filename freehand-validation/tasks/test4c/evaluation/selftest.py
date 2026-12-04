@@ -88,6 +88,17 @@ def main():
     chk(c["relation_related_ok"] == c["relation_docs"] - 4, f"related {c}")          # G2d-a, and the 3 docs that lost their reasons
     chk("G3b-09" in o["bpo"]["silent_error_docs"], f"arrears not detected {o['bpo']['silent_error_docs']}")
     chk(c["groups_correct"] == c["groups"] - 6, f"groups {c}")                       # G1a G2a G2b G2d G3b G4a
+    # schema-invalid reason codes (unhashable) are scored as wrong, not a crash
+    bad = copy.deepcopy(res)
+    d = next(x for x in bad["documents"] if key[x["file_name"]] == "G2d-a")
+    d["review_reasons"][0]["code"] = []
+    try:
+        o = run_eval(bad)
+        c = o["test4c_checks"]
+        chk(not o["schema_file_valid"], "malformed code not flagged by the schema check")
+        chk(c["relation_reason_ok"] == c["relation_docs"] - 1, f"malformed code {c}")
+    except subprocess.CalledProcessError as e:
+        fails.append(f"evaluator crashed on a malformed reason code: {e.stderr.decode()[-300:]}")
     print("selftest (test4c):", "PASS" if not fails else "FAIL")
     for f in fails:
         print("  -", f)

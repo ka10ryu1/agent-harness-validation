@@ -63,7 +63,7 @@ def checks(run: Path, ev: dict) -> dict:
         e = t["expected"]
         p = E.dct(preds.get(fn))
         reasons = [r for r in E.lst(p.get("review_reasons")) if isinstance(r, dict)]
-        codes = {r.get("code") for r in reasons}
+        codes = {r.get("code") for r in reasons if isinstance(r.get("code"), str)}   # schema-invalid codes score as wrong
         named = {Path(x).name for r in reasons for x in E.lst(r.get("related_files")) if isinstance(x, str)}
         if e.get("related_files") or CROSS & set(e["accepted_review_reasons"]):
             want = set(e["related_files"])
