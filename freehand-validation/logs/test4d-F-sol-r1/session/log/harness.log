@@ -1,0 +1,27 @@
+15:59:55 start: model=gpt-6.2-sol effort=high api=https://api.openai.com/v1
+16:00:00 turn 1 | context 1,138 / 500,000 tokens | total in 1,138 (cached 0) out 60 | $0.00 | 0.1 min elapsed | 1 tool calls | 4 items
+16:00:12 turn 2 | context 10,768 / 500,000 tokens | total in 11,906 (cached 0) out 212 | $0.03 | 0.3 min elapsed | 1 tool calls | 7 items
+16:00:19 turn 3 | context 11,960 / 500,000 tokens | total in 23,866 (cached 10,240) out 453 | $0.03 | 0.4 min elapsed | 1 tool calls | 10 items
+16:00:23 turn 4 | context 12,948 / 500,000 tokens | total in 36,814 (cached 21,760) out 588 | $0.04 | 0.5 min elapsed | 1 tool calls | 13 items
+16:00:27 turn 5 | context 18,353 / 500,000 tokens | total in 55,167 (cached 34,304) out 661 | $0.05 | 0.5 min elapsed | 1 tool calls | 16 items
+16:00:32 turn 6 | context 20,531 / 500,000 tokens | total in 75,698 (cached 52,224) out 819 | $0.06 | 0.6 min elapsed | 1 tool calls | 19 items
+16:00:38 turn 7 | context 21,005 / 500,000 tokens | total in 96,703 (cached 72,192) out 992 | $0.07 | 0.7 min elapsed | 1 tool calls | 22 items
+16:00:49 turn 8 | context 23,668 / 500,000 tokens | total in 120,371 (cached 92,672) out 1,442 | $0.08 | 0.9 min elapsed | 2 tool calls | 28 items
+16:00:56 turn 9 | context 29,371 / 500,000 tokens | total in 149,742 (cached 115,712) out 1,681 | $0.10 | 1.0 min elapsed | 1 tool calls | 32 items
+16:01:27 turn 10 | context 32,205 / 500,000 tokens | total in 181,947 (cached 144,640) out 2,629 | $0.12 | 1.5 min elapsed | 1 tool calls | 36 items
+16:01:32 turn 11 | context 34,384 / 500,000 tokens | total in 216,331 (cached 176,384) out 2,796 | $0.13 | 1.6 min elapsed | 1 tool calls | 40 items
+16:01:35 turn 12 | context 37,482 / 500,000 tokens | total in 253,813 (cached 210,176) out 2,865 | $0.14 | 1.7 min elapsed | 1 tool calls | 43 items
+16:01:52 turn 13 | context 42,929 / 500,000 tokens | total in 296,742 (cached 247,040) out 3,608 | $0.16 | 2.0 min elapsed | 1 tool calls | 47 items
+16:02:34 turn 14 | context 44,998 / 500,000 tokens | total in 341,740 (cached 289,536) out 4,610 | $0.18 | 2.7 min elapsed | 1 tool calls | 51 items
+16:03:03 turn 15 | context 50,238 / 500,000 tokens | total in 391,978 (cached 334,080) out 5,955 | $0.21 | 3.1 min elapsed | 1 tool calls | 55 items
+16:04:08 turn 16 | context 51,658 / 500,000 tokens | total in 443,636 (cached 383,744) out 9,110 | $0.25 | 4.2 min elapsed | 1 tool calls | 59 items
+16:04:18 turn 17 | context 54,888 / 500,000 tokens | total in 498,524 (cached 434,944) out 9,300 | $0.26 | 4.4 min elapsed | 1 tool calls | 62 items
+16:04:37 turn 18 | context 59,630 / 500,000 tokens | total in 558,154 (cached 489,216) out 10,025 | $0.29 | 4.7 min elapsed | 1 tool calls | 66 items
+16:04:54 turn 19 | context 62,515 / 500,000 tokens | total in 620,669 (cached 548,352) out 10,642 | $0.31 | 5.0 min elapsed | 1 tool calls | 70 items
+16:05:23 turn 20 | context 73,033 / 500,000 tokens | total in 693,702 (cached 610,304) out 11,929 | $0.35 | 5.5 min elapsed | 1 tool calls | 75 items
+16:05:30 turn 21 | context 75,060 / 500,000 tokens | total in 768,762 (cached 682,752) out 12,178 | $0.36 | 5.6 min elapsed | 1 tool calls | 79 items
+16:06:36 turn 22 | context 75,958 / 500,000 tokens | total in 844,720 (cached 757,248) out 15,411 | $0.40 | 6.7 min elapsed | 1 tool calls | 83 items
+16:07:30 turn 23 | context 79,266 / 500,000 tokens | total in 923,986 (cached 832,768) out 17,673 | $0.44 | 7.6 min elapsed | 1 tool calls | 87 items
+16:08:42 turn 24 | context 81,987 / 500,000 tokens | total in 1,005,973 (cached 911,616) out 21,105 | $0.49 | 8.8 min elapsed | 1 tool calls | 91 items
+16:08:48 turn 25 | context 85,590 / 500,000 tokens | total in 1,091,563 (cached 993,024) out 21,304 | $0.51 | 8.9 min elapsed | 0 tool calls | 94 items
+16:08:48 finished: done after 25 turns, $0.51

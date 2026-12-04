@@ -1,0 +1,25 @@
+$ mkdir -p work/img work/ocr; for f in input/*.pdf; do n=$(basename "$f" .pdf); if [ $(wc -m <work/txt/$n.txt) -lt 5 ]; then printf '%s\n' "$n"; pdfimages -list "$f"|tail -n +3; fi; done; nohup bash -c 'for f in input/*.pdf; do n=$(basename "$f" .pdf); if [ $(wc -m <work/txt/$n.txt) -lt 5 ]; then echo "$n"; fi; done | xargs -P 4 -I % bash -c "pdftoppm -r 285 -png -singlefile input/%.pdf work/img/% && OMP_THREAD_LIMIT=1 tesseract work/img/%.png work/ocr/% -l jpn+eng --psm 6"' >work/ocr.log 2>&1 &
+1a33b0281a
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  222K 2.0%
+4724be9eda
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  208K 1.8%
+48e8b34f20
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  189K 1.7%
+4e346dccc1
+   1     0 image    1413  1926  icc     3   8  jpeg   no         5  0   150   150  142K 1.8%
+4e7da3151d
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  188K 1.7%
+96febcef4a
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  179K 1.6%
+9de53ba1ab
+   1     0 image    1654  2339  icc     1   1  image  no         5  0   200   200 19.0K 4.0%
+a8ab4eaa3e
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  209K 1.8%
+b380323616
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  219K 1.9%
+b89c7dee6a
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  206K 1.8%
+c882dd620b
+   1     0 image    1654  2339  icc     1   1  image  no         5  0   200   200 17.8K 3.8%
+d257daec41
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  204K 1.8%

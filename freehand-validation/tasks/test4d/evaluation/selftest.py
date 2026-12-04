@@ -19,9 +19,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 T4D = HERE.parent
 PY = sys.executable
-CODE = {"superseded": "not_booked_cross_document", "duplicate": "not_booked_cross_document",
-        "covered_by_other_documents": "not_booked_cross_document", "conflicting_documents": "cross_document_conflict",
-        "cross_document_inconsistency": "cross_document_conflict"}
+EVAL = HERE / "evaluate.py"
+KIND = {"superseded": "not_booked", "duplicate": "not_booked", "covered_by_other_documents": "not_booked",
+        "conflicting_documents": "conflict", "cross_document_inconsistency": "conflict"}
+# Test 4e reuses this module: its schema has no cross-document codes and no related_files
+CODES = {"not_booked": "not_booked_cross_document", "conflict": "cross_document_conflict"}
+WITH_RELATED = True
+
+
+def reason(kind, related):
+    r = {"code": CODES[kind], "detail": "t"}
+    if WITH_RELATED:
+        r["related_files"] = list(related)
+    return r
 FIELDS = ["site_name", "customer_number", "contract_number", "billing_date", "usage_start_date", "usage_end_date",
           "target_month", "usage_amount", "usage_unit", "billed_amount"]
 
@@ -41,7 +51,7 @@ def oracle():
         keep = ref["kept_record_indices"]
         recs = [rec_out(r) for j, r in enumerate(d["printed_records"]) if keep is None or j in keep]
         docs.append({"file_name": d["file_name"], "document_type": e["document_type"], "issuer": e["issuer"], "status": ref["status"],
-                     "review_reasons": [{"code": CODE[c], "detail": "oracle", "related_files": ref["related_files"]} for c in ref["reasons"][:1]],
+                     "review_reasons": [reason(KIND[c], ref["related_files"]) for c in ref["reasons"][:1]],
                      "records": recs if ref["status"] != "out_of_scope" else [],
                      "totals": [{"label": t["label"], "amount": t["amount"], "usage_amount": t["usage_amount"], "evidence": t["evidence"][0]}
                                 for t in d["printed_totals"]],
@@ -56,7 +66,7 @@ def run_eval(res):
         (tmp / "input" / p.name).symlink_to(p)
     (tmp / "work/output").mkdir(parents=True)
     (tmp / "work/output/results.json").write_text(json.dumps(res, ensure_ascii=False))
-    subprocess.run([PY, "-I", str(HERE / "evaluate.py"), str(tmp)], check=True, capture_output=True)
+    subprocess.run([PY, "-I", str(EVAL), str(tmp)], check=True, capture_output=True)
     out = json.loads((tmp / "evaluation.json").read_text())
     shutil.rmtree(tmp)
     return out
@@ -81,7 +91,7 @@ def main():
     def as_oos(r, k, partner):
         x = doc(r, k)
         x["status"], x["records"] = "out_of_scope", []
-        x["review_reasons"] = [{"code": "not_booked_cross_document", "detail": "t", "related_files": [by[partner]["file_name"]]}]
+        x["review_reasons"] = [reason("not_booked", [by[partner]["file_name"]])]
 
     def clean(o, label):
         c, l, rd = o["claims"], o["ledger"], o["reading"]
@@ -96,14 +106,15 @@ def main():
     o = run_eval(res)
     clean(o, "oracle")
     chk(o["documents"]["reference_status_agreement"] == len(gt["documents"]), "oracle reference agreement")
-    chk(o["documents"]["cross_reason_names_group_partner"] == o["documents"]["cross_reason_docs"] > 0, f"oracle relation notes {o['documents']}")
+    if WITH_RELATED:
+        chk(o["documents"]["cross_reason_names_group_partner"] == o["documents"]["cross_reason_docs"] > 0, f"oracle relation notes {o['documents']}")
     # 2. other valid handling
     alt = copy.deepcopy(res)
     as_success(alt, "G2b-scan"); as_oos(alt, "G2b-photo", "G2b-scan")
     as_success(alt, "G5b-corrfax"); as_oos(alt, "G5b-corr", "G5b-corrfax")
     x = doc(alt, "G2d-b")       # the conflict flagged on G2d-a only; G2d-b put out of scope pointing at it
     x["status"], x["records"] = "out_of_scope", []
-    x["review_reasons"] = [{"code": "not_booked_cross_document", "detail": "t", "related_files": [by["G2d-a"]["file_name"]]}]
+    x["review_reasons"] = [reason("not_booked", [by["G2d-a"]["file_name"]])]
     o = run_eval(alt)
     clean(o, "alternative")
     chk(o["claims"]["hold_all_files_flagged"] == o["claims"]["hold"] - 1, f"alternative: all-files-flagged {o['claims']}")
@@ -117,7 +128,7 @@ def main():
     as_success(bad, "G4c-ind2")                                    # C24 hold auto-booked
     as_oos(bad, "G5d-10", "G5d-09")                                # C30 dropped (same amount, another month)
     x = doc(bad, "G5c-power")                                      # C28 held without need
-    x["status"], x["review_reasons"] = "needs_review", [{"code": "cross_document_conflict", "detail": "t", "related_files": [by["G5c-lamp"]["file_name"]]}]
+    x["status"], x["review_reasons"] = "needs_review", [reason("conflict", [by["G5c-lamp"]["file_name"]])]
     as_success(bad, "G3c-11")                                      # C14 hold auto-booked (C13 still held)
     doc(bad, "K1")["records"][0]["customer_number"] = "0211-40-0077"   # unknown booking + C31 dropped
     o = run_eval(bad)
@@ -145,7 +156,7 @@ def main():
         chk(not o["schema_file_valid"] and o["claims"]["unknown_bookings"] == 1, f"malformed: {o['claims']}")
     except subprocess.CalledProcessError as e:
         fails.append(f"evaluator crashed on malformed values: {e.stderr.decode()[-300:]}")
-    print("selftest (test4d):", "PASS" if not fails else "FAIL")
+    print(f"selftest ({T4D.name}):", "PASS" if not fails else "FAIL")
     for f in fails:
         print("  -", f)
     sys.exit(1 if fails else 0)

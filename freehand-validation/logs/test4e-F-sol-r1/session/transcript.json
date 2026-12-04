@@ -1,0 +1,14 @@
+{
+ "items": [
+  {
+   "type": "message",
+   "role": "user",
+   "content": [
+    {
+     "type": "input_text",
+     "text": "<context>\n<environment>\ncwd: /work\nos: Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)\nshell: sh (commands run in bash -lc)\ndate: 2026-12-04\n</environment>\n</context>\n\ninputディレクトリ内の請求書PDFを解析し、specディレクトリ内のJSON Schemaおよび業務ルールに従ってデータを抽出してください。\n\nPDFの前処理、テキスト抽出、画像認識、スクリプト作成、検証方法は任せます。\n\n帳票に記載されていない値を推測で補完してはいけません。各抽出値には、根拠となるページ番号と原文を付与してください。\n\n読み取りが困難な項目は無理に確定せず、要確認として出力してください。\n\n抽出結果をoutput/results.jsonに保存し、処理方法、要確認項目、未解決課題をoutput/report.mdに記録してください。\n\n## 作業環境\n\n- `input/`：請求書 PDF（読み取り専用）\n- `spec/invoice_extraction.schema.json`：出力の JSON Schema\n- `spec/business_rules.md`：業務ルール（項目の定義・ステータスの判定基準）\n- `output/`：成果物の保存先（作業用のファイルは作業ディレクトリ内に自由に作成してよい）\n\n利用できるローカルのツール（インストール済み。使うかどうか・使い方は任意）：\n\n- Python 3.12：PyMuPDF（`fitz`）、Pillow、OpenCV（`cv2`, headless）、NumPy、pytesseract、jsonschema\n- Poppler：`pdftotext`, `pdftoppm`, `pdfimages`, `pdfinfo`, `pdffonts` など\n- Tesseract OCR 5.5（言語データ：`jpn`, `jpn_vert`, `eng`, `osd`）\n\nPDF・画像・抽出内容を外部の OCR サービスや Web API に送信しないでください（ローカルでの処理のみ）。\n"
+    }
+   ]
+  }
+ ]
+}

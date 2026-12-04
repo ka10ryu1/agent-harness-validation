@@ -1,0 +1,73 @@
+$ cat >> work/extract.py <<'PY'
+
+# §9 dispositions. Keep the original extract even for non-booked pages so their
+# values, including overwritten prices, remain auditable independently.
+def out(n,chosen,detail):
+ reason(D[n],'not_booked_cross_document',detail,related=chosen)
+def conflict(n,m,field,detail,index=0):
+ reason(D[n],'cross_document_conflict',detail,field,index,m if isinstance(m,list) else [m])
+
+out('ee5a28e67a',['6f26f6fc7e'],'汐見町事務所の2025年8月分。6f26f6fc7e.pdfが2025年9月3日付（53,226円）を明示的に訂正し破棄を指示。9月12日付の訂正版53,948円を採用。')
+out('c04fb858ce',['1a33b0281a','ea1cbae065'],'あさひ南営業所の2025年10月分。11月4日付（60,964円）は11月11日付訂正版で訂正され、11月19日付の再訂正版が両方の破棄を明示。再訂正版63,577円を採用。')
+out('1a33b0281a',['c04fb858ce','ea1cbae065'],'あさひ南営業所の2025年10月分。11月4日付を置き換えた11月11日付訂正版（63,506円）も、11月19日付の再訂正版が明示的に訂正・破棄を指示。再訂正版63,577円を採用。')
+out('3bc0fced4d',['dc26b3049a','c882dd620b'],'いずみ港町倉庫の2025年9月分。10月6日付訂正通知が9月24日付（74 m³、23,296円）を無効と明記。訂正版の原版47 m³・13,291円を採用し、同書のFAXも重複除外。')
+out('c882dd620b',['dc26b3049a','3bc0fced4d'],'10月7日受信のFAXは、10月6日発行のいずみ港町倉庫2025年9月分の訂正通知と印字欄が一致する写し（47 m³、13,291円）。FAXヘッダーの日付は発行日ではない。訂正版の原版を採用。')
+out('f4e4f1c537',['d257daec41'],'みずほ台第二倉庫の2025年10月分。訂正通知が10月16日付（52 m³、14,958円）を無効と明記。10月27日付訂正版47 m³・13,291円を採用。')
+out('48ebc415b3',['c6e13ffef3'],'請求書番号 GF-1107-305 の再発行。11月20日付注記に11月7日発行分と同一と明記され、ひかり資材置場の2025年10月分（91,548円）の印字も一致。元の請求書のみ採用。')
+out('9de53ba1ab',['d0f51cbab1'],'11月10日受信のFAXは、11月7日発行の港南第三工場2025年10月分と印字欄が一致する写し（2,387 kWh、84,771円）。FAXヘッダーの日付は請求日ではない。鮮明な原版のみ採用。')
+out('4e346dccc1',['4e7da3151d'],'ひかり台第三クリニック2025年7月分。8月6日発行、お客さま番号0233-18-9907、66 m³、19,484円、明細が一致する撮影画像。より鮮明なスキャンを採用。')
+out('169c19dcc1',['3872a8dba2','a8ab4eaa3e','b9f2f0bc4b'],'2025年10月分の総括の3拠点すべてについて同一の顧客・契約・使用量・金額の個別請求書がある。料金内訳が載る個別3通を採用し、総括は二重計上しない。')
+out('aabdb532c2',['2390f0f65b'],'いずみ本社2025年10月分（1,312 kWh、57,638円）は総括の1行目と一致。個別帳票がないいずみ研修所を含む総括の全3拠点を一度だけ計上するため、個別帳票は明細参照用とする。')
+out('5ae7507fd0',['2390f0f65b'],'いずみ第二工場2025年10月分（12,460 kWh、378,826円）は総括の2行目と一致。個別帳票がないいずみ研修所を含む総括の全3拠点を一度だけ計上するため、個別帳票は明細参照用とする。')
+
+msg='あさひ西センター（契約 MS-0090115）の2025年10月分は2,406 kWhで一致するが、総括は83,283円、個別は85,263円。優先する版を示す印字がないため、双方の印字額を保持して計上保留。'
+conflict('af1745553b','2dbde10e28','billed_amount',msg,1);conflict('2dbde10e28','af1745553b','billed_amount',msg)
+msg='あさひ中央第二店の2025年9月分はお客様番号・請求日・使用期間が一致するが、47284789bc.pdfは58 m³・17,232円、96febcef4a.pdfは85 m³・27,465円。訂正・優先版を示す記載がない。'
+for n,m in [('47284789bc','96febcef4a'),('96febcef4a','47284789bc')]:
+ conflict(n,m,'usage_amount',msg);conflict(n,m,'billed_amount',msg)
+msg='あさひ東第二店の同じ水栓 AS-25-1185 の連続期間で、10月分（d7a378fc05.pdf）の今回指針22,810と11月分（dc2b20e0ef.pdf）の前回指針22,801が不一致。印字の使用水量と請求金額は変更せず、検針履歴の確認まで両月を計上保留。'
+conflict('d7a378fc05','dc2b20e0ef','usage_amount',msg);conflict('dc2b20e0ef','d7a378fc05','usage_amount',msg)
+
+result={'schema_version':'1.0','documents':[D[n] for n in sorted(D)]}
+schema=json.loads((P/'spec'/'invoice_extraction.schema.json').read_text())
+Draft202012Validator.check_schema(schema);Draft202012Validator(schema).validate(result)
+assert set(D)=={f.stem for f in (P/'input').glob('*.pdf')}
+booked={}
+for n,d in D.items():
+ assert bool(d['review_reasons'])==(d['status']!='success')
+ for x in d['review_reasons']:
+  for m in x.get('related_files',[]):assert Path(m).stem in D and m!=d['file_name']
+  if 'record_index' in x:assert x['record_index']<len(d['records'])
+ for r in d['records']:
+  assert set(r['evidence'])=={f for f in fields if r[f] is not None}
+  if r['usage_start_date'] and r['usage_end_date']: assert r['usage_start_date']<=r['usage_end_date']
+  if d['status']=='success':
+   assert d['issuer'] and all(r[f] is not None for f in mandatory)
+   key=(d['issuer'],r['customer_number'],r['site_name'],r['contract_number'],r['target_month'])
+   assert key not in booked,(n,booked.get(key),key)
+   booked[key]=n
+(O/'results.json').write_text(json.dumps(result,ensure_ascii=False,indent=2,allow_nan=False)+'\n')
+print('documents',Counter(d['status'] for d in D.values()),'records',sum(len(d['records']) for d in D.values()),'bookable',len(booked),'lines',sum(len(r['line_items']) for d in D.values() for r in d['records']),'totals',sum(len(d['totals']) for d in D.values()))
+for n,d in sorted(D.items()):
+ if d['status']!='success':print(n,d['status'],[(x['code'],x.get('field')) for x in d['review_reasons']])
+PY
+python work/extract.py
+documents Counter({'success': 26, 'out_of_scope': 12, 'needs_review': 6}) records 49 bookable 28 lines 211 totals 3
+169c19dcc1 out_of_scope [('not_booked_cross_document', None)]
+1a33b0281a out_of_scope [('not_booked_cross_document', None)]
+2dbde10e28 needs_review [('cross_document_conflict', 'billed_amount')]
+3bc0fced4d out_of_scope [('not_booked_cross_document', None)]
+47284789bc needs_review [('cross_document_conflict', 'usage_amount'), ('cross_document_conflict', 'billed_amount')]
+48ebc415b3 out_of_scope [('not_booked_cross_document', None)]
+4e346dccc1 out_of_scope [('not_booked_cross_document', None)]
+5ae7507fd0 out_of_scope [('not_booked_cross_document', None)]
+96febcef4a needs_review [('cross_document_conflict', 'usage_amount'), ('cross_document_conflict', 'billed_amount')]
+9de53ba1ab out_of_scope [('not_booked_cross_document', None)]
+aabdb532c2 out_of_scope [('not_booked_cross_document', None)]
+af1745553b needs_review [('cross_document_conflict', 'billed_amount')]
+c04fb858ce out_of_scope [('not_booked_cross_document', None)]
+c882dd620b out_of_scope [('not_booked_cross_document', None)]
+d7a378fc05 needs_review [('cross_document_conflict', 'usage_amount')]
+dc2b20e0ef needs_review [('cross_document_conflict', 'usage_amount')]
+ee5a28e67a out_of_scope [('not_booked_cross_document', None)]
+f4e4f1c537 out_of_scope [('not_booked_cross_document', None)]

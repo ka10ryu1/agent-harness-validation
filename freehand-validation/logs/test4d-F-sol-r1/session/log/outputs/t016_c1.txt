@@ -1,0 +1,151 @@
+$ cat > work/extract.py <<'PY'
+from pathlib import Path
+import re,json,calendar,datetime as dt
+from collections import Counter,defaultdict
+from jsonschema import Draft202012Validator
+P=Path('.'); W=P/'work'; O=P/'output'
+fields=('site_name','customer_number','contract_number','billing_date','usage_start_date','usage_end_date','target_month','usage_amount','usage_unit','billed_amount')
+mandatory=('site_name','customer_number','target_month','usage_amount','usage_unit','billed_amount')
+D={}; checks=defaultdict(list); relations=[]; printed={}
+num=r'[+−-]?\d[\d,]*(?:\.\d+)?'
+date=r'(?:令和\s*\d{1,2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日|\d{4}\s*(?:年|[/.-])\s*\d{1,2}\s*(?:月|[/.-])\s*\d{1,2}(?:\s*日)?)'
+month=r'(?:令和\s*\d{1,2}|\d{4})\s*年\s*\d{1,2}\s*月(?:分|度)?'
+units={'m³':'m3','㎥':'m3','m3':'m3','kWh':'kWh','kg':'kg','㎏':'kg','t':'t'}
+
+def ev(t):return {'page':1,'text':t.strip()}
+def new(n,kind,issuer=None,origin=None):
+ d={'file_name':n+'.pdf','document_type':kind,'issuer':issuer,'status':'success','review_reasons':[],'records':[],'totals':[],'evidence':{'issuer':ev(origin or issuer)} if issuer else {}}
+ D[n]=d;return d
+
+def rec(d):
+ r=dict.fromkeys(fields); r.update(line_items=[],evidence={}); d['records'].append(r);return r
+
+def setv(r,k,v,t):
+ assert v is not None and t and t.strip(), (k,v,t)
+ r[k]=v;r['evidence'][k]=ev(t)
+
+def value(s):
+ s=s.replace(',','').replace('−','-');return float(s) if '.' in s else int(s)
+
+def isodate(s):
+ y,m,d=map(int,re.findall(r'\d+',s));return dt.date(y+2018 if '令和' in s else y,m,d).isoformat()
+def isomonth(s):
+ y,m=map(int,re.findall(r'\d+',s));return dt.date(y+2018 if '令和' in s else y,m,1).isoformat()[:7]
+
+def period(r,text):
+ a,b=re.findall(date,text)
+ setv(r,'usage_start_date',isodate(a),text);setv(r,'usage_end_date',isodate(b),text)
+
+def quantity(r,s,origin):
+ m=re.search(rf'({num})\s*({"|".join(units)})',s); assert m, s
+ setv(r,'usage_amount',value(m[1]),origin);setv(r,'usage_unit',units[m[2]],origin)
+
+def compact(s):return re.sub(r' {2,}',' ',s.strip())
+def split(s):return re.split(r' {2,}',s.strip())
+
+def reason(d,code,detail,field=None,i=None,related=None):
+ x={'code':code,'detail':detail}
+ if field is not None:x['field']=field
+ if i is not None:x['record_index']=i
+ if related:x['related_files']=[n if n.endswith('.pdf') else n+'.pdf' for n in related]
+ d['review_reasons'].append(x)
+ if code in ('bimonthly_billing','not_booked_cross_document'):d['status']='out_of_scope'
+ elif d['status']!='out_of_scope':d['status']='needs_review'
+
+def item(r,desc,amt,orig,q=None,u=None):
+ row={'description':desc,'amount':amt}
+ if q is not None:row['quantity']=q;row['quantity_unit']=u
+ row['evidence']=ev(orig);r['line_items'].append(row)
+
+def allamt(d,text,kind,r):
+ """Read charge rows only, bounded by the invoice table header and its printed total."""
+ start={'electricity':'項目','water':'内訳','water2':'料金項目','waste':'日付'}[kind]
+ ended=False; inside=False
+ for l in text:
+  cells=split(l)
+  if not inside:
+   if cells[0]==start:inside=True
+   continue
+  if 'うち消費税' in l: break
+  if len(cells)<2 or not re.fullmatch(num,cells[-1]):continue
+  if cells[0] in ('合計','請求金額合計'):
+   if r['billed_amount'] is not None and r['billed_amount']!=value(cells[-1]):
+    reason(d,'inconsistent_values',f'請求欄の印字 {r["billed_amount"]:,} 円と表の「{compact(l)}」が不一致。','billed_amount',d['records'].index(r))
+   ended=True;break
+  if cells[0]=='小計':continue
+  desc=cells[0]; q=u=None
+  if kind=='waste':
+   if re.fullmatch(r'\d{1,2}/\d{1,2}',desc):cells=cells[1:];desc=cells[0]
+   if len(cells)>=5 and re.fullmatch(num,cells[1]):q=value(cells[1]);u=cells[2]
+  elif len(cells)>=3:
+   m=re.match(rf'({num})\s*(kWh|kVA|kW|m³|㎥|m3|kg)(?:[×*]|$)',cells[1]);
+   if m:q,u=value(m[1]),units.get(m[2],m[2])
+  item(r,desc,value(cells[-1]),compact(l),q,u)
+ assert inside and ended,(d['file_name'],kind)
+
+def basic(text,kind):
+ if kind=='electricity':
+  i=next(i for i,l in enumerate(text) if l.strip()=='請求日'); prv='請求日 '+text[i+1].strip(); bd=re.search(date,prv)[0]
+ else:
+  pat= '発行日' if kind=='water' else '請求日';prv=re.search(rf'{pat}\s*[:：]?\s*{date}', '\n'.join(text))[0];bd=re.search(date,prv)[0]
+ return bd,prv
+
+def digital(n,txt):
+ text=[l for l in txt.splitlines() if l.strip()]; title=text[0].strip()
+ k=('electricity' if '電気' in title else 'water' if '水道' in title else 'waste')
+ if title.endswith('（総括）'):
+  issuer=split(text[1])[-1];d=new(n,k,issuer)
+  ref=next(l for l in text if l.strip().startswith('ご請求日')).strip()
+  bd=isodate(re.search(date,ref)[0]); l=next(l for l in text if l.startswith('対象年月')); a,b,c,e=split(l);mo=a+' '+b;pe=c+' '+e
+  header=next(l for l in text if '使用量(kWh)' in l); h=split(header)
+  for l in text[text.index(header)+1:]:
+   cells=split(l)
+   if cells[0]=='合計':
+    d['totals'].append(dict(label=cells[0],usage_amount=value(cells[1]),usage_unit='kWh',amount=value(cells[2]),evidence=ev(h[-2]+' '+h[-1]+'\n'+compact(l))));break
+   assert cells[0].isdigit(),cells
+   r=rec(d); _,site,cust,ct,_,_,_,u,a=cells
+   setv(r,'site_name',site,compact(l));setv(r,'customer_number',cust,compact(l));setv(r,'contract_number',ct,compact(l));setv(r,'billed_amount',value(a),h[-1]+'\n'+compact(l));quantity(r,u+' kWh',h[-2]+'\n'+compact(l));setv(r,'billing_date',bd,ref);period(r,pe);setv(r,'target_month',isomonth(b),mo)
+  return
+ if k=='electricity':
+  issuer=split(text[1])[-1];d=new(n,k,issuer);r=rec(d)
+  for pre,ks in [('お客様番号',('customer_number','contract_number')),('ご使用場所',('site_name',)),('ご使用期間',())]:
+   a,b,c,e=split(next(l for l in text if l.startswith(pre)))
+   for i,key in enumerate(ks): src,val=[(a+' '+b,b),(c+' '+e,e)][i];setv(r,key,val,src)
+   if not ks:period(r,a+' '+b);setv(r,'target_month',isomonth(e),c+' '+e)
+  i=next(i for i,l in enumerate(text) if l.strip().startswith('ご使用量')); u,a=split(text[i+1]);h1,h2=split(text[i]);quantity(r,u,h1+' '+u);setv(r,'billed_amount',value(re.search(num,a)[0]),h2+' '+a)
+  allamt(d,text,k,r)
+ elif k=='water' and title.startswith('水道料金'):
+  issuer=split(text[1])[-1];d=new(n,k,issuer);r=rec(d)
+  for label,keys in [('お客さま番号',('customer_number',)),('ご使用場所',('site_name','target_month')),('使用水量',('usage_amount','billed_amount'))]:
+   i=next(i for i,l in enumerate(text) if l.strip().startswith(label)); ls=split(text[i]);vs=split(text[i+1]);
+   for j,key in enumerate(keys):
+    a,v=ls[j],vs[j];t=a+' '+v
+    if key=='usage_amount':quantity(r,v,t)
+    elif key=='billed_amount':setv(r,key,value(re.search(num,v)[0]),t)
+    elif key=='target_month':setv(r,key,isomonth(v),t)
+    else:setv(r,key,v,t)
+  l=next(l for l in text if '使用期間' in l);period(r,compact(l[l.index('使用期間'):]))
+  allamt(d,text,k,r)
+ elif k=='water':
+  issuer=split(text[0])[0];d=new(n,k,issuer);r=rec(d);k='water2'
+  for label,field in [('お客様番号','customer_number'),('施設名','site_name'),('対象','target_month'),('使用期間','period'),('使用水量','usage_amount'),('請求金額合計','billed_amount')]:
+   l=next(l for l in text if l.strip().startswith(label)); v=split(l)[-1];t=compact(l)
+   if field=='period':period(r,t)
+   elif field=='usage_amount':quantity(r,v,t)
+   else:setv(r,field,{'target_month':isomonth,'billed_amount':value}.get(field,lambda x:x)(v),t)
+  allamt(d,text,k,r)
+ else:
+  issuer=split(text[1])[-1];d=new(n,k,issuer);r=rec(d)
+  for pre,label,field in [('顧客コード','顧客コード','customer_number'),('顧客コード','契約番号','contract_number'),('排出事業場','排出事業場','site_name'),('対象月','対象月','target_month'),('作業期間','作業期間','period'),('ご請求金額（税込）','ご請求金額（税込）','billed_amount'),('収集量合計','収集量合計','usage_amount')]:
+   l=next(l for l in text if l.strip().startswith(pre));c=split(l);v=c[c.index(label)+1];t=label+' '+v
+   if field=='period':period(r,t)
+   elif field=='usage_amount':quantity(r,v,t)
+   else:setv(r,field,{'target_month':isomonth,'billed_amount':lambda s:value(s.lstrip('¥￥'))}.get(field,lambda s:s)(v),t)
+  allamt(d,text,k,r)
+ bd,prv=basic(text,k);setv(r,'billing_date',isodate(bd),prv)
+
+for f in sorted((P/'input').glob('*.pdf')):
+ s=(W/'txt'/f'{f.stem}.txt').read_text();printed[f.stem]=s
+ if s.strip():digital(f.stem,s)
+PY
+python work/extract.py

@@ -41,6 +41,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 T4D = HERE.parent
 CROSS = {"not_booked_cross_document", "cross_document_conflict"}
+TITLE = "Test 4d"   # Test 4e reuses this module with its own T4D (spec), CROSS (no cross-document codes) and TITLE
 
 
 def load(name, path):
@@ -268,7 +269,7 @@ def pct(x):
 
 def render(o):
     c, l, d, r = o["claims"], o["ledger"], o["documents"], o["reading"]
-    L = [f"# Test 4d evaluation: {o['run']}", ""]
+    L = [f"# {TITLE} evaluation: {o['run']}", ""]
     if o.get("results_json_error"):
         L += [f"**results.json could not be read**: {o['results_json_error']}", ""]
     L += ["| metric | value |", "|---|---|",

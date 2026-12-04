@@ -24,6 +24,7 @@ runs/test4-*/input/
 runs/test4b-*/input/
 runs/test4c-*/input/
 runs/test4d-*/input/
+runs/test4e-*/input/
 # per-run agent home (sessions; the copied sign-in is deleted after the run)
 runs/*/agent-home/
 # Test 4: page images the agents rendered while working (regenerable, large); their scripts/OCR text/outputs are kept

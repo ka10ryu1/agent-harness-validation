@@ -1,0 +1,67 @@
+{
+ "run": "test4e-D-codex-astra-r1",
+ "agent": "codex",
+ "tool_calls": 5,
+ "nonzero_exit": 1,
+ "category_counts": {
+  "text_layer": 1
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {},
+ "script_runs": {},
+ "scripts_reused": {},
+ "total_command_chars": 414,
+ "total_output_chars": 24009,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"pwd && rg --files --hidden -g '\"'!**/.git/**'\"'\"",
+   "command_chars": 63,
+   "output_chars": 1012
+  },
+  {
+   "n": 2,
+   "exit": "2",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -la /work && ls -la /mnt/data'",
+   "command_chars": 48,
+   "output_chars": 364
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/invoice_extraction.schema.json'",
+   "command_chars": 55,
+   "output_chars": 14955
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md'",
+   "command_chars": 42,
+   "output_chars": 5854
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import fitz,glob for f in sorted(glob.glob('input/*')): d=fitz.open(f) print(f,[(int(p.rect.width),int(p.rect.height),len(p.get_t",
+   "command_chars": 206,
+   "output_chars": 1824
+  }
+ ]
+}

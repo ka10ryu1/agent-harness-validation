@@ -1,0 +1,63 @@
+$ cat > tmp/view.py <<'PY'
+import fitz,glob,os,io
+from PIL import Image,ImageDraw
+imgs=[]
+for f in sorted(glob.glob('input/*')):
+ d=fitz.open(f);p=d[0]; n=f[6:-4]; print(n,len(d),len(p.get_images()),len(p.get_text()),len(p.get_drawings()), len(list(p.annots() or [])))
+ pix=p.get_pixmap(matrix=fitz.Matrix(1.65,1.65)); im=Image.open(io.BytesIO(pix.tobytes('png'))).convert('RGB'); im.save('tmp/'+n+'.jpg',quality=89)
+ if not p.get_text().strip():
+  imgs.append(n)
+open('tmp/scans','w').write('\n'.join(imgs)+'\n')
+PY
+python tmp/view.py; cat > tmp/show.py <<'PY'
+import base64,json,sys,io
+from PIL import Image
+p='/freehand-home/sessions/20261204-162036-23226e/transcript.json';d=json.load(open(p));print(type(d));print(list(d)[:6] if isinstance(d,dict) else d[-1].keys());
+PY
+python tmp/show.py; for n in $(cat tmp/scans); do pdftoppm -scale-to 2300 -jpeg -singlefile input/$n.pdf tmp/full$n; done; cat tmp/scans|xargs -P4 -I@ sh -c 'OMP_THREAD_LIMIT=1 tesseract tmp/full@.jpg tmp/ocr@ -l jpn+eng --psm 6 2>/dev/null'
+169c19dcc1 1 0 599 21 0
+1a33b0281a 1 1 0 0 0
+1d0002f7e7 1 0 444 27 0
+2390f0f65b 1 0 599 21 0
+25318d5d78 1 0 700 32 0
+2dbde10e28 1 0 602 28 0
+36116182e6 1 0 447 27 0
+3872a8dba2 1 0 640 29 0
+3bc0fced4d 1 0 460 27 0
+4724be9eda 1 1 0 0 0
+47284789bc 1 0 366 23 0
+48e8b34f20 1 1 0 0 0
+48ebc415b3 1 0 729 33 0
+4c21724f5f 1 0 635 29 0
+4e346dccc1 1 1 0 0 0
+4e7da3151d 1 1 0 0 0
+4ec66e124c 1 0 440 27 0
+5ae7507fd0 1 0 607 28 0
+6f26f6fc7e 1 0 762 29 0
+7dfa3472d1 1 0 447 27 0
+96febcef4a 1 1 0 0 0
+97a8fd8c44 1 0 736 29 0
+97d541fc04 1 0 631 29 0
+9930449e8f 1 0 647 29 0
+9de53ba1ab 1 1 0 0 0
+a7dddbc530 1 0 368 23 0
+a8ab4eaa3e 1 1 0 0 0
+aabdb532c2 1 0 641 29 0
+af1745553b 1 0 521 19 0
+b380323616 1 1 0 0 0
+b89c7dee6a 1 1 0 0 0
+b9f2f0bc4b 1 0 594 28 0
+c04fb858ce 1 0 644 29 0
+c6e13ffef3 1 0 658 33 0
+c882dd620b 1 1 0 0 0
+d0f51cbab1 1 0 601 28 0
+d257daec41 1 1 0 0 0
+d7a378fc05 1 0 449 27 0
+dc26b3049a 1 0 544 27 0
+dc2b20e0ef 1 0 450 27 0
+ea1cbae065 1 0 767 29 0
+ee5a28e67a 1 0 666 29 0
+f4e4f1c537 1 0 461 27 0
+fac0ce5200 1 0 643 29 0
+<class 'dict'>
+['items']
