@@ -1,0 +1,43 @@
+$ cat > tmp/build.py <<'PY'
+import re,json,glob,calendar
+from pathlib import Path
+from copy import deepcopy
+D=[]; keys='site_name customer_number contract_number billing_date usage_start_date usage_end_date target_month usage_amount usage_unit billed_amount'.split()
+def ev(t,p=1):return dict(page=p,text=t)
+def doc(pre,typ,iss):
+ global d
+ f=next(Path('input').glob(pre+'*.pdf'));d=dict(file_name=f.name,document_type=typ,issuer=iss,evidence={'issuer':ev(iss)},records=[],totals=[],status='success',review_reasons=[]);D.append(d)
+def rec():
+ global r
+ r={**dict.fromkeys(keys),'evidence':{},'line_items':[]};d['records'].append(r)
+def put(k,v,t,p=1):r[k]=v;r['evidence'][k]=ev(t,p)
+def ident(s,c,k=None,p=1,labels=('ご使用場所','お客様番号','契約番号')):
+ for fld,v,label in zip(keys,(s,c,k),labels):
+  if v is not None:put(fld,v,label+' '+v,p)
+def num(s):return float(s.replace(',','')) if '.' in s else int(s.replace(',',''))
+def norm(s):
+ m=re.search(r'(令和)?(\d+)[年/](\d+)(?:[月/](\d+))?',s);a,b,c,e=m.groups();return f'{int(b)+(2018 if a else 0):04}-{int(c):02}'+(f'-{int(e):02}' if e else '')
+def dates(b,m,u,p=1):
+ if b:put(keys[3],norm(b),b,p)
+ if m:put(keys[6],norm(m)[:7],m,p)
+ if u:
+  a,z=re.split(r'～|〜|から| - ',u);put(keys[4],norm(a),u,p);put(keys[5],norm(z),u,p)
+def usage(n,unit,t,p=1):put(keys[7],num(n),t,p);put(keys[8],unit,t,p)
+def bill(n,t,p=1):put(keys[9],num(n),t,p)
+def item(desc,a,txt=None,p=1,q=None,unit=None):
+ it=dict(description=desc,amount=num(a),evidence=ev(txt or (desc+' '+a),p));r['line_items'].append(it)
+ if q is not None:it.update(quantity=num(q),quantity_unit=unit)
+def total(l,a,n,u,t,p=1):d['totals'].append(dict(label=l,amount=num(a),usage_amount=num(n) if n else None,usage_unit=u,evidence=ev(t,p)))
+def reason(code,field,msg,i=0):d.update(status='needs_review');d['review_reasons'].append(dict(code=code,field=field,detail=msg,record_index=i))
+def wat(us,bl,amounts):usage(us,'m3','使用水量 '+us+' m³');bill(bl,'ご請求金額 '+bl+' 円');witems(amounts)
+def witems(amounts,p=1):
+ for n,a in zip(['水道料金 基本料金','水道料金 従量料金','下水道使用料 基本使用料','下水道使用料 従量使用料'],amounts.split()):item(n,a,p=p)
+Ele=['基本料金',*[f'電力量料金（第{i}段階）' for i in range(1,4)],'燃料費調整額','再エネ発電賦課金']
+def eitems(amounts,cols,ds=Ele,p=1):
+ for n,a,c in zip(ds,amounts.split(),cols.split()):item(n,a,' '.join([n,c,a]),p)
+doc('2be','electricity','北陽エナジー株式会社');rec();ident('いずみ第三工場','00087455','HV-31-000917',labels=('需要場所','顧客番号','契約番号'));dates('請求書発行日 令和7年9月10日','令和7年8月分の電気料金','使用期間 令和7年8月1日～令和7年8月31日');usage('74,210','kWh','合計使用電力量 74,210 kWh');bill('2,237,304','ご請求金額 ¥2,237,304-');eitems('411,684 1,295,706 31,168 295,355 203,391','260kW×1,820.00円×(185-98)/100 74,210kWh×17.46円 74,210kWh×+0.42円 74,210kWh×3.98円 10%',['基本料金','電力量料金','燃料費調整額','再生可能エネルギー発電促進賦課金','消費税等相当額'])
+doc('654','water','西海県いずみ広域水道企業団');rec();ident('ひかり台第二クリニック','0233-18-9156',labels=('ご使用場所','お客さま番号'));dates('発行日 2025年11月6日','請求月 2025年10月分','使用期間 2025年9月26日～2025年10月27日');wat('36','9,178','1,170 4,108 560 3,340')
+doc('a3b','water','西海県いずみ広域水道企業団');rec();ident('いずみ北口ビル','0207-61-3352',labels=('ご使用場所','お客さま番号'));dates('発行日 令和7年10月6日','請求月 令和7年9月分','使用期間 令和7年8月27日～令和7年9月25日');wat('73','22,917','1,950 11,082 560 9,325')
+doc('9b4','electricity','みなと新電力株式会社');rec();ident('あさひ西営業所',None,'MS-0071824',labels=('ご利用場所','','ご契約番号'));dates('ご請求日 2025年11月25日','2025年11月ご利用分','ご利用期間 2025年10月22日 - 2025年11月20日');usage('468','kWh','ご使用量 468 kWh');bill('19,485','今月のご請求金額 19,485 円');eitems('1,558 3,576 6,552 6,802 -865 1,862','50A 120kWh×29.80円 180kWh×36.40円 168kWh×40.49円 468kWh×-1.85円 468kWh×3.98円');reason('illegible_value','customer_number','1ページのお客さま番号欄が「経理へ回付」の付箋で覆われ、番号を判読できない。')
+PY
+python tmp/view.py 'tmp/b146*.jpg' 'tmp/b8c*.jpg' 'tmp/ba1*.jpg' 'tmp/d76*.jpg'

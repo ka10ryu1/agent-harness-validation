@@ -1,0 +1,1 @@
+$ ls tmp/*png | xargs -P 4 -I{} sh -c 'OMP_THREAD_LIMIT=1 tesseract "$1" "${1%.png}.ocr" -l jpn+eng --psm 6 2>/dev/null' _ {}

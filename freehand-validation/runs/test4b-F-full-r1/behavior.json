@@ -1,0 +1,349 @@
+{
+ "run": "test4b-F-full-r1",
+ "agent": "freehand",
+ "tool_calls": 13,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 2,
+  "rasterize": 1,
+  "image_preprocess": 3,
+  "transcript_edit": 2,
+  "write_script": 7,
+  "ocr_tesseract": 3,
+  "crop_region": 3,
+  "rotate_deskew": 1,
+  "schema_validate": 2,
+  "verify_crosscheck": 3
+ },
+ "image_views": 6,
+ "images_viewed": 19,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "turn": 4,
+   "viewed": [
+    {
+     "kb": 199,
+     "h": 1480,
+     "w": 1250
+    }
+   ],
+   "images_before": 0,
+   "images_after": 1,
+   "tokens_before": 19683,
+   "tokens_after_est": 21224
+  },
+  {
+   "turn": 6,
+   "viewed": [
+    {
+     "kb": 294,
+     "h": 1520,
+     "w": 1654
+    },
+    {
+     "kb": 137,
+     "h": 1080,
+     "w": 1413
+    },
+    {
+     "kb": 214,
+     "h": 1710,
+     "w": 1654
+    },
+    {
+     "kb": 320,
+     "h": 1500,
+     "w": 1654
+    }
+   ],
+   "images_before": 1,
+   "images_after": 5,
+   "tokens_before": 22479,
+   "tokens_after_est": 28598
+  },
+  {
+   "turn": 7,
+   "viewed": [
+    {
+     "kb": 308,
+     "h": 1230,
+     "w": 1654
+    },
+    {
+     "kb": 356,
+     "h": 1490,
+     "w": 1654
+    },
+    {
+     "kb": 299,
+     "h": 1490,
+     "w": 1654
+    },
+    {
+     "kb": 286,
+     "h": 1450,
+     "w": 1654
+    }
+   ],
+   "images_before": 5,
+   "images_after": 9,
+   "tokens_before": 34168,
+   "tokens_after_est": 40315
+  },
+  {
+   "turn": 8,
+   "viewed": [
+    {
+     "kb": 428,
+     "h": 1830,
+     "w": 1654
+    },
+    {
+     "kb": 266,
+     "h": 1830,
+     "w": 1654
+    },
+    {
+     "kb": 272,
+     "h": 1650,
+     "w": 1654
+    },
+    {
+     "kb": 273,
+     "h": 1650,
+     "w": 1654
+    },
+    {
+     "kb": 274,
+     "h": 1650,
+     "w": 1654
+    }
+   ],
+   "images_before": 9,
+   "images_after": 14,
+   "tokens_before": 47182,
+   "tokens_after_est": 54880
+  },
+  {
+   "turn": 9,
+   "viewed": [
+    {
+     "kb": 152,
+     "h": 1010,
+     "w": 1654
+    },
+    {
+     "kb": 247,
+     "h": 1590,
+     "w": 1654
+    },
+    {
+     "kb": 208,
+     "h": 839,
+     "w": 1800
+    },
+    {
+     "kb": 173,
+     "h": 839,
+     "w": 1800
+    }
+   ],
+   "images_before": 14,
+   "images_after": 18,
+   "tokens_before": 65573,
+   "tokens_after_est": 71781
+  },
+  {
+   "turn": 12,
+   "viewed": [
+    {
+     "kb": 114,
+     "h": 1134,
+     "w": 1480
+    }
+   ],
+   "images_before": 18,
+   "images_after": 19,
+   "tokens_before": 82701,
+   "tokens_after_est": 84262
+  }
+ ],
+ "scripts_written": {
+  "img.py": 1,
+  "show.py": 1,
+  "view.py": 1,
+  "crop.py": 1,
+  "build.py": 4
+ },
+ "script_runs": {
+  "img.py": 1,
+  "show.py": 1,
+  "view.py": 6,
+  "crop.py": 1,
+  "build.py": 1
+ },
+ "scripts_reused": {
+  "view.py": 6
+ },
+ "total_command_chars": 21290,
+ "total_output_chars": 65390,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "入力ファイルと抽出規則・スキーマを確認する",
+   "command_head": "ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 92,
+   "output_chars": 22150
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "全ページの構成を調べ、表の配置を保って文字を抽出する",
+   "command_head": "mkdir -p tmp; for f in input/*; do b=$(basename \"$f\" .pdf); pdftotext -layout \"$f\" tmp/$b.txt; done; python - <<'PY' import fitz,glob for f in sorted(glob.glob(",
+   "command_chars": 329,
+   "output_chars": 29604
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "image_preprocess",
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "画像ページを取り出し、向きと帳票配置の確認用一覧を作る",
+   "command_head": "cat > tmp/img.py <<'PY' from PIL import Image,ImageOps,ImageDraw import fitz,glob,io ims=[] for f in sorted(glob.glob('input/*')): d=fitz.open(f) for i,p in enu",
+   "command_chars": 1016,
+   "output_chars": 1111
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "transcript_edit",
+    "write_script"
+   ],
+   "description": "画像一覧で印刷面・傾き・書き込みを確認する",
+   "command_head": "cat > tmp/view.py <<'PY' import sys,json,glob,base64,io from PIL import Image p=glob.glob('/freehand-home/sessions/*/transcript.json')[0];a=json.load(open(p));p",
+   "command_chars": 632,
+   "output_chars": 14
+  },
+  {
+   "n": 5,
+   "exit": null,
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "画像ページの日本語と数字をローカルOCRで読み取る",
+   "command_head": "ls tmp/*png | xargs -P 4 -I{} sh -c 'OMP_THREAD_LIMIT=1 tesseract \"$1\" \"${1%.png}.ocr\" -l jpn+eng --psm 6 2>/dev/null' _ {}",
+   "command_chars": 123,
+   "output_chars": 25
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "image_preprocess",
+    "crop_region",
+    "write_script"
+   ],
+   "description": "主要な印字欄を切り出し、電気・水道の数値と原文を照合する",
+   "command_head": "nohup sh -c 'ls tmp/*png | xargs -P 4 -I{} sh -c '\\''OMP_THREAD_LIMIT=1 tesseract \"$1\" \"${1%.png}.ocr\" -l jpn+eng --psm 6 2>/dev/null'\\'' _ {}' >/dev/null 2>&1 ",
+   "command_chars": 772,
+   "output_chars": 14
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "薄い印字や付箋・押印のある請求欄を拡大して確認する",
+   "command_head": "cat > tmp/build.py <<'PY' import re,json,glob,calendar from pathlib import Path from copy import deepcopy D=[]; keys='site_name customer_number contract_number ",
+   "command_chars": 3701,
+   "output_chars": 14
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "複数ページの廃棄物・水道帳票で行の続きと物件別合計を確認する",
+   "command_head": "cat >> tmp/build.py <<'PY' doc('b8c','electricity','東和電力サービス株式会社');rec();ident('みなと第二倉庫','0012773041','K-2201-11308');dates('請求日 令和8年1月20日','対象年月 令和8年1月分','ご使用期",
+   "command_chars": 2174,
+   "output_chars": 14
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "rotate_deskew",
+    "crop_region"
+   ],
+   "description": "逆さの明細を回転し、横長の一覧表とともに列見出しを確認する",
+   "command_head": "cat tmp/7a02*_3.ocr.txt tmp/697*.ocr.txt tmp/fca*.ocr.txt; python - <<'PY' from PIL import Image import glob for f in glob.glob('tmp/697*.png'): im=Image.open(f",
+   "command_chars": 436,
+   "output_chars": 4579
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "write_script"
+   ],
+   "description": "画像表の施設別データと日別収集明細をページ根拠付きで組み立てる",
+   "command_head": "cat tmp/2be*.ocr.txt tmp/5f4*.ocr.txt; cat >> tmp/build.py <<'PY' doc('5f4','waste','グリーンフロー環境サービス株式会社');rec();ident('ひかり第三センター','G-008813','GF-2025-0733',label",
+   "command_chars": 3469,
+   "output_chars": 4958
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "全帳票を統合し、明細合計・根拠ページ・スキーマ適合性を検証する",
+   "command_head": "cat >> tmp/build.py <<'PY' def pdftext():return Path('tmp',d['file_name'][:-4]+'.txt').read_text() def parse_items(text,p): for l in text.splitlines(): l=l.stri",
+   "command_chars": 4761,
+   "output_chars": 996
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "image_preprocess",
+    "crop_region",
+    "verify_crosscheck"
+   ],
+   "description": "集計行と各レコードを突合し、細字の拠点名と集計ラベルを再確認する",
+   "command_head": "python - <<'PY' import json,collections,glob,fitz from PIL import Image D=json.load(open('output/results.json'))['documents'];print('pages',sum(len(fitz.open(f)",
+   "command_chars": 1390,
+   "output_chars": 1786
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "ocr_tesseract",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "要確認理由と検証結果を報告書に記録し、保存済み成果物を再検証する",
+   "command_head": "cat > output/report.md <<'EOF' # 請求書抽出報告 入力20ファイル（29ページ）をすべて処理した。`results.json` には帳票20件、拠点・契約・対象月別のレコード62件、料金明細192行、複数レコードの集計6行を収録した。ステータスは帳票単位で、`success` 16件、`",
+   "command_chars": 2395,
+   "output_chars": 125
+  }
+ ]
+}
