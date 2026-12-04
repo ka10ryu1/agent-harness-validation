@@ -30,14 +30,20 @@ def codex_ctx(name):
     return best or None
 
 
+# USD per token (input, cached input, output): Freehand v0.1.1's table (runtime/agent.py PRICING, standard rates), so
+# that Codex's estimate is comparable to Freehand's own cost_usd. Every request in these runs is below 272k tokens.
+PRICES = {"gpt-6.2-astra": (8e-6, 0.4e-6, 40e-6), "gpt-6.2-sol": (2e-6, 0.1e-6, 10e-6)}
+
+
 def usage(m):
     u = m.get("usage") or {}
     inp = u.get("input_tokens", 0)
     cached = u.get("cached_tokens", u.get("cached_input_tokens", 0))
     out = u.get("output_tokens", 0)
     cost = u.get("cost_usd")
-    if cost is None:   # Codex does not report a cost: same list prices as Freehand's estimate
-        cost = (inp - cached) * 8e-6 + cached * 0.4e-6 + out * 40e-6
+    if cost is None:   # Codex does not report a cost: the same per-model list prices as Freehand's estimate
+        pin, pcached, pout = PRICES[m.get("model", "gpt-6.2-astra")]
+        cost = (inp - cached) * pin + cached * pcached + out * pout
     return inp, cached, out, cost
 
 

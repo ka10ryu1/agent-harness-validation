@@ -1,0 +1,344 @@
+$ sort -k1,1 -k2,2 work/crops.log; python work/readzone.py 7a02cc0356-3:flat11 | tail -43; python work/readzone.py 5f4e997b4d-1:flat11 | grep -E '^([45678][0-9][0-9]|1[67][0-9][0-9]) '
+2be_charge 0 eng 7 FRAG WY EH 3 — FE EAR
+2be_charge 0 jpn 7 再生可能エネルギー発電促進農課金
+2be_charge 0 jpn+eng 6 再生可能エネルギー発電促進農課金
+2be_charge 1 eng 7 FEA WY HE HO 3 — FE EAR
+2be_charge 1 jpn 7 再生可能エネルギー発電促進農課金
+2be_charge 1 jpn+eng 6 再生可能エネルギー発電促進農課金
+2be_charge 2 eng 7 FASE OF FE AI ¥ — FARRER
+2be_charge 2 jpn 7 再生可能エネルギー発電促進中課金
+2be_charge 2 jpn+eng 6 再生可能エネルギー発電促進中課金
+5f1_labels 0 eng 7 
+5f1_labels 0 jpn 7 
+5f1_labels 0 jpn+eng 6 Hee ok |G-008813 / HE HH a Se Hi  OD) Bs ey 7 —
+5f1_labels 1 eng 7 
+5f1_labels 1 jpn 7 
+5f1_labels 1 jpn+eng 6 Hee ok |G-008813 / HE Hy a Se Hi  OD) BSE 7 —
+5f1_labels 2 eng 7 
+5f1_labels 2 jpn 7 
+5f1_labels 2 jpn+eng 6 Hee ok |G-008813 / HE HH a Se Hi  OD) Bs ey 7 —
+5f1_site 0 eng 7 
+5f1_site 0 jpn 7 
+5f1_site 0 jpn+eng 6 | ひかり第坪センター
+5f1_site 1 eng 7 
+5f1_site 1 jpn 7 
+5f1_site 1 jpn+eng 6 | ひかり第坪センター
+5f1_site 2 eng 7 
+5f1_site 2 jpn 7 
+5f1_site 2 jpn+eng 6 | ひかり第坪センター
+5f2_21 0 eng 7 
+5f2_21 0 jpn 7 
+5f2_21 0 jpn+eng 6 『 '    Wk    .           1 9 ay nk                もーー 【 a -" ee / Whi ka          14D fle |   |             4 ワウ1 |
+5f2_21 1 eng 7 
+5f2_21 1 jpn 7 
+5f2_21 1 jpn+eng 6 [ih F 1     Wk     7              Trp すぎ』 nk                    CE ed / H / TAR     bea                   170 flea                 2 ワウ71
+5f2_21 2 eng 7 
+5f2_21 2 jpn 7 
+5f2_21 2 jpn+eng 6 『 '    Wk    .           1 9 ay nk                もーー 【 a -" ee / Whi ka          14D fle |   |             4 ワウ1 |
+5f2_23 0 eng 7 
+5f2_23 0 jpn 7 
+5f2_23 0 jpn+eng 6 パリブー:      いいrp      |                 Tae otf PY                            ゴイ te fe / ョ     wee   "   oe 8   owe am | sm   coon ce  eo.   ow 8   ore       oe eee   coon  an am  cen ms nm / nor )     len     i                9.400 flea                        12) O01
+5f2_23 1 eng 7 
+5f2_23 1 jpn 7 
+5f2_23 1 jpn+eng 6 パリデー:      いいrp      |                 LE ot PY                            イナ te Ae / ョ     wee   "   ee 8   + wee i sm   coon co  eo.   ome   coe       oe «ee   coon  oe   ‘  an ms ni / ror }     len     i                9.400 flew                        12) O07
+5f2_23 2 eng 7 
+5f2_23 2 jpn 7 
+5f2_23 2 jpn+eng 6 パリブー:      いいrp      |                 Tae otf PY                            ゴイ te fe / ョ     wee   "   oe 8   owe am | sm   coon ce  eo.   ow 8   ore       oe eee   coon  an am  cen ms nm / nor )     len     i                9.400 flea                        12) O01
+5f2_27 0 eng 7 
+5f2_27 0 jpn 7 
+5f2_27 0 jpn+eng 6 339.1 1  kg  |      15S ker |         5.086
+5f2_27 1 eng 7 
+5f2_27 1 jpn 7 
+5f2_27 1 jpn+eng 6 339.1 1  kg  |      TBI Ske |         5.086
+5f2_27 2 eng 7 
+5f2_27 2 jpn 7 
+5f2_27 2 jpn+eng 6 339.1 1  kg  |      15S ker |         5.086
+697_last 0 eng 7 51.716 |
+697_last 0 jpn 7 51.716 |
+697_last 0 jpn+eng 6 51.716 |
+697_last 1 eng 7 51.716 |
+697_last 1 jpn 7 51.716 |
+697_last 1 jpn+eng 6 51.716 |
+697_last 2 eng 7 51.716 |
+697_last 2 jpn 7 51.716 |
+697_last 2 jpn+eng 6 51.716 |
+9b_issuer 0 eng 7 BER BDRRS
+9b_issuer 0 jpn 7 みなと新電力株式会社 ”。
+9b_issuer 0 jpn+eng 6 みなと新電力株式会社 ”。
+9b_issuer 1 eng 7 ATS & AB FIFRA AL
+9b_issuer 1 jpn 7 みなと新電力株式会社
+9b_issuer 1 jpn+eng 6 みなと新電力株式会社
+9b_issuer 2 eng 7 Ap Ts. & HTS TVR 4
+9b_issuer 2 jpn 7 みなと新電力株式会社
+9b_issuer 2 jpn+eng 6 みなと新電力株式会社
+9b_issuer_short 0 eng 7 ACMBHARKAH
+9b_issuer_short 0 jpn 7 みなと新電力株式会社
+9b_issuer_short 0 jpn+eng 6 みなと新電力株式会社 …
+9b_issuer_short 1 eng 7 ATS & HBARAS tt
+9b_issuer_short 1 jpn 7 みなと新電力株式会社
+9b_issuer_short 1 jpn+eng 6 みなと新電力株式会社
+9b_issuer_short 2 eng 7 Ate & BARA St
+9b_issuer_short 2 jpn 7 みなと新電力株式会社
+9b_issuer_short 2 jpn+eng 6 みなと新電力株式会社
+9b_note 0 eng 7 £258 A rm At
+9b_note 0 jpn 7 綴理人吊4を
+9b_note 0 jpn+eng 6 £258 A rm At
+9b_note 1 eng 7 KRIEA rm At
+9b_note 1 jpn 7 綴理信吉4
+9b_note 1 jpn+eng 6 KRIEA rm At
+9b_note 2 eng 7 SESE LA ren ft
+9b_note 2 jpn 7 4終理mmを上
+9b_note 2 jpn+eng 6 SESE LA ren ft
+9b_number 0 eng 7 nore Act-
+9b_number 0 jpn 7 0 た上
+9b_number 0 jpn+eng 6 ぶ安べキ和楽号
+9b_number 1 eng 7 se a Act
+9b_number 1 jpn 7 半 3 た上
+9b_number 1 jpn+eng 6 安さキ径号 / 3統理スエエト
+9b_number 2 eng 7 = _ Avt-
+9b_number 2 jpn 7 呈 ーー たよ
+9b_number 2 jpn+eng 6 RRA +RBES / R58 DW rm Ab
+a3_amount 0 eng 7 221917 -
+a3_amount 0 jpn 7 22|917
+a3_amount 0 jpn+eng 6 221917 -
+a3_amount 1 eng 7 221917 #
+a3_amount 1 jpn 7 22|917
+a3_amount 1 jpn+eng 6 221917 #
+a3_amount 2 eng 7 221917 -
+a3_amount 2 jpn 7 22|917
+a3_amount 2 jpn+eng 6 221917 -
+a3_number 0 eng 7 UZ0 7-61-3352
+a3_number 0 jpn 7 Uりどり/-D1-うつづコロど
+a3_number 0 jpn+eng 6 UZ0 7-61-3352
+a3_number 1 eng 7 UZ0 7-61-3352
+a3_number 1 jpn 7 Uりどり/-ロ1-うさと
+a3_number 1 jpn+eng 6 Uりどり/-ロ1-うさと
+a3_number 2 eng 7 UZ0 7-61-3352
+a3_number 2 jpn 7 Uりどり/-D1-うつづコロど
+a3_number 2 jpn+eng 6 UZ0 7-61-3352
+b146_dates 0 eng 7 a
+b146_dates 0 jpn 7 世半
+b146_dates 0 jpn+eng 6 a
+b146_dates 1 eng 7 
+b146_dates 1 jpn 7 
+b146_dates 1 jpn+eng 6 2025.07.07 ・ - / 2025年6月 / 2025.06.01-2025.06.30
+b146_dates 2 eng 7 
+b146_dates 2 jpn 7 
+b146_dates 2 jpn+eng 6 2025.07.07 ・ ・ / 2025年6月 / 2628.06.01-2025.06.30
+b146_q4 0 eng 7 758.6.
+b146_q4 0 jpn 7 、 7586
+b146_q4 0 jpn+eng 6 、 7586
+b146_q4 1 eng 7 758.6
+b146_q4 1 jpn 7 758.6
+b146_q4 1 jpn+eng 6 758.6
+b146_q4 2 eng 7 768.6
+b146_q4 2 jpn 7 758.6
+b146_q4 2 jpn+eng 6 758.6
+b146_rows 0 eng 7 —
+b146_rows 0 jpn 7 ミー
+b146_rows 0 jpn+eng 6 ミー
+b146_rows 1 eng 7 
+b146_rows 1 jpn 7 
+b146_rows 1 jpn+eng 6 一般廃棄物 TR)        | / 一般廃棄物 (不燃)         es / 一般廃棄物 (可燃)             : / BERD (不燃)            」 / 一般廃棄物 (可燃) . ・  -
+b146_rows 2 eng 7 
+b146_rows 2 jpn 7 
+b146_rows 2 jpn+eng 6 eases CT) 。        | / “UE EIB)          oa / Amt (可能)         ] / PER CRM)            | / AEM CM) - ・  -
+b146_site 0 eng 7 Wanner
+b146_site 0 jpn 7 PP
+b146_site 0 jpn+eng 6 PP
+b146_site 1 eng 7 ee
+b146_site 1 jpn 7 いずみ配送第ニセンター
+b146_site 1 jpn+eng 6 いずみ配送第二センター
+b146_site 2 eng 7 WF AREM ey
+b146_site 2 jpn 7 いずみ配送第ニセンター
+b146_site 2 jpn+eng 6 いずみ配送第ニセンター
+b8_date 0 eng 7 #08251 AZO
+b8_date 0 jpn 7 令和8年1月0[
+b8_date 0 jpn+eng 6 令和8年1月0[
+b8_date 1 eng 7 #08551 AZO
+b8_date 1 jpn 7 令和8年1 月0[
+b8_date 1 jpn+eng 6 令和8年1 月0[
+b8_date 2 eng 7 #08251 AZO
+b8_date 2 jpn 7 令和8年1月0[
+b8_date 2 jpn+eng 6 令和8年1月0[
+b8_duration 0 eng 7 
+b8_duration 0 jpn 7 
+b8_duration 0 jpn+eng 6 | 令和7年12月12日 ~ 令和8年1月13加
+b8_duration 1 eng 7 
+b8_duration 1 jpn 7 
+b8_duration 1 jpn+eng 6 | 令和7年12月12日 ~ 叙和8年1月13加
+b8_duration 2 eng 7 
+b8_duration 2 jpn 7 
+b8_duration 2 jpn+eng 6 | 令和7年12月12日 ~ 令和8年1月13加
+b8_site 0 eng 7 ye Be
+b8_site 0 jpn 7 「 みなど第二食大
+b8_site 0 jpn+eng 6 ' みなと第二念
+b8_site 1 eng 7 |e Be
+b8_site 1 jpn 7 みなど第二食大
+b8_site 1 jpn+eng 6 ' みなど第二食庫
+b8_site 2 eng 7 ye Be
+b8_site 2 jpn 7 「 みなど第二食大
+b8_site 2 jpn+eng 6 ' みなと第二念
+ba_amount 0 eng 7 oe
+ba_amount 0 jpn 7 、
+ba_amount 0 jpn+eng 6 、
+ba_amount 1 eng 7 i s tS ous - re 2 ae
+ba_amount 1 jpn 7 1 了 を4ぎー 「    。 あ   od
+ba_amount 1 jpn+eng 6 ‘oor    4 / ni / s           rs      1 / トー        ニューーデーラーー ニー     7     ees
+ba_amount 2 eng 7 . . “ ~ 2
+ba_amount 2 jpn 7 =                      ・     ー    ーー                          4           |
+ba_amount 2 jpn+eng 6 
+ba_note 0 eng 7 YEARS 11/5
+ba_note 0 jpn 7 明准湾 11/5
+ba_note 0 jpn+eng 6 YEARS 11/5
+ba_note 1 eng 7 YEARS 11/5
+ba_note 1 jpn 7 明替洲 11/5
+ba_note 1 jpn+eng 6 YEARS 11/5
+ba_note 2 eng 7 VASE 11/5
+ba_note 2 jpn 7 坊替湾 11/5
+ba_note 2 jpn+eng 6 VASE 11/5
+d_amount 0 eng 7 ¥192%,350 |
+d_amount 0 jpn 7 \1@285O |
+d_amount 0 jpn+eng 6 \1@285O |
+d_amount 1 eng 7 ¥192%,350 |
+d_amount 1 jpn 7 \1@285O |
+d_amount 1 jpn+eng 6 \1@285O |
+d_amount 2 eng 7 ¥1¢235R |
+d_amount 2 jpn 7 Y1@Z85UW |
+d_amount 2 jpn+eng 6 Y1@Z85UW |
+fca_billing 0 eng 7 37H BA74#7A1808
+fca_billing 0 jpn 7 発行日 令和7年7月18日
+fca_billing 0 jpn+eng 6 発行日 令和7年7月18日
+fca_billing 1 eng 7 3478 BA74F7A 180
+fca_billing 1 jpn 7 発行日 令和7年7月18日
+fca_billing 1 jpn+eng 6 発行日 令和7年7月18日
+fca_billing 2 eng 7 FTA GA7F7R 188
+fca_billing 2 jpn 7 発行日 令和7年7月18日
+fca_billing 2 jpn+eng 6 発行日 令和7年7月18日
+fca_mail 0 eng 7 pete ere te ne Se ee pe. |
+fca_mail 0 jpn 7 EE
+fca_mail 0 jpn+eng 6 pete ere te ne Se ee pe. |
+fca_mail 1 eng 7 Peete xe ete Gen, MRC aee asec pe mee on ieee
+fca_mail 1 jpn 7 Et eu KEO
+fca_mail 1 jpn+eng 6 II RES:にとapに) ELに間 "ca        "FL                                         Am /  / at     me     220, 2’ 15 See         fk     Smee: tS    Sh nl      <    トー  ens  is            II      5 ニエール     Sr /  / i UE rv   n ae  a  ms 3   . | 4 ae =    “ad =  i  2      =   ete u     に1      > 1    3        —_ nai]  ey      に          本 にに       B   fi    に     ーー       i      =  4      ear にES -   て ーー  <5 =  7 / -             に]         on LP. Tr -     r ad  *   5   ens   =    ,         1ュー i に                 ーニーー Ea          に年こコ    "もし ・ is       uy  =      1   ba i" =~  .  a  iv   = a * ate  て が 7
+fca_mail 2 eng 7 . . | 7 . .- e- = . ; | ) . = | = = ) ; ; . ; ; |
+fca_mail 2 jpn 7 。                 「              -      ・   ・  で         人       人  '   、           ロ       記                       ロ  .                                       ]    し        ] 「
+fca_mail 2 jpn+eng 6 ロ                                                                             -                                                                                                                                                                                                                                          - / ロ / .                                                                                                                                         ロ / 内         ロ                          >                                    .          °                                             %                                                                                                            * / «                                      “                               .                                                                                                                                                                                                                                        *                        a / .                                                  ゃ                                                     .                                           . / “                                                                                                                                                                                              . / .                    =                                               . / . / .                                                                                                  a                                                     . / .                                       -                                                                                                                                                                                                                            ロロ         -                                     a     *                                                                =
+fca_subtotal 0 eng 7 ee
+fca_subtotal 0 jpn 7 EC
+fca_subtotal 0 jpn+eng 6 
+fca_subtotal 1 eng 7 
+fca_subtotal 1 jpn 7 
+fca_subtotal 1 jpn+eng 6 = col Re Tea,    eS =: Me  =   ーー / "を   ゴ ie 人  ae  -  に  4  7 te,  ei “ti / ae fe eel fie tay ーー か / 1 / ra    oe Se :     ae eA aa  デートム
+fca_subtotal 2 eng 7 ‘
+fca_subtotal 2 jpn 7 っ
+fca_subtotal 2 jpn+eng 6 
+==== 7a02cc0356-3
+--- flat11
+102 120:上 下水 道 料金 請求 明細 (複数 欄 一 括 請求 )
+117 1485:3/3
+188 1343:あさ いひ 市 水道 部
+192 124:ヒカリ 運輸 有限 会 社 様
+230 1330:東和 県 あさ ひ 市 中 央 3-1
+245 119:発行 日 令 和 7 年 9 月 8 日
+261 1360:TEL 0120-000-104
+287 1282:登録 番号 T5651756393075
+411 132:お 客 さ ま 番 号
+414 485:05-202-1187
+472 133:ご 使用 場所
+472 486:ひか り 駅 前 店 別館
+529 485:西海 県 ひか り 市 駅 前 1-4
+531 131:所 在 地
+588 131:請求 月
+590 485:令 和 7 年 8 月 分
+649 131:使用 期間
+647 485:令 和 7 年 7 月 29 日 一 令 和 7 年 8 月 27 日
+706 131:今回 指針 / 前 回 指針
+710 485:731 / 713
+767 131:使用 水量
+768 487:18m?
+869 1277:金額 (円 )
+870 607:内 訳
+926 131:水道 料金 基本 料金
+928 1456:1,170
+980 131:水道 料金 従量 料金
+983 1456:1,244
+1034 132:下水 道 使用 料 基本 使用 料
+1038 1478:560
+1089 132:下水 道 使用 料 従量 使用 料
+1093 1477:880
+1143 132:小計 (この 水 栓 )
+1147 1455:3,854
+1203 1234:(うち 消費 税 等 相当 額 350 円 )
+403 120:下記 の と お りこ ご 請求 申し 上 げ ま す 。
+403 1286:語 求 日 2025/12/05
+447 1260:SKM AS GF-1205-118
+458 119:|
+452 141:ーー ツー ーー・ーー・
+458 244:ーー
+458 367:ee
+458 566:ーー
+458 666:-
+452 701:ーー ニー _
+458 798:-
+458 828:-
+458 867:|
+472 119:|
+478 867:|
+486 119:|
+497 169:請求 金額 (税込)
+494 654:¥334,964
+507 119:1
+505 867:|
+535 119:!
+584 314:kee 一
+590 117:‘ees 232:ド
+590 944:oe
+590 1088:_isi GF-2025- 1235:0733.
+590 1445:- -
+611 328:G- 008813
+639 300:aa
+639 1088:“| 2025 和 1 1 cen
+643 117:OS
+645 269:-
+645 314:| ひか り 第 ミセ ンタ ー
+645 614:ビー
+645 742:- -
+648 944:| 対象 月
+699 117:"ie RE
+694 1110:4
+701 294:| 2025/1 91 ~2025/1 580:1/30
+723 1117:り
+737 1117:|
+803 152:BH a 345:7 ー mR
+803 970:ae
+803 1116:単価
+803 1234:ーー
+803 1359:a
+817 830:数 量 .
+839 899:ーー リー
+844 137:ー= 一
+844 1053:ーー 一
+844 1211:- ーー・ーーーー…ーーーーーー… 1368:一
+850 143:“11/01
+850 244:MTBF 385:y 8 処分
+850 520:ーーーー
+850 575:ーーー
+850 655:_
+850 768:— meee:
+850 834:ーー・ーーー・
+850 880:65.8 |
+850 962:“kg
+850 1159:4g Pa/ Kg
+850 1442:7 558
+897 244:| 可燃 ど み UREA
+897 875:255 |
+895 1159:- 34F4/ke
+1607 201:ae Bat
+1607 273:廃 ブラ スチ ¥ ORD
+1613 1174:48 円 /kg
+1621 158:1178
+1623 867:220.8
+1623 982:kg
+1621 1452:10,598
+1670 1439:174,526 |

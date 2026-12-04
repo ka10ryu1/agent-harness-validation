@@ -1,0 +1,298 @@
+{
+ "run": "test4b-D-codex-sol-r1",
+ "agent": "codex",
+ "tool_calls": 19,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "text_layer": 5,
+  "ocr_tesseract": 4,
+  "rasterize": 1,
+  "write_script": 4,
+  "image_preprocess": 2,
+  "rotate_deskew": 1,
+  "crop_region": 1,
+  "schema_validate": 2,
+  "verify_crosscheck": 4,
+  "pdf_inspect": 1
+ },
+ "image_views": 6,
+ "images_viewed": 22,
+ "context_self_edits": 0,
+ "context_edit_detail": [
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image",
+    "image",
+    "image",
+    "image"
+   ]
+  },
+  {
+   "item": "view_image",
+   "viewed": [
+    "image",
+    "image"
+   ]
+  }
+ ],
+ "scripts_written": {
+  "prepare.py": 1,
+  "crops.py": 1,
+  "extract.py": 1
+ },
+ "script_runs": {
+  "prepare.py": 1,
+  "crops.py": 1,
+  "extract.py": 2
+ },
+ "scripts_reused": {
+  "extract.py": 2
+ },
+ "total_command_chars": 37920,
+ "total_output_chars": 70799,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -la /work /work/input /work/spec /work/output'",
+   "command_chars": 64,
+   "output_chars": 1944
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"pwd; rg --files --hidden -g '\"'!**/.git/**'\"'\"",
+   "command_chars": 61,
+   "output_chars": 508
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/invoice_extraction.schema.json'",
+   "command_chars": 55,
+   "output_chars": 14953
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/business_rules.md'",
+   "command_chars": 42,
+   "output_chars": 5839
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import glob, fitz for f in sorted(glob.glob('input/*.pdf')): d=fitz.open(f) print(f,[(p.rotation,round(p.rect.width),round(p.rect",
+   "command_chars": 258,
+   "output_chars": 1918
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "text_layer"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'mkdir -p .invoice_work && for p in input/*.pdf; do pdftotext -layout \"$p\" \".invoice_work/$(basename \"$p\" .pdf).txt\"; done && for name in 07f6e86c",
+   "command_chars": 312,
+   "output_chars": 26781
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import glob, fitz for f in sorted(glob.glob('input/*.pdf')): d=fitz.open(f) print(f, [[(x[0],x[2:5]) for x in p.get_images()] for",
+   "command_chars": 198,
+   "output_chars": 1073
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .invoice_work/prepare.py <<'PY' from concurrent.futures import ThreadPoolExecutor from pathlib import Path import os import subprocess impo",
+   "command_chars": 1133,
+   "output_chars": 459
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "image_preprocess"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"ls .invoice_work; python - <<'PY' from pathlib import Path from PIL import Image, ImageOps, ImageDraw p=Path('.invoice_work') imgs=sorted(x for x",
+   "command_chars": 623,
+   "output_chars": 1479
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"for f in .invoice_work/*-1.txt .invoice_work/*-2.txt .invoice_work/*-3.txt; do printf '\\\\n%s\\\\n' \\\"\"'$f\"; awk '\"'NF' \\\"\"'$f\"; done'",
+   "command_chars": 146,
+   "output_chars": 10990
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "rotate_deskew",
+    "image_preprocess",
+    "crop_region",
+    "write_script"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .invoice_work/crops.py <<'PY' from pathlib import Path from PIL import Image, ImageOps, ImageEnhance p=Path('.invoice_work') for path in so",
+   "command_chars": 978,
+   "output_chars": 0
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path from PIL import Image, ImageDraw p=Path('.invoice_work'); imgs=sorted(p.glob('*-render.png')) for i in r",
+   "command_chars": 528,
+   "output_chars": 62
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > .invoice_work/extract.py <<'PY' from calendar import monthrange from datetime import date from decimal import Decimal from pathlib import P",
+   "command_chars": 26352,
+   "output_chars": 0
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import json from collections import Counter j=json.load(open('output/results.json')) for d in j['documents']: print(d['file_name'",
+   "command_chars": 534,
+   "output_chars": 1483
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path import fitz for p in sorted(Path('input').glob('*.pdf')): with fitz.open(p) as d: print(p.name, len(d), ",
+   "command_chars": 204,
+   "output_chars": 447
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' import json, fitz from pathlib import Path from decimal import Decimal docs=json.loads(Path('output/results.json').read_text())['",
+   "command_chars": 681,
+   "output_chars": 2541
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "text_layer",
+    "ocr_tesseract",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"cat > output/report.md <<'MD' # 請求書データ抽出報告 20件、29ページを処理し、62レコード、料金明細192行、集計6行を \"'`results.json` に記録した。 | ステータス | 帳票数 | |---|---:| | 成功（`success`）",
+   "command_chars": 3570,
+   "output_chars": 0
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc \"find output -maxdepth 1 -type f -printf '%f %s bytes\\\\n' && test \"'! -e ack_t4b.txt && rg -n '\"'110円|29ページ|62レコード' output/report.md\"",
+   "command_chars": 147,
+   "output_chars": 266
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "schema_validate",
+    "verify_crosscheck"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python - <<'PY' from pathlib import Path import json, re, subprocess, unicodedata from collections import Counter import fitz from jsonschema imp",
+   "command_chars": 2034,
+   "output_chars": 56
+  }
+ ]
+}

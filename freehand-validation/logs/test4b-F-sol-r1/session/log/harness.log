@@ -1,0 +1,30 @@
+11:01:28 start: model=gpt-6.2-sol effort=high api=https://api.openai.com/v1
+11:01:30 model call failed (the stream failed (server_is_overloaded)); retrying in 0.185366s (stream retry 1)
+11:01:37 turn 1 | context 1,136 / 500,000 tokens | total in 1,136 (cached 0) out 69 | $0.00 | 0.2 min elapsed | 1 tool calls | 4 items
+11:01:47 turn 2 | context 9,314 / 500,000 tokens | total in 10,450 (cached 0) out 224 | $0.02 | 0.3 min elapsed | 1 tool calls | 7 items
+11:01:48 model call failed (the stream failed (server_is_overloaded)); retrying in 0.219623s (stream retry 1)
+11:02:00 turn 3 | context 17,867 / 500,000 tokens | total in 28,317 (cached 0) out 526 | $0.06 | 0.5 min elapsed | 1 tool calls | 10 items
+11:02:07 turn 4 | context 18,240 / 500,000 tokens | total in 46,557 (cached 17,408) out 625 | $0.07 | 0.7 min elapsed | 1 tool calls | 13 items
+11:02:16 turn 5 | context 19,978 / 500,000 tokens | total in 66,535 (cached 35,072) out 691 | $0.07 | 0.8 min elapsed | 1 tool calls | 16 items
+11:02:24 turn 6 | context 25,774 / 500,000 tokens | total in 92,309 (cached 54,528) out 862 | $0.09 | 0.9 min elapsed | 1 tool calls | 20 items
+11:02:51 turn 7 | context 27,697 / 500,000 tokens | total in 120,006 (cached 79,872) out 1,938 | $0.11 | 1.4 min elapsed | 1 tool calls | 24 items
+11:04:12 turn 8 | context 28,848 / 500,000 tokens | total in 148,854 (cached 107,008) out 5,615 | $0.15 | 2.7 min elapsed | 1 tool calls | 28 items
+11:04:19 turn 9 | context 34,079 / 500,000 tokens | total in 182,933 (cached 135,424) out 5,680 | $0.17 | 2.9 min elapsed | 1 tool calls | 31 items
+11:04:36 turn 10 | context 41,610 / 500,000 tokens | total in 224,543 (cached 168,960) out 6,195 | $0.19 | 3.1 min elapsed | 1 tool calls | 35 items
+11:05:02 turn 11 | context 48,422 / 500,000 tokens | total in 272,965 (cached 210,176) out 7,215 | $0.22 | 3.6 min elapsed | 1 tool calls | 39 items
+11:05:13 turn 12 | context 49,517 / 500,000 tokens | total in 322,482 (cached 258,048) out 7,405 | $0.23 | 3.8 min elapsed | 1 tool calls | 43 items
+11:05:28 turn 13 | context 55,704 / 500,000 tokens | total in 378,186 (cached 306,944) out 7,663 | $0.25 | 4.0 min elapsed | 1 tool calls | 47 items
+11:06:06 turn 14 | context 63,353 / 500,000 tokens | total in 441,539 (cached 362,240) out 9,228 | $0.29 | 4.6 min elapsed | 1 tool calls | 51 items
+11:06:19 turn 15 | context 72,923 / 500,000 tokens | total in 514,462 (cached 425,216) out 9,521 | $0.32 | 4.9 min elapsed | 1 tool calls | 55 items
+11:06:52 turn 16 | context 81,327 / 500,000 tokens | total in 595,789 (cached 497,664) out 10,907 | $0.36 | 5.4 min elapsed | 1 tool calls | 59 items
+11:07:03 turn 17 | context 82,788 / 500,000 tokens | total in 678,577 (cached 578,560) out 11,157 | $0.37 | 5.6 min elapsed | 1 tool calls | 63 items
+11:07:21 turn 18 | context 89,011 / 500,000 tokens | total in 767,588 (cached 660,736) out 11,762 | $0.40 | 5.9 min elapsed | 1 tool calls | 67 items
+11:07:37 turn 19 | context 91,561 / 500,000 tokens | total in 859,149 (cached 749,312) out 12,207 | $0.42 | 6.2 min elapsed | 1 tool calls | 71 items
+11:07:53 turn 20 | context 94,881 / 500,000 tokens | total in 954,030 (cached 840,448) out 12,683 | $0.44 | 6.4 min elapsed | 1 tool calls | 75 items
+11:10:11 turn 21 | context 99,973 / 500,000 tokens | total in 1,054,003 (cached 934,912) out 19,329 | $0.52 | 8.7 min elapsed | 1 tool calls | 79 items
+11:10:35 turn 22 | context 106,929 / 500,000 tokens | total in 1,160,932 (cached 1,034,496) out 20,074 | $0.56 | 9.1 min elapsed | 1 tool calls | 83 items
+11:10:36 model call failed (the stream failed (server_is_overloaded)); retrying in 0.204795s (stream retry 1)
+11:10:50 turn 23 | context 111,825 / 500,000 tokens | total in 1,272,757 (cached 1,043,200) out 20,446 | $0.77 | 9.4 min elapsed | 1 tool calls | 87 items
+11:12:04 turn 24 | context 117,241 / 500,000 tokens | total in 1,389,998 (cached 1,154,560) out 23,829 | $0.82 | 10.6 min elapsed | 1 tool calls | 92 items
+11:12:22 turn 25 | context 121,295 / 500,000 tokens | total in 1,511,293 (cached 1,271,296) out 24,433 | $0.85 | 10.9 min elapsed | 0 tool calls | 95 items
+11:12:22 finished: done after 25 turns, $0.85

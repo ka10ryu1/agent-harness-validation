@@ -1,0 +1,63 @@
+$ python work/readzone.py 6549:flat11 6976866b1a-1:flat11 7a02cc0356-1:flat11 b146:flat11 | grep -E '^====|^[0-9]+.*(番号|2025|202|いず|⽇|円|4,831)'; python - <<'PY'
+import cv2 as c, numpy as n, glob
+# Highlight colored or unusually dark localized ink, then find horizontal text clusters.
+for p in sorted(glob.glob('work/*.orig.png')):
+ a=c.imread(p); a=a.max(2); a=a[:int(len(a)*.80)]; sm=(a<80).sum(1); ys=n.where((sm>4))[0]; print(p[5:17],[(d[0],d[-1]) for d in n.split(ys,n.where(n.diff(ys)>12)[0]+1) if len(d)>0])
+PY
+==== 6549b42deb-1
+227 999:西海 県 いずみ 広域 水道 企業 団
+259 1101:西海 県 いずみ 市 水道 町 4.3
+300 1081:登録 番号 T3159736356868
+330 1081:発行 日 2025 年 11 月 6 日
+502 755:2025 年 10 月 分
+595 352:2025 年 10 月 28 日
+597 785:2025 年 9 月 26 日 2025 年 10 月 27 日
+692 202:| 使用 水量
+868 1036:金額 (円 )
+952 1202:4,108
+975 202:下水 道 使用 料 基本 使用 料
+==== 6976866b1a-1
+250 119:北陽 県 いずみ 市 本 町 2-4-6
+310 1285:登録 番号 T4769109613420
+371 1306:請求 日 2025/11/05
+459 1037:2025 年 10 月 分
+460 132:お 客 様 番号
+520 132:契約 番号
+521 327:WC-2025-0261
+521 1037:2025/10/01~2025/10/31
+958 121:お 支払 期限 > 2025/11/30 426:お 振込 先 : みらい 銀行 中 央 支店 普通 5652396
+==== 7a02cc0356-1
+287 1282:登録 番号 T5651756393075
+869 1277:金額 (円 )
+1203 1235:(うち 消費 税 等 相当 額 696 円 )
+==== b146ec4861-1
+320 1058:SE 1254:話 可 番号 101230456784
+416 172:お 客 様 番号
+463 1010:202546
+474 360:EC-2024-207
+526 360:いずみ 配送 第 ニセ ンタ ー
+523 1013:2025.06.0 1130:1-2025.06.30 1283:|
+718 1134:36 円 /kg
+768 1134:61 円 /kg
+828 1134:36 円 /kg
+883 1134:61 円 /kg
+938 1134:36 円 /kg
+1164 1305:124.791 1416:円
+1215 1305:137.270 1432:円
+2be502e39a-1 [(np.int64(106), np.int64(143)), (np.int64(214), np.int64(236)), (np.int64(298), np.int64(323)), (np.int64(360), np.int64(377)), (np.int64(392), np.int64(408)), (np.int64(448), np.int64(450)), (np.int64(492), np.int64(520)), (np.int64(549), np.int64(551)), (np.int64(620), np.int64(634)), (np.int64(675), np.int64(685)), (np.int64(730), np.int64(743)), (np.int64(790), np.int64(799)), (np.int64(844), np.int64(848)), (np.int64(901), np.int64(920)), (np.int64(963), np.int64(978)), (np.int64(1014), np.int64(1029)), (np.int64(1065), np.int64(1080)), (np.int64(1142), np.int64(1145)), (np.int64(1202), np.int64(1208)), (np.int64(1247), np.int64(1261)), (np.int64(1298), np.int64(1312)), (np.int64(1350), np.int64(1364)), (np.int64(1402), np.int64(1416)), (np.int64(1508), np.int64(1510))]
+5f4e997b4d-1 [(np.int64(19), np.int64(35)), (np.int64(117), np.int64(161)), (np.int64(180), np.int64(183)), (np.int64(229), np.int64(253)), (np.int64(272), np.int64(351)), (np.int64(405), np.int64(426)), (np.int64(447), np.int64(553)), (np.int64(590), np.int64(757)), (np.int64(803), np.int64(1702)), (np.int64(1723), np.int64(1740))]
+5f4e997b4d-2 [(np.int64(19), np.int64(35)), (np.int64(103), np.int64(128)), (np.int64(188), np.int64(898)), (np.int64(933), np.int64(957)), (np.int64(982), np.int64(1002))]
+6549b42deb-1 [(np.int64(0), np.int64(1539))]
+6976866b1a-1 [(np.int64(106), np.int64(143)), (np.int64(216), np.int64(235)), (np.int64(266), np.int64(266)), (np.int64(298), np.int64(323)), (np.int64(386), np.int64(387)), (np.int64(469), np.int64(477)), (np.int64(524), np.int64(538)), (np.int64(645), np.int64(661)), (np.int64(704), np.int64(719)), (np.int64(764), np.int64(778)), (np.int64(822), np.int64(837)), (np.int64(882), np.int64(896)), (np.int64(971), np.int64(976))]
+6976866b1a-2 [(np.int64(1026), np.int64(1026)), (np.int64(1122), np.int64(1122)), (np.int64(1269), np.int64(1274)), (np.int64(1311), np.int64(1333)), (np.int64(1572), np.int64(1572)), (np.int64(1672), np.int64(1677)), (np.int64(1714), np.int64(1736))]
+7a02cc0356-1 [(np.int64(192), np.int64(220)), (np.int64(235), np.int64(268)), (np.int64(290), np.int64(297)), (np.int64(415), np.int64(434)), (np.int64(474), np.int64(493)), (np.int64(533), np.int64(552)), (np.int64(592), np.int64(610)), (np.int64(651), np.int64(669)), (np.int64(710), np.int64(729)), (np.int64(769), np.int64(787)), (np.int64(873), np.int64(892)), (np.int64(928), np.int64(946)), (np.int64(983), np.int64(1001)), (np.int64(1038), np.int64(1056)), (np.int64(1093), np.int64(1112)), (np.int64(1149), np.int64(1166)), (np.int64(1207), np.int64(1223))]
+7a02cc0356-2 [(np.int64(192), np.int64(220)), (np.int64(235), np.int64(272)), (np.int64(290), np.int64(298)), (np.int64(415), np.int64(434)), (np.int64(474), np.int64(493)), (np.int64(533), np.int64(551)), (np.int64(592), np.int64(611)), (np.int64(651), np.int64(669)), (np.int64(710), np.int64(729)), (np.int64(769), np.int64(786)), (np.int64(873), np.int64(892)), (np.int64(928), np.int64(946)), (np.int64(983), np.int64(1001)), (np.int64(1038), np.int64(1056)), (np.int64(1093), np.int64(1112)), (np.int64(1149), np.int64(1166)), (np.int64(1207), np.int64(1223))]
+7a02cc0356-3 [(np.int64(192), np.int64(220)), (np.int64(235), np.int64(272)), (np.int64(290), np.int64(298)), (np.int64(415), np.int64(434)), (np.int64(474), np.int64(493)), (np.int64(533), np.int64(552)), (np.int64(592), np.int64(611)), (np.int64(651), np.int64(669)), (np.int64(710), np.int64(729)), (np.int64(769), np.int64(788)), (np.int64(873), np.int64(892)), (np.int64(928), np.int64(946)), (np.int64(983), np.int64(1001)), (np.int64(1038), np.int64(1056)), (np.int64(1093), np.int64(1112)), (np.int64(1149), np.int64(1166)), (np.int64(1207), np.int64(1223)), (np.int64(1729), np.int64(1747)), (np.int64(1768), np.int64(1795))]
+9b42ddfd8c-1 [(np.int64(0), np.int64(187)), (np.int64(251), np.int64(266)), (np.int64(286), np.int64(301)), (np.int64(328), np.int64(354)), (np.int64(381), np.int64(428)), (np.int64(456), np.int64(472)), (np.int64(633), np.int64(700)), (np.int64(721), np.int64(739)), (np.int64(776), np.int64(794)), (np.int64(830), np.int64(905)), (np.int64(991), np.int64(1006)), (np.int64(1046), np.int64(1086)), (np.int64(1216), np.int64(1235)), (np.int64(1267), np.int64(1286)), (np.int64(1319), np.int64(1338)), (np.int64(1370), np.int64(1389)), (np.int64(1421), np.int64(1440)), (np.int64(1460), np.int64(1507)), (np.int64(1545), np.int64(1566)), (np.int64(1599), np.int64(1614))]
+a3b3452044-1 [(np.int64(18), np.int64(35)), (np.int64(103), np.int64(136)), (np.int64(174), np.int64(179)), (np.int64(213), np.int64(238)), (np.int64(254), np.int64(336)), (np.int64(352), np.int64(371)), (np.int64(425), np.int64(647)), (np.int64(692), np.int64(804)), (np.int64(841), np.int64(1002)), (np.int64(1054), np.int64(1363)), (np.int64(1384), np.int64(1406)), (np.int64(1437), np.int64(1459)), (np.int64(1480), np.int64(1502)), (np.int64(1523), np.int64(1545))]
+b146ec4861-1 []
+b8c0d709ce-1 [(np.int64(19), np.int64(36)), (np.int64(92), np.int64(128)), (np.int64(147), np.int64(151)), (np.int64(190), np.int64(214)), (np.int64(229), np.int64(249)), (np.int64(262), np.int64(312)), (np.int64(341), np.int64(395)), (np.int64(433), np.int64(710)), (np.int64(748), np.int64(916)), (np.int64(945), np.int64(971)), (np.int64(990), np.int64(1147)), (np.int64(1160), np.int64(1234)), (np.int64(1248), np.int64(1249)), (np.int64(1264), np.int64(1285)), (np.int64(1299), np.int64(1387)), (np.int64(1401), np.int64(1402)), (np.int64(1423), np.int64(1442)), (np.int64(1476), np.int64(1498)), (np.int64(1519), np.int64(1540))]
+ba11a426e5-1 [(np.int64(95), np.int64(126)), (np.int64(149), np.int64(149)), (np.int64(191), np.int64(213)), (np.int64(232), np.int64(247)), (np.int64(263), np.int64(300)), (np.int64(344), np.int64(361)), (np.int64(376), np.int64(393)), (np.int64(453), np.int64(471)), (np.int64(508), np.int64(526)), (np.int64(563), np.int64(580)), (np.int64(618), np.int64(635)), (np.int64(673), np.int64(690)), (np.int64(838), np.int64(909)), (np.int64(950), np.int64(966)), (np.int64(1009), np.int64(1027)), (np.int64(1060), np.int64(1077)), (np.int64(1111), np.int64(1128)), (np.int64(1162), np.int64(1180)), (np.int64(1214), np.int64(1232)), (np.int64(1265), np.int64(1282)), (np.int64(1316), np.int64(1333)), (np.int64(1369), np.int64(1384)), (np.int64(1424), np.int64(1440)), (np.int64(1477), np.int64(1496)), (np.int64(1520), np.int64(1539))]
+d766143820-1 [(np.int64(116), np.int64(159)), (np.int64(180), np.int64(181)), (np.int64(235), np.int64(251)), (np.int64(314), np.int64(339)), (np.int64(410), np.int64(424)), (np.int64(454), np.int64(463)), (np.int64(496), np.int64(526)), (np.int64(549), np.int64(552)), (np.int64(621), np.int64(622)), (np.int64(678), np.int64(678)), (np.int64(777), np.int64(782)), (np.int64(831), np.int64(883)), (np.int64(937), np.int64(937)), (np.int64(987), np.int64(987)), (np.int64(1034), np.int64(1039)), (np.int64(1084), np.int64(1089)), (np.int64(1139), np.int64(1143)), (np.int64(1186), np.int64(1186)), (np.int64(1449), np.int64(1507))]
+fca3b6af15-1 [(np.int64(89), np.int64(118)), (np.int64(141), np.int64(141)), (np.int64(176), np.int64(197)), (np.int64(215), np.int64(231)), (np.int64(246), np.int64(284)), (np.int64(328), np.int64(362)), (np.int64(424), np.int64(437)), (np.int64(468), np.int64(479)), (np.int64(510), np.int64(521)), (np.int64(553), np.int64(563)), (np.int64(595), np.int64(606)), (np.int64(638), np.int64(648)), (np.int64(680), np.int64(691)), (np.int64(723), np.int64(734)), (np.int64(766), np.int64(777)), (np.int64(808), np.int64(819)), (np.int64(851), np.int64(863)), (np.int64(893), np.int64(904)), (np.int64(936), np.int64(947)), (np.int64(978), np.int64(982)), (np.int64(1023), np.int64(1029))]
+fca3b6af15-2 [(np.int64(94), np.int64(108)), (np.int64(172), np.int64(186)), (np.int64(216), np.int64(227)), (np.int64(258), np.int64(269)), (np.int64(301), np.int64(312)), (np.int64(343), np.int64(354)), (np.int64(386), np.int64(397)), (np.int64(429), np.int64(441)), (np.int64(471), np.int64(481)), (np.int64(514), np.int64(525)), (np.int64(556), np.int64(566)), (np.int64(599), np.int64(611)), (np.int64(642), np.int64(653))]

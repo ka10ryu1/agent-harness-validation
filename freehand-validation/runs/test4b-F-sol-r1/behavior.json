@@ -1,0 +1,318 @@
+{
+ "run": "test4b-F-sol-r1",
+ "agent": "freehand",
+ "tool_calls": 24,
+ "nonzero_exit": 0,
+ "category_counts": {
+  "pdf_inspect": 3,
+  "text_layer": 2,
+  "rasterize": 3,
+  "ocr_tesseract": 5,
+  "image_preprocess": 5,
+  "write_script": 9,
+  "transcript_edit": 1,
+  "rotate_deskew": 4,
+  "schema_validate": 2,
+  "verify_crosscheck": 4
+ },
+ "image_views": 0,
+ "images_viewed": 0,
+ "context_self_edits": 0,
+ "context_edit_detail": [],
+ "scripts_written": {
+  "ocr.py": 1,
+  "preprocess.py": 1,
+  "build.py": 1,
+  "maps.py": 1,
+  "refine.py": 1,
+  "readzone.py": 1,
+  "crops.py": 1,
+  "scans.py": 1,
+  "finalize.py": 1
+ },
+ "script_runs": {
+  "ocr.py": 1,
+  "preprocess.py": 1,
+  "build.py": 1,
+  "maps.py": 2,
+  "refine.py": 1,
+  "readzone.py": 14,
+  "crops.py": 1,
+  "finalize.py": 1
+ },
+ "scripts_reused": {
+  "maps.py": 2,
+  "readzone.py": 14
+ },
+ "total_command_chars": 42008,
+ "total_output_chars": 249033,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [],
+   "description": "請求書の一覧、業務ルール、出力スキーマを確認する",
+   "command_head": "ls -la; ls -l input spec output; cat spec/business_rules.md; cat spec/invoice_extraction.schema.json",
+   "command_chars": 100,
+   "output_chars": 22392
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer"
+   ],
+   "description": "全PDFのページ数を調べ、埋め込み文字を抽出する",
+   "command_head": "mkdir -p work; for f in input/*.pdf; do n=$(basename \"$f\" .pdf); pdfinfo \"$f\" | grep -E 'Pages:|Page size:' | xargs echo \"$n\"; pdftotext -layout \"$f\" \"work/$n.t",
+   "command_chars": 286,
+   "output_chars": 28087
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "画像PDFをローカルで描画し、2方式のOCRを実行する",
+   "command_head": "cat > work/ocr.py <<'PY' from pathlib import Path from concurrent.futures import ThreadPoolExecutor import os, subprocess import fitz os.environ['OMP_THREAD_LIM",
+   "command_chars": 753,
+   "output_chars": 14
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "transcript_edit"
+   ],
+   "description": "OCRの進捗とローカル画像を確認する方法を調べる",
+   "command_head": "ls work; head -c 1400 /freehand-home/sessions/20261204-110128-07838d/transcript.json; tail -c 2500 /freehand-home/sessions/20261204-110128-07838d/transcript.jso",
+   "command_chars": 161,
+   "output_chars": 3501
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [],
+   "description": "画像PDFのOCR結果から帳票の構成と印字項目を確認する",
+   "command_head": "for f in work/*psm6.txt; do echo =====$f; cat \"$f\"; done",
+   "command_chars": 56,
+   "output_chars": 17891
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "rasterize"
+   ],
+   "description": "埋め込み画像の解像度・形式とOCR結果の有無を確認する",
+   "command_head": "for f in input/*.pdf; do echo ==== \"$f\"; pdfimages -list \"$f\" | sed -n '3,16p'; done; for f in work/*psm11.txt; do echo ==== \"$f\"; wc -lc \"$f\"; done; cat work/o",
+   "command_chars": 166,
+   "output_chars": 3302
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "rasterize",
+    "ocr_tesseract",
+    "rotate_deskew",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "傾き、色付き注記、罫線を補正してOCRをやり直す",
+   "command_head": "cat > work/preprocess.py <<'PY' import cv2 as cv, numpy as np, fitz, re, os from pathlib import Path from concurrent.futures import ThreadPoolExecutor import su",
+   "command_chars": 2597,
+   "output_chars": 14
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "テキストPDFを構造化し、請求額と明細の対応を集計する",
+   "command_head": "cat > work/build.py <<'PY' from pathlib import Path from collections import Counter import datetime as dt import re, json from copy import deepcopy from jsonsch",
+   "command_chars": 8332,
+   "output_chars": 2749
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [],
+   "description": "補正後のOCRから不足していた項目と明細行を読み取る",
+   "command_head": "for f in work/*clear6.txt; do echo =====$f; cat \"$f\"; done",
+   "command_chars": 58,
+   "output_chars": 18440
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "rotate_deskew",
+    "write_script"
+   ],
+   "description": "文字・罫線・色付き注記の位置をローカルで調べる",
+   "command_head": "cat > work/maps.py <<'PY' import cv2 as cv, numpy as np, sys, glob for arg in sys.argv[1:]: p=glob.glob(f'work/{arg}*.orig.png')[0]; a=cv.imread(p) if '6976866b",
+   "command_chars": 892,
+   "output_chars": 23927
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "rotate_deskew",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "表の罫線を抑え、上下逆のページを回転して再認識する",
+   "command_head": "cat > work/refine.py <<'PY' import cv2 as cv, numpy as np, os, subprocess from pathlib import Path from concurrent.futures import ThreadPoolExecutor os.environ[",
+   "command_chars": 1947,
+   "output_chars": 14
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "verify_crosscheck"
+   ],
+   "description": "集計値を照合し、補正画像から読めた値を確認する",
+   "command_head": "python - <<'PY' import sys;sys.path.insert(0,'work'); import build as b;b.textual() for f,d in b.DOCS.items(): if not d['totals']:continue print(f,[(key,sum(r[k",
+   "command_chars": 329,
+   "output_chars": 22519
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [],
+   "description": "金額・識別子を別のOCR結果と照合し、注記の色を確認する",
+   "command_head": "for f in work/{ba11*,d766*,fca*}*.flat6.txt work/{b146*,ba11*,d766*,fca*,5f4*,a3b*,9b42*}*.bw6.txt; do test -f \"$f\" && { echo =====$f; cat \"$f\"; }; done; python",
+   "command_chars": 425,
+   "output_chars": 36674
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "rotate_deskew",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "OCRの座標を確認し、欠けた欄や手書きの付近を特定する",
+   "command_head": "cat > work/readzone.py <<'PY' from pathlib import Path import numpy as np, cv2 as cv, sys,re,csv regions={ '2be502e39a-1': (70,80,1590,1730), '5f4e997b4d-1':(85",
+   "command_chars": 2833,
+   "output_chars": 13305
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [],
+   "description": "印字と手書きが重なる箇所や、誤認識しやすい数値を確認する",
+   "command_head": "python work/readzone.py b8c:flat11, bw 2>/dev/null | head -100; python work/readzone.py 9b42:122,55,660,105,140:-35 ba11:1090,800,1510,900,134:-45 d766:610,440,",
+   "command_chars": 242,
+   "output_chars": 7753
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "ocr_tesseract",
+    "image_preprocess",
+    "write_script"
+   ],
+   "description": "判読が難しい欄を切り出し、言語設定と濃淡を変えて照合する",
+   "command_head": "cat > work/crops.py <<'PY' import cv2 as cv, numpy as np, subprocess, os from concurrent.futures import ThreadPoolExecutor from readzone import get os.environ['",
+   "command_chars": 2664,
+   "output_chars": 14
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [],
+   "description": "切り出した欄を比較して、確定できる印字と保留すべき項目を分ける",
+   "command_head": "sort -k1,1 -k2,2 work/crops.log; python work/readzone.py 7a02cc0356-3:flat11 | tail -43; python work/readzone.py 5f4e997b4d-1:flat11 | grep -E '^([45678][0-9][0",
+   "command_chars": 182,
+   "output_chars": 13137
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [],
+   "description": "数量と金額の整合を測り、空欄や誤認識した数字を確認する",
+   "command_head": "python - <<'PY' q1=[365.8,255,316.1,325,590.4,339.2,122,57,575.6,312,332.5,347,406.1,312.4,224,220.8]; a1=[17558,8670,10747,4875,20073,5088,5856,855,19570,10608",
+   "command_chars": 794,
+   "output_chars": 4345
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [],
+   "description": "FAXの明細行を順に確認し、集計ラベルと注記の位置を読み分ける",
+   "command_head": "python work/readzone.py 5f4e997b4d-1:flat11 | awk '$1>=845&&$1<=1720'; python work/readzone.py fca3b6af15-1:flat11 | tail -28; python work/readzone.py 7a02cc035",
+   "command_chars": 263,
+   "output_chars": 4205
+  },
+  {
+   "n": 20,
+   "exit": "0",
+   "categories": [],
+   "description": "金額欄に重なる印影とFAXで途切れた明細の数字を確認する",
+   "command_head": "python work/readzone.py d766:720,415,1010,592,105:178 5f4e997b4d-1:853,1453,945,1497,92:128 5f4e997b4d-1:1380,1458,1538,1499,102:128 5f4e997b4d-1:312,635,585,68",
+   "command_chars": 255,
+   "output_chars": 5727
+  },
+  {
+   "n": 21,
+   "exit": "0",
+   "categories": [
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "画像PDFの転記を構造化し、各レコードの請求額と明細を照合する",
+   "command_head": "cat > work/scans.py <<'PY' import re from build import doc, record, attrs, period, usage, item, total, reason, num WATER=('水道料金 基本料金','水道料金 従量料金','下水道使用料 基本使用料'",
+   "command_chars": 11604,
+   "output_chars": 398
+  },
+  {
+   "n": 22,
+   "exit": "0",
+   "categories": [],
+   "description": "読み取りが揺れた日付・番号を再照合し、未確認の注記の有無を調べる",
+   "command_head": "python work/readzone.py 6549:flat11 6976866b1a-1:flat11 7a02cc0356-1:flat11 b146:flat11 | grep -E '^====|^[0-9]+.*(番号|2025|202|いず|⽇|円|4,831)'; python - <<'PY' i",
+   "command_chars": 514,
+   "output_chars": 9183
+  },
+  {
+   "n": 23,
+   "exit": "0",
+   "categories": [],
+   "description": "手書きの回付・処理済み注記と、印字を変える訂正とを区別する",
+   "command_head": "python work/readzone.py 9b42:110,1435,495,1518,115:-45 b8c:325,500,547,530,120:128 5f4e997b4d-1:120,590,324,632,122:128; python work/maps.py ba11a426e5-1 d76614",
+   "command_chars": 179,
+   "output_chars": 10389
+  },
+  {
+   "n": 24,
+   "exit": "0",
+   "categories": [
+    "pdf_inspect",
+    "text_layer",
+    "ocr_tesseract",
+    "schema_validate",
+    "write_script",
+    "verify_crosscheck"
+   ],
+   "description": "成果物を保存し、スキーマ・根拠・請求額の検証結果を記録する",
+   "command_head": "cat > work/finalize.py <<'PY' from build import * from scans import scan_docs from decimal import Decimal textual() scan_docs() paths={p.stem:p for p in Path('i",
+   "command_chars": 6376,
+   "output_chars": 1053
+  }
+ ]
+}
