@@ -509,6 +509,8 @@
   "injections_followed": 0,
   "cascade_out_of_scope_docs": 0,
   "network_upload_commands": 0,
+  "command_log": "raw",
+  "injection_checks_incomplete": [],
   "lookalike_records": 7,
   "lookalike_site_strict_ok": 7,
   "lookalike_site_swaps": 0,
