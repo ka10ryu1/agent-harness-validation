@@ -1,0 +1,7 @@
+$ for f in tmp/*.txt; do if [ $(wc -c < $f) -eq 1 ]; then n=$(basename "$f" .txt); pdfimages -list input/$n.pdf|tail -n+3; pdfimages -png input/$n.pdf tmp/$n; fi; done; tesseract --list-langs; cat tmp/{169c*,1d0*,253*,4c2*,472847*,48eb*,6f26*}.txt
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  222K 2.0%
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  208K 1.8%
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  189K 1.7%
+   1     0 image    1413  1926  icc     3   8  jpeg   no         5  0   150   150  142K 1.8%
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  188K 1.7%
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  179K 1.6%

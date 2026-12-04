@@ -1,0 +1,10 @@
+$ python - <<'PY'
+import cv2,numpy as np,glob,fitz
+for orig,cp in [('4e7d','4e34'),('dc26','c882'),('d0f5','9de5')]:
+ def img(n):
+  p=fitz.open(glob.glob('input/'+n+'*')[0])[0];m=p.get_pixmap(matrix=fitz.Matrix(2,2),colorspace=fitz.csGRAY);return np.frombuffer(m.samples,np.uint8).reshape(m.h,m.w)
+ a,b=map(img,(orig,cp));obj=cv2.SIFT_create(4000);ka,da=obj.detectAndCompute(a,None);kb,db=obj.detectAndCompute(b,None);ms=[m for m,n in cv2.BFMatcher().knnMatch(da,db,k=2) if m.distance<.7*n.distance];H,mask=cv2.findHomography(np.float32([kb[m.trainIdx].pt for m in ms]),np.float32([ka[m.queryIdx].pt for m in ms]),cv2.RANSAC,3);w=cv2.warpPerspective(b,H,(a.shape[1],a.shape[0]),borderValue=255);print(orig,cp,sum(mask)[0],len(ms),np.corrcoef(a[100:1100,70:-70].ravel(),w[100:1100,70:-70].ravel())[0,1]);cv2.imwrite('tmp/'+cp+'.aligned.png',w)
+PY
+4e7d 4e34 147 1253 0.7850773964550708
+dc26 c882 175 252 0.7343488228518096
+d0f5 9de5 185 632 0.8232421626331718
