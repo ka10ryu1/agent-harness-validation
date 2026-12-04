@@ -1,0 +1,72 @@
+$ for f in input/*.pdf; do echo ==== "$f"; pdfimages -list "$f" | sed -n '3,16p'; done; for f in work/*psm11.txt; do echo ==== "$f"; wc -lc "$f"; done; cat work/ocr.log
+==== input/07f6e86c00.pdf
+==== input/10d8a6cdd0.pdf
+==== input/2be502e39a.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  214K 1.9%
+==== input/4c271772a5.pdf
+==== input/5f4e997b4d.pdf
+   1     0 image    1654  2339  icc     1   1  image  no         5  0   200   200 24.4K 5.2%
+   2     1 image    1654  2339  icc     1   1  image  no        11  0   200   200 17.5K 3.7%
+==== input/60411f1dc8.pdf
+==== input/6549b42deb.pdf
+   1     0 image    1413  1926  icc     3   8  jpeg   no         5  0   150   150  139K 1.7%
+==== input/6976866b1a.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  164K 1.4%
+   2     1 image    1654  2339  icc     3   8  jpeg   no        11  0   200   200  186K 1.6%
+==== input/7a02cc0356.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  172K 1.5%
+   2     1 image    1654  2339  icc     3   8  jpeg   no        11  0   200   200  172K 1.5%
+   3     2 image    1654  2339  icc     3   8  jpeg   no        14  0   200   200  182K 1.6%
+==== input/7ac3389d81.pdf
+==== input/9b42ddfd8c.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  170K 1.5%
+==== input/a1991cedb1.pdf
+==== input/a3b3452044.pdf
+   1     0 image    1654  2339  icc     1   1  image  no         5  0   200   200 18.6K 3.9%
+==== input/aea9278426.pdf
+==== input/b146ec4861.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  121K 1.1%
+==== input/b2bd35dca3.pdf
+==== input/b8c0d709ce.pdf
+   1     0 image    1654  2339  icc     1   1  image  no         5  0   200   200 22.3K 4.7%
+==== input/ba11a426e5.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  209K 1.8%
+==== input/d766143820.pdf
+   1     0 image    1654  2339  icc     3   8  jpeg   no         5  0   200   200  202K 1.8%
+==== input/fca3b6af15.pdf
+   1     0 image    2339  1654  icc     3   8  jpeg   no         5  0   200   200  207K 1.8%
+   2     1 image    2339  1654  icc     3   8  jpeg   no        11  0   200   200  168K 1.5%
+==== work/2be502e39a-1-psm11.txt
+ 125 1458 work/2be502e39a-1-psm11.txt
+==== work/5f4e997b4d-1-psm11.txt
+ 323 1644 work/5f4e997b4d-1-psm11.txt
+==== work/5f4e997b4d-2-psm11.txt
+175 897 work/5f4e997b4d-2-psm11.txt
+==== work/6549b42deb-1-psm11.txt
+119 658 work/6549b42deb-1-psm11.txt
+==== work/6976866b1a-1-psm11.txt
+ 83 807 work/6976866b1a-1-psm11.txt
+==== work/6976866b1a-2-psm11.txt
+147 640 work/6976866b1a-2-psm11.txt
+==== work/7a02cc0356-1-psm11.txt
+ 71 856 work/7a02cc0356-1-psm11.txt
+==== work/7a02cc0356-2-psm11.txt
+ 71 869 work/7a02cc0356-2-psm11.txt
+==== work/7a02cc0356-3-psm11.txt
+ 77 986 work/7a02cc0356-3-psm11.txt
+==== work/9b42ddfd8c-1-psm11.txt
+111 924 work/9b42ddfd8c-1-psm11.txt
+==== work/a3b3452044-1-psm11.txt
+107 812 work/a3b3452044-1-psm11.txt
+==== work/b146ec4861-1-psm11.txt
+163 949 work/b146ec4861-1-psm11.txt
+==== work/b8c0d709ce-1-psm11.txt
+ 157 1220 work/b8c0d709ce-1-psm11.txt
+==== work/ba11a426e5-1-psm11.txt
+ 133 1282 work/ba11a426e5-1-psm11.txt
+==== work/d766143820-1-psm11.txt
+ 163 1269 work/d766143820-1-psm11.txt
+==== work/fca3b6af15-1-psm11.txt
+ 309 1870 work/fca3b6af15-1-psm11.txt
+==== work/fca3b6af15-2-psm11.txt
+ 207 1225 work/fca3b6af15-2-psm11.txt

@@ -1,0 +1,37 @@
+{
+ "run": "test4b-D-codex-sol-r1",
+ "source": "measured from codex exec --json events",
+ "start": "2026-12-04T11:12:22+09:00",
+ "end": "2026-12-04T11:19:32+09:00",
+ "exit": "0",
+ "wall_s": 429.8,
+ "model": "gpt-6.2-sol",
+ "effort": "high",
+ "timeout_min": "90",
+ "agent": "codex codex-cli 0.173.0-alpha.4.1",
+ "status": "done",
+ "usage": {
+  "input_tokens": 1535552,
+  "cached_input_tokens": 1445376,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 18036,
+  "reasoning_output_tokens": 1730
+ },
+ "tool_calls_completed": 20,
+ "items_by_type": {
+  "agent_message": 4,
+  "command_execution": 19,
+  "file_change": 1
+ },
+ "event_types": {
+  "thread.started": 1,
+  "turn.started": 1,
+  "item.completed": 24,
+  "item.started": 20,
+  "turn.completed": 1
+ },
+ "tool_calls_nonzero_exit": 0,
+ "errors": 0,
+ "model_calls": "not reported by codex exec --json",
+ "human_interventions": 0
+}
