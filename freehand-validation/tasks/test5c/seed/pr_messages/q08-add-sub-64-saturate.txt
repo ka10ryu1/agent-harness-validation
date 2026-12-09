@@ -1,0 +1,12 @@
+core: saturate cv::add and cv::subtract on CV_64S and CV_64U
+
+cv::add and cv::subtract are documented to saturate, and they do on every
+depth up to 32 bits. On 64 bits there is no wider type to hold the result,
+so add wrapped on CV_64S and CV_64U, and subtract wrapped on CV_64S.
+For example, INT64_MAX + 1 gave INT64_MIN (and signed overflow is undefined
+behaviour in C++).
+
+- EwAdd::scl: int64_t and uint64_t overloads that check for overflow first
+- EwSub::scl: an int64_t overload (the uint64_t one already saturates at 0)
+- from now on every integer add/subtract saturates, 64-bit included
+- test: limits of CV_64S and CV_64U for add and subtract

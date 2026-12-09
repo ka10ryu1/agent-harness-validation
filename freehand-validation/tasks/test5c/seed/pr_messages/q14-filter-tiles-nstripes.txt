@@ -1,0 +1,7 @@
+imgproc: keep each thread's filter tiles contiguous
+
+The tiled path of FilterEngine__apply let parallel_for_ split the tiles
+into as many stripes as it liked, so a thread received tiles scattered
+across the image and lost locality.
+
+- pass nstripes = nthreads so each thread gets a contiguous run of tiles

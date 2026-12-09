@@ -1,0 +1,10 @@
+imgproc: reuse filtered rows in fractional area resize
+
+With a fractional INTER_AREA scale, adjacent destination rows often start
+from the same source row. The horizontal pass was redone for every
+contribution of that row.
+
+- ResizeArea_Invoker: remember the last horizontally filtered source row
+  and skip the horizontal pass when the next contribution uses it
+- perf: fractional INTER_AREA downscales
+- test: a 3x3 8UC3 ROI downscaled to 2x2 against fixed expected pixels

@@ -1,0 +1,6 @@
+core: support 1D Mat in findNonZero
+
+findNonZero asserted dims == 2 and rejected the 1D Mat that 5.x creates
+for vectors. A 1D Mat is a single row: accept dims <= 2.
+
+- test: findNonZero on a 1D CV_8U Mat

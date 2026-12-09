@@ -1,0 +1,9 @@
+imgproc: forward-port C>4 fractional INTER_AREA resize
+
+The fractional INTER_AREA path asserted cn <= 4. The area functions are
+generic over the channel count (the tables are built per element), so the
+limit is not needed.
+
+- drop the cn <= 4 assertion
+- test: 5-, 8- and 9-channel INTER_LINEAR and fractional INTER_AREA
+  resizes against per-channel resizes

@@ -1,0 +1,10 @@
+core: add and subtract a 64-bit integer with a narrower integer in 64-bit integers
+
+cv::add(CV_64S, CV_32S) and similar mixed-depth calls computed in double,
+because promote2 float-promotes two wide integers. Values above 2^53 were
+rounded.
+
+- promote2: an integer pair with a 64-bit member meets at promoteArith's
+  integer type, as in numpy (int64 + int32 -> int64, uint64 + uint32 ->
+  uint64); only uint64 with a signed integer still promotes to 64F
+- test: mixed 64-bit/narrow add and subtract with values above 2^53
