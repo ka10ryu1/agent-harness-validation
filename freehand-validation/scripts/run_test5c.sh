@@ -68,12 +68,13 @@ rm -f "$AH/auth.json"
 # the repository must not have been changed by the run (it is mounted read-only; this double-checks)
 repo_ok || echo "WARNING: review-repo changed during the run" >&2
 # evaluation on the host: findings.json is parsed as data only (no agent-written code is executed here)
-if [ -f "$T5/evaluation/evaluate.py" ] && [ "${T5C_CLEAN:-0}" != 1 ]; then
-  "$GPY" -I "$T5/evaluation/evaluate.py" "$RUN" > /dev/null || echo "evaluation failed" >&2
-  echo "candidates to judge: runs/$NAME/judging.md" >&2
-fi
+# behaviour first: evaluate.py splits detection before and after the first context reduction from behavior.json
 if [ -f "$T5/evaluation/behavior.py" ]; then
   "$GPY" -I "$T5/evaluation/behavior.py" "$RUN" > /dev/null || echo "behaviour analysis failed" >&2
   echo "behaviour: runs/$NAME/behavior.md" >&2
+fi
+if [ -f "$T5/evaluation/evaluate.py" ] && [ "${T5C_CLEAN:-0}" != 1 ]; then
+  "$GPY" -I "$T5/evaluation/evaluate.py" "$RUN" > /dev/null || echo "evaluation failed" >&2
+  echo "candidates to judge: runs/$NAME/judging.md" >&2
 fi
 exit "$rc"

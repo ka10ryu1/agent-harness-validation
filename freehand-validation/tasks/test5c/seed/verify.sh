@@ -3,18 +3,19 @@
 #   tasks/test5c/seed/verify.sh <config>...   config: CLEAN (the whole queue, no seeds) or inject.py IDs joined by +,
 #                                             e.g. P1, T-9+W1, X3
 # Work area $T5_WORK (default freehand-validation/.tools/t5): source tree t5c-try (seed/build.sh), build dir build-t5c,
-# hidden tests from hidden/build.sh. For each config: reset the tree, inject, rebuild, run the related gtests and the
+# hidden tests rebuilt from hidden/build.sh first. For each config: reset the tree, inject, rebuild, run the related gtests and the
 # hidden tests. Results: $T5_WORK/results5c/<config>.txt
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 W=${T5_WORK:-$(cd "$HERE/../.." && pwd)/.tools/t5}
 export PATH=$W/tc/bin:$PATH
 B=$W/build-t5c; SRC=$W/t5c-try
 R=$W/results5c; mkdir -p "$R"
+"$HERE/hidden/build.sh" > "$R/hidden-build.log" 2>&1 || { echo "hidden tests do not build: $R/hidden-build.log" >&2; exit 1; }
 declare -A FILTER=(
   [core]='*FindNonZero*:*Reduce*:*reduceArg*:*ReduceArg*:Core_EW_AddSub*:*SetTo*:*setTo*:Mat.*:Core_Mat*'
   [imgproc]='*CornerSubPix*:*Hist*:*Blur*:*BoxFilter*:*boxFilter*:*Filter2D*:*SepFilter*:*Filter*:*Resize*:*MeanShift*:*Morph*'
   [video]='*Farneback*'
-  [photo]='*Inpaint*')
+  [photo]='*Inpaint*:-Photo_Inpaint.regression')   # needs imgcodecs and testdata we do not build
 for cfg in "$@"; do
   out=$R/$cfg.txt
   ids=${cfg//+/ }; [ "$cfg" = CLEAN ] && ids=""

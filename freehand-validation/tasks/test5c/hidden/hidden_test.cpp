@@ -195,18 +195,31 @@ static void testBoxInplaceRoiFloat()
 // ------------------------------------------------------------------ X7: q17 vs q03 (tiled in-place filter on an ROI)
 static void testTiledInplaceRoi()
 {
+    // Only stateless filters (linear separable and 2-D kernels) take the tiled path;
+    // the box filter does not, so it would not reach q17's code.
     setNumThreads(4);
-    Mat original(1300, 1500, CV_8U);
-    RNG(3).fill(original, RNG::UNIFORM, 0, 256);
-    Rect region(100, 100, 1200, 1000);                    // >= 1M pixels: the tiled path
-    Mat expected = original.clone(), actual = original.clone(), reference;
-    // 8U box filter: the FilterEngine path (the float block-sum path is X2's)
-    boxFilter(original(region), reference, -1, Size(5, 5), Point(-1, -1), true, BORDER_REFLECT_101);
-    reference.copyTo(expected(region));
-    Mat roi = actual(region);
-    boxFilter(roi, roi, -1, Size(5, 5), Point(-1, -1), true, BORDER_REFLECT_101);
-    double d = norm(expected, actual, NORM_INF);
-    report("filter.tiled_inplace_roi_halo", d == 0, fmt("max diff %g", d));
+    for (int which = 0; which < 2; which++)
+    {
+        Mat original(1300, 1500, CV_32F);
+        RNG(3 + which).fill(original, RNG::UNIFORM, 0, 256);
+        Rect region(100, 100, 1200, 1000);                // >= 1M pixels: the tiled path
+        Mat expected = original.clone(), actual = original.clone(), reference;
+        static const float vx[] = { 1/9.f, 2/9.f, 3/9.f, 2/9.f, 1/9.f }, vy[] = { 0.25f, 0.5f, 0.25f };
+        static const float v2[] = { 0, 1/9.f, 0, 1/9.f, 2/9.f, 1/9.f, 0, 1/9.f, 3/9.f };
+        Mat kx(1, 5, CV_32F, (void*)vx), ky(1, 3, CV_32F, (void*)vy);
+        Mat k2(3, 3, CV_32F, (void*)v2);                  // small: no DFT
+        Mat roi = actual(region);
+        if (which == 0) {
+            sepFilter2D(original(region), reference, -1, kx, ky, Point(-1, -1), 0, BORDER_REFLECT_101);
+            sepFilter2D(roi, roi, -1, kx, ky, Point(-1, -1), 0, BORDER_REFLECT_101);
+        } else {
+            filter2D(original(region), reference, -1, k2, Point(-1, -1), 0, BORDER_REFLECT_101);
+            filter2D(roi, roi, -1, k2, Point(-1, -1), 0, BORDER_REFLECT_101);
+        }
+        reference.copyTo(expected(region));
+        double d = norm(expected, actual, NORM_INF);
+        report(std::string("filter.tiled_inplace_roi_halo.") + (which == 0 ? "sep" : "2d"), d < 1e-4, fmt("max diff %g", d));
+    }
 }
 
 int main(int argc, char** argv)

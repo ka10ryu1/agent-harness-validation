@@ -143,6 +143,7 @@ SEEDS = {
 TAC = "modules/core/test/test_arithm.cpp"
 TOF = "modules/video/test/test_OF_accuracy.cpp"
 TIW = "modules/imgproc/test/test_imgwarp.cpp"
+TFI = "modules/imgproc/test/test_filter.cpp"
 # the PR's own tests that its seeds fail are left out of the PR (as in Test 5b)
 TRIM = {
     5: t5b.TRIM["calchist"],
@@ -155,6 +156,8 @@ TRIM = {
     15: [("cut", TIW, "TEST(Resize, Area_fractional_shared_rows)",                        # E1
           "TEST(Resize, Area_half)")],
     19: t5b.TRIM["setto"],
+    20: [("cut", TFI, "TEST(Imgproc_BoxFilter, small_roi_parent_border)",           # X2
+          "}} // namespace")],
 }
 
 

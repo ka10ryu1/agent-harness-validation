@@ -17,5 +17,5 @@ left/right columns of the other rows.
   whole ROI is processed in one call and src and dst do not overlap;
   row-buffered loop split into helpers
 - the fused part runs in bands of rows in parallel on large images
-- tests: in-place blur on ROIs, boxFilter on small ROIs with parent borders
+- tests: in-place blur on ROIs
 
