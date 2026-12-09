@@ -1,0 +1,187 @@
+$ python3 - <<'PY'
+from struct import pack,unpack
+f=lambda x:unpack('f',pack('f',x))[0]
+for v in (16777217,10000001,20000001):print(v,f(f(v*9)*f(1/9)))
+for d in range(2,200):
+ for bins in range(2,129):
+  for x in range(1,d):
+   if int(x*(bins/d))!=int(f(x*f(bins/d))):print(x,bins,d,x*(bins/d),f(x*f(bins/d)));quit()
+PY
+sed -n '64,130p' repo/modules/core/src/matrix_iterator.cpp; ./s 20 modules/imgproc/src/box_filter.simd.hpp 1082,1142; grep -E -n 'v_extract_highest.*\(|v_broadcast_element' repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp | head -18; git -C repo grep -n 'v_mul_hi.*v_uint16' q20-fused-box-filter -- modules/core/include/opencv2/core/hal/intrin* | head -30; ./s 20 modules/imgproc/src/filter.simd.hpp 361,393
+16777217 16777218.0
+10000001 10000001.0
+20000001 20000002.0
+7 62 14 31.0 30.999998092651367
+            // find the first dimensionality which is different from 1;
+            // in any of the arrays the first "d1" step do not affect the continuity
+            for( d1 = 0; d1 < d; d1++ )
+                if( A.size[d1] > 1 )
+                    break;
+        }
+        else
+            CV_Assert( A.size == arrays[i0]->size );
+
+        if( !A.isContinuous() )
+        {
+            CV_Assert( A.step[d-1] == A.elemSize() );
+            for( j = d-1; j > d1; j-- )
+                if( A.step[j]*A.size[j] < A.step[j-1] )
+                    break;
+            iterdepth = std::max(iterdepth, j);
+        }
+    }
+
+    if( i0 >= 0 )
+    {
+        size = arrays[i0]->size[std::max(d-1, 0)];
+        for( j = d-1; j > iterdepth; j-- )
+        {
+            int64 total1 = (int64)size*arrays[i0]->size[j-1];
+            if( total1 != (int)total1 )
+                break;
+            size = (int)total1;
+        }
+
+        iterdepth = j;
+        if( iterdepth == d1 )
+            iterdepth = 0;
+
+        nplanes = 1;
+        for( j = iterdepth-1; j >= 0; j-- )
+            nplanes *= arrays[i0]->size[j];
+    }
+    else
+        iterdepth = 0;
+
+    idx = 0;
+
+    if( !planes )
+        return;
+
+    for( i = 0; i < narrays; i++ )
+    {
+        CV_Assert(arrays[i] != 0);
+        const Mat& A = *arrays[i];
+
+        if( !A.data )
+        {
+            planes[i] = Mat();
+            continue;
+        }
+
+        planes[i] = Mat(1, (int)size, A.type(), A.data);
+    }
+}
+
+
+NAryMatIterator& NAryMatIterator::operator ++()
+{
+    if( idx >= nplanes-1 )
+        return *this;
+    ++idx;
+  1082	    {
+  1083	        for( k=0; k < dx1*cn; k++, j++ )
+  1084	        {
+  1085	            if( borderType != BORDER_CONSTANT )
+  1086	                R[j] = ref[btab[k]];
+  1087	            else
+  1088	                R[j] = 0;
+  1089	        }
+  1090	        if( width >= dx1+dx2 )
+  1091	        {
+  1092	            for( k=0; k < (kwidth-1)*cn; k++, j++ )
+  1093	            {
+  1094	                R[j] = Si[k];
+  1095	            }
+  1096	        }
+  1097	        else
+  1098	        {
+  1099	            int diff = dx1+dx2-width;
+  1100	            for( k=0; k < (kwidth-1-diff)*cn; k++, j++ )
+  1101	            {
+  1102	                R[j] = Si[k];
+  1103	            }
+  1104	            int rem = min(diff, dx2);
+  1105	            for( k=0; k < rem*cn; k++, j++ )
+  1106	            {
+  1107	                if( borderType != BORDER_CONSTANT )
+  1108	                    R[j] = ref[btab[dx1*cn+k]];
+  1109	                else
+  1110	                    R[j] = 0;
+  1111	            }
+  1112	        }
+  1113	    }
+  1114	    else
+  1115	    {
+  1116	        for( k=0; k < borderLen+(kwidth-1-dx2)*cn; k++, j++ )
+  1117	        {
+  1118	            R[j] = Si[k];
+  1119	        }
+  1120	        for( k=0; k < dx2*cn; k++, j++ )
+  1121	        {
+  1122	            if( borderType != BORDER_CONSTANT )
+  1123	                R[j] = ref[btab[dx1*cn+k]];
+  1124	            else
+  1125	                R[j] = 0;
+  1126	        }
+  1127	    }
+  1128	
+  1129	    for( j=0; j < borderLen; j++, i++ )
+  1130	    {
+  1131	        ST Sp = 0;
+  1132	        for(k=0; k < kwidth; k++)
+  1133	            Sp += (ST)R[j+k*cn];
+  1134	        buf_ptr[kheight-1][i] = Sp;
+  1135	        ST s0 = SUM[i] + Sp;
+  1136	        D[i] = saturate_cast<T>(s0*scale);
+  1137	        SUM[i] = s0 - buf_ptr[0][i];
+  1138	    }
+  1139	
+  1140	    return i;
+  1141	}
+  1142	
+2510:template<int i> inline _Tpvec v_broadcast_element(_Tpvec v) { return _Tpvec(vrgather_vx_##_Tp##m1(v.val, i, num)); }
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_avx.hpp:830:inline v_uint16x16 v_mul_hi(const v_uint16x16& a, const v_uint16x16& b) { return v_uint16x16(_mm256_mulhi_epu16(a.val, b.val)); }
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_avx512.hpp:743:inline v_uint16x32 v_mul_hi(const v_uint16x32& a, const v_uint16x32& b) { return v_uint16x32(_mm512_mulhi_epu16(a.val, b.val)); }
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_lasx.hpp:901:inline v_uint16x16 v_mul_hi(const v_uint16x16& a, const v_uint16x16& b) { return v_uint16x16(__lasx_xvmuh_hu(a.val, b.val)); }
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_lsx.hpp:678:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_msa.hpp:467:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_neon.hpp:739:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:603:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:831:inline v_uint16 v_mul_hi(const v_uint16& a, const v_uint16& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_sse.hpp:866:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b) { return v_uint16x8(_mm_mulhi_epu16(a.val, b.val)); }
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_vsx.hpp:578:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+q20-fused-box-filter:modules/core/include/opencv2/core/hal/intrin_wasm.hpp:954:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+   361	    if( inner > 0 )
+   362	    {
+   363	        // Left/right kx columns of the inner rows, in chunks of up to maxChunk output rows.
+   364	        // Each source row contributes two segments of seg pixels (row pixels [0, seg) and
+   365	        // [width1 - seg, width1)); a chunk's segments are row-summed in one call, then each
+   366	        // side gets one column pass.
+   367	        const int seg = k + kx - 1;
+   368	        const int maxChunk = 64;
+   369	        const int maxIn = std::min(inner, maxChunk) + k - 1;
+   370	        AutoBuffer<uchar> _edge((size_t)maxIn*2*seg*(esz + bsz) + VEC_ALIGN);
+   371	        uchar* edge = _edge.data();
+   372	        uchar* edgeSum = alignPtr(edge + (size_t)maxIn*2*seg*esz, VEC_ALIGN);
+   373	        const uchar* erows[maxChunk + 16];
+   374	        for( int y = 0; y < inner; y += maxChunk )
+   375	        {
+   376	            const int nOut = std::min(maxChunk, inner - y);
+   377	            const int nIn = nOut + k - 1;
+   378	            for( int i = 0; i < nIn; i++ )
+   379	                gatherRowEdges(edge + (size_t)i*2*seg*esz, srcRowPtr(this_.roi.y + top + y - kx + i), seg, width1,
+   380	                               _dx1, _dx2, esz, makeBorder, btab, btab_esz, constVal);
+   381	            rowFilter(edge, edgeSum, nIn*2*seg - (k - 1), cn);
+   382	
+   383	            uchar* dstChunk = dst + (ptrdiff_t)(top + y)*dststep;
+   384	            for( int side = 0; side < 2; side++ )
+   385	            {
+   386	                for( int i = 0; i < nIn; i++ )
+   387	                    erows[i] = edgeSum + ((size_t)i*2 + side)*seg*bsz;
+   388	                columnFilter.reset();
+   389	                columnFilter(erows, dstChunk + (side ? (width - kx)*dsz : 0), dststep, nOut, kx*cn);
+   390	            }
+   391	        }
+   392	
+   393	        // The fused filter walks each column strip down all its rows. On wide rows that thrashes

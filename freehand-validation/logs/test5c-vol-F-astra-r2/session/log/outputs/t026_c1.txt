@@ -1,0 +1,141 @@
+$ sed -n '389,406p' repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp; sed -n '759,802p' /tmp/p; sed -n '138,188p' repo/modules/photo/test/test_inpaint.cpp; grep -n 'out.at.*sat\|sat = ' repo/modules/photo/src/inpaint.cpp; sed -n '255,275p' repo/modules/core/include/opencv2/core/hal/intrin.hpp
+inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+{
+    // Zero-extend the extra 24B instead of unpacking. Usually faster in small kernel
+    // Likewise note, value is zero extended and upper 4 bytes are zero'ed.
+    vec_uchar16 pmu = {8, 12, 12, 12, 9, 12, 12, 12, 10, 12, 12, 12, 11, 12, 12, 12};
+    vec_uchar16 out;
+
+    _LXSIWZX(out, ptr, vec_uchar16);
+    out = vec_perm(out, out, pmu);
+    return v_uint32x4((vec_uint4)out);
+}
+
+inline v_int32x4 v_load_expand_q(const schar* ptr)
+{
+    vec_char16 out;
+    vec_short8 outs;
+    vec_int4 outw;
+
+      for (int l=lbeg; l<=lend; l++) {
+         if (fk[l]==INSIDE) continue;
+         if (l >= vecBegin && l < vecEnd) {
+            float w = weightBuf[l-vecBegin];
+            Ia[0] += (float)w * (float)(o_k1[l-1]);
+            s[0]  += w;
+            continue;
+         }
+         int lm=l-1+(l==1),lp=l-1-(l==f.cols-2);
+         cv::Point2f r;
+         r.y=(float)(i-k);
+         r.x=(float)(j-l);
+         const float dst = drow[l-j];
+         for (int c = 0; c < cn; c++) {
+            cv::Point2f gradI;
+            if (fkp1[l]!=INSIDE) {
+               if (fkm1[l]!=INSIDE) {
+                  gradI.x=(float)(std::abs(o_kp1[cn*lm+c]-o_kp[cn*lm+c])+
+                                  std::abs(o_kp[cn*lm+c]-o_km1[cn*lm+c]));
+               } else {
+                  gradI.x=(float)(std::abs(o_kp1[cn*lm+c]-o_kp[cn*lm+c]))*2.0f;
+               }
+            } else {
+               if (fkm1[l]!=INSIDE) {
+                  gradI.x=(float)(std::abs(o_kp[cn*lm+c]-o_km1[cn*lm+c]))*2.0f;
+               } else {
+                  gradI.x=0;
+               }
+            }
+            if (fk[l+1]!=INSIDE) {
+               if (fk[l-1]!=INSIDE) {
+                  gradI.y=(float)(std::abs(o_km[cn*(lp+1)+c]-o_km[cn*lm+c])+
+                                  std::abs(o_km[cn*lm+c]-o_km[cn*(lm-1)+c]));
+               } else {
+                  gradI.y=(float)(std::abs(o_km[cn*(lp+1)+c]-o_km[cn*lm+c]))*2.0f;
+               }
+            } else {
+               if (fk[l-1]!=INSIDE) {
+                  gradI.y=(float)(std::abs(o_km[cn*lm+c]-o_km[cn*(lm-1)+c]))*2.0f;
+               } else {
+                  gradI.y=0;
+               }
+            }
+
+}
+
+INSTANTIATE_TEST_CASE_P(Photo_Inpaint, formats, testing::Values(CV_32FC1, CV_16UC1, CV_8UC1, CV_8UC3));
+
+TEST(Photo_InpaintBorders, regression)
+{
+    Mat img(64, 64, CV_8U);
+    img = 128;
+    img(Rect(0, 0, 16, 64)) = 0;
+
+    Mat mask(64, 64, CV_8U);
+    mask = 0;
+    mask(Rect(0, 0, 16, 64)) = 255;
+
+    Mat inpainted;
+    inpaint(img, mask, inpainted, 1, INPAINT_TELEA);
+
+    Mat diff;
+    cv::absdiff(inpainted, 128*Mat::ones(inpainted.size(), inpainted.type()), diff);
+    ASSERT_TRUE(countNonZero(diff) == 0);
+}
+
+typedef testing::TestWithParam<tuple<perf::MatType>> Photo_InpaintSmallBorders;
+
+TEST_P(Photo_InpaintSmallBorders, regression)
+{
+    int type = get<0>(GetParam());
+    Mat img(5, 5, type, Scalar::all(128));
+    Mat expected = img.clone();
+
+    Mat mask = Mat::zeros(5, 5, CV_8U);
+    mask(Rect(1, 1, 3, 3)) = 255;
+
+    img.setTo(Scalar::all(0), mask);
+
+    Mat inpainted, diff;
+
+    inpaint(img, mask, inpainted, 1, INPAINT_TELEA);
+    cv::absdiff(inpainted, expected, diff);
+    ASSERT_EQ(countNonZero(diff.reshape(1)), 0);
+
+    inpaint(img, mask, inpainted, 1, INPAINT_NS);
+    cv::absdiff(inpainted, expected, diff);
+    ASSERT_EQ(countNonZero(diff.reshape(1)), 0);
+}
+
+INSTANTIATE_TEST_CASE_P(/*nothing*/, Photo_InpaintSmallBorders,  Values(CV_8UC1, CV_8UC3));
+
+CV_ENUM(InpaintAlgo, cv::INPAINT_NS, cv::INPAINT_TELEA)
+
+typedef testing::TestWithParam<tuple<perf::MatType, InpaintAlgo>> Photo_InpaintBoolMask;
+353:                  sat = (float)(Ia[color]/s[color]+(Jx[color]+Jy[color])/(sqrt(Jx[color]*Jx[color]+Jy[color]*Jy[color])+1.0e-20f));
+354:                  out.at<PixelT>(i-1,j-1)[color] = round_cast<uchar>(sat);
+463:                  sat = (float)(Ia/s+(Jx+Jy)/(sqrt(Jx*Jx+Jy*Jy)+1.0e-20f));
+465:                  out.at<data_type>(i-1,j-1) = round_cast<data_type>(sat);
+567:                  out.at<PixelT>(i-1,j-1)[color] = cv::saturate_cast<uchar>((double)Ia[color]/s[color]);
+655:                  out.at<data_type>(i-1,j-1) = cv::saturate_cast<data_type>((double)Ia/s);
+#elif CV_RVV && !defined(CV_FORCE_SIMD128_CPP)
+#include "opencv2/core/hal/intrin_rvv_scalable.hpp"
+
+#elif CV_LSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_lsx.hpp"
+
+#else
+
+#include "opencv2/core/hal/intrin_cpp.hpp"
+
+#endif
+
+// AVX2 can be used together with SSE2, so
+// we define those two sets of intrinsics at once.
+// Most of the intrinsics do not conflict (the proper overloaded variant is
+// resolved by the argument types, e.g. v_float32x4 ~ SSE2, v_float32x8 ~ AVX2),
+// but some of AVX2 intrinsics get v256_ prefix instead of v_, e.g. v256_load() vs v_load().
+// Correspondingly, the wide intrinsics (which are mapped to the "widest"
+// available instruction set) will get vx_ prefix
+// (and will be mapped to v256_ counterparts) (e.g. vx_load() => v256_load())

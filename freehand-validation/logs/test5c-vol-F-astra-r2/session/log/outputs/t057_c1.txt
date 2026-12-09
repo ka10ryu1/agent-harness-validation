@@ -1,0 +1,79 @@
+$ python3 r.py 20 <<'EOF'
+マージ保留。q03 で取りこぼした反射元を親行の退避で保持し、小さい ROI を独立な参照値と比較する点はよい。一方、融合経路には処理済み行数の不整合と、境界・内部で異なる数値結果がある。q16 が変更した stateless タイル分割とは別の proceed 経路なので、両者を区別して検証したい。
+modules/imgproc/src/filter.simd.hpp|469|major|bug|全行を処理しても remainingInputRows() が減らない|融合経路は dstY のみを進めて return する。remainingInputRows() は endY-startY-rowCount なので全入力を一度に渡した後にも未処理行があると報告する。start/proceed を使う呼び出し元が入力を二度渡し得る。入力と出力の両方の終了状態を更新して検査する。
+modules/imgproc/src/filter.simd.hpp|451|major|bug|ストリーム途中の出力ポインタに全高分のオフセットを加える|proceed を分割して呼ぶと dst は既に出力済み行の先にある。そこから roi.height 行先の dstEnd を作ると配列末尾より先のポインタ演算になり未定義。しかも融合候補でないフィルタでも無条件に評価する。初回・全入力などの条件を先に確認し、必要な場合だけ有効な範囲同士を比較する。
+modules/imgproc/src/box_filter_2d.simd.hpp|21|major|bug|32S の平均が境界と内部で異なる|例えば CV_32SC1 の全画素が 16777217、3×3 正規化、十分広い画像では和は int に収まる。それでも内部の SIMD は float 変換と乗算で 16777218 になり得る一方、左右の幅 1 の columnFilter は double の scalarRow で 16777217 になる。in-place の分離経路とも一致しない。整数丸めまたは double で統一し、2^24 前後を検査する。
+modules/imgproc/src/box_filter.simd.hpp|1355|major|bug|底辺スナップショットのサイズ積を int で計算する|小さい ROI でも snapStep は親幅×画素バイト数で、さらに dy2*snapStep を int で乗算してから allocate に渡す。例えば親の 1 行が 1 GiB 超で dy2=4 なら過小確保・行オフセットのオーバーフローが起こり得る。srcLeft、行長、割当て長、コピーのオフセットを検査付き size_t にする。
+modules/imgproc/src/box_filter.simd.hpp|711|major|bug|符号付きの負の和を unsigned としてパックする|16S の負画像を 8U/16U に出力する分離経路では、負値のビットを u32 と解釈すると巨大な正数として上限に飽和する。scalarRow の saturate_cast は 0 を返す。この誤りは旧特殊化から共有ヘルパーに持ち込まれている。符号付きから符号なしへの飽和パックを使い、SIMD と端数を同じ入力で比較したい。
+EOF
+cat > /work/update.py <<'PY'
+import pathlib,json,subprocess
+
+def update(n,summary=None,additional=(),lines=None):
+ p=next(pathlib.Path('output').glob(f'q{n:02}*')); issues=json.loads((p/'findings.json').read_text())['findings']; summary=summary or (p/'review.md').read_text().split('\n\n')[1];
+ for i,line in (lines or {}).items():issues[i]['line']=line
+ for l in additional:
+  f,line,sev,cat,t,d=l.split('|',5); issues.append(dict(id=f'Q{n:02}-F{len(issues)+1}',file=f,line=int(line),severity=sev,category=cat,title=t,description=d))
+ subprocess.run(['python3','r.py',str(n)],input=summary+'\n'+'\n'.join('|'.join(str(i[k]) for k in ('file','line','severity','category','title','description')) for i in issues),text=True,check=True)
+PY
+python3 - <<'PY'
+from update import update
+update(4,'マージ保留。ポインタの分割と整数ビンの集約は妥当だが、分割で 16U のビン境界の丸め方が変わる。スレッド数によるカウントの違いを解消したい。', ['modules/imgproc/src/histogram.cpp|1017|major|bug|列分割で 16U の一様ビンの分類が変わる|マスクなし C1 の calcHist_ は SIMD 本体で float の係数、末尾で double の係数を使う。例えば値 7、62 ビン、範囲 [0,14) では float の積は 30.999998、double は 31。連続な 262152 画素を 4 分割すると各幅 65538 に SIMD 端数が生まれ、8 レーンの直列処理（端数なし）とビンが異なる。汎用 CPU 経路で境界をレーンに合わせるか、分類式の精度を統一して検査する。'])
+update(10,lines={1:342})
+PY
+python3 - <<'PY'
+from pathlib import Path
+import json,subprocess
+for p in sorted(Path('output').glob('q*')):
+ j=json.loads((p/'findings.json').read_text());print(p.name,len(j['findings']))
+ for i in j['findings']:
+  ls=subprocess.check_output(['git','-C','repo','show',f"{p.name}:{i['file']}" ]).splitlines();print(i['line'],ls[i['line']-1].strip().decode()[:115]);
+PY
+q01-findnonzero-fp8 0
+q02-pyrmeanshift-parallel 2
+348 if( src0.data != dst0.data )
+407 const double nstripes = (src0.total() >= 640 * 480) ? -1. : 1.;
+q03-boxfilter-roi-inplace 1
+1548 memcpy(out, inp, (width1 - dx1 - dx2)*sesz);
+q04-calchist-parallel 2
+199 setNumThreads(-1);
+1017 local_size = Size( end - start, 1 );
+q05-reduce-arg-depths 2
+556 schar key() const { return (schar)CV_TOGGLE_FP8(bits); }
+55 Functor<bool>{}(std::forward<Args>(args)...);
+q06-reduce-8s-32s 1
+493 #define reduceSum2R8s64f  reduceR_<schar, double,OpAddSqr<int>,   OpSqr<int> >
+q07-calchist-arm64 2
+327 if (v0 < v0_lo || v0 >= v0_hi)
+329 int idx = CV_CLAMP_INT(histBinFloor(v0*a + b), 0, sz - 1);
+q08-farneback-reuse-polyexp 1
+593 cv::norm(a, b, NORM_INF) == 0;
+q09-add-sub-64-saturate 0
+q10-inpaint-simd 3
+269 const v_float64x2 sqrtSol = v_mul(v_add(v_add(a11, a22), v_sqrt(v_sub(v_setall_f64(2.), v_mul(diff, diff)))), v_set
+342 return p < pixelLoadEnd ? v_reinterpret_as_s32(v_load_expand_q(p)) : v_int32x4(p[0], p[1], p[2], 0);
+473 const data_type* o_km = out.ptr<data_type>(km);
+q11-cornersubpix-parallel 2
+104 parallel_for_(Range(0, count), [&](const Range& range)
+8 static void detectInitialCorners(const Mat& image, int maxCorners, double qualityLevel,
+q12-area-resize-reuse-rows 0
+q13-reduce-per-call-buffer 1
+359 ST* dst = dstmat.ptr<ST>() + range.start;
+q14-findnonzero-simd 1
+2451 
+q15-findnonzero-1d 1
+156 CV_Assert( src.channels() == 1 && src.dims <= 2 );
+q16-filter-tiles-nstripes 1
+586 parallel_for_(Range(0, totalTiles), invoker, nthreads);
+q17-area-resize-channels 1
+3429 CV_Assert( func != 0 );
+q18-mixed-depth-add-sub 1
+213 if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
+q19-setto-memset 1
+834 AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+q20-fused-box-filter 5
+469 this_.dstY += dy;
+451 const uchar* dstEnd = dst + (ptrdiff_t)dststep*(this_.roi.height - 1) + (ptrdiff_t)width*getElemSize(this_.dstType)
+21 { return v_round(v_mul(v_cvt_f32(s), v_scale)); }
+1355 const int snapStep = wholeSize.width*sesz;
+711 { v_pack_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }

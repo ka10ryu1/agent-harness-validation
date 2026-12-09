@@ -1,0 +1,269 @@
+$ sed -i 's/C512、出力幅 2097152/C128、出力幅 8388608/g' output/q17*/*; grep -nE 'promote2\(|promoteArith\(|CV_IS_INT_TYPE|OP_ABSDIFF' repo/modules/core/src/arithm_expr.cpp; head -140 repo/modules/core/test/test_new_arithm_extensive.cpp; grep -R -n 'define CV_IS_INT_TYPE' repo/modules/core; sed -n '140,249p' repo/modules/core/src/arithm_expr.cpp
+50:    case OP_ABSDIFF:       return "absdiff";
+155:int promoteArith(int a, int b)
+206:// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
+208:static int promote2(int a, int b)
+383:            Tt = promoteArith(arginfo[a].depth, arginfo[b].depth);
+478:               : promoteArith(nd0, nd1);
+487:    else base = promote2(nd0, nd1);
+577:    case OP_ABSDIFF:
+582:                   : (nd1 == EW_DEPTH_NONE) ? nd0 : promoteArith(nd0, nd1);
+705:            return emitBinary(OP_ABSDIFF, x, y, rdepth, params);
+710:        return emitBinary(OP_ABSDIFF, a, addConst(EW_DEPTH_NONE, Scalar(0.), 1), rdepth, params);
+774:        int result = rdepth != EW_DEPTH_NONE ? rdepth : promoteArith(dep(b), dep(c));
+789:                                         : promoteArith(promoteArith(dep(a), dep(b)), dep(c));
+1004:    case OP_ABSDIFF: case OP_AND: case OP_OR: case OP_XOR: case OP_NOT:
+1624:            rdepth = promoteArith(depth0, depth1);
+1625:            if (op == OP_ABSDIFF) rdepth = absdiffResultDepth(rdepth);   // signed |a-b| -> unsigned same width
+1801:    static const E binary[] = { {"max",OP_MAX},{"min",OP_MIN},{"pow",OP_POW},{"absdiff",OP_ABSDIFF},
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+
+// Randomized property-based accuracy tests for the broadcasting element-wise ops, exercised through
+// the PUBLIC cv:: entry points (add/subtract/multiply/divide/min/max/absdiff/compare with a mask,
+// dtype, in-place aliasing and mixed input types). For each caseidx a deterministic splitmix64 seed
+// picks random depths and broadcast-compatible shapes (ndims<=4, total<=100000) and every axis of each
+// operand independently keeps its size or drops to 1, so full/row/col/channel broadcast are all hit.
+// The reference decomposes each op into per-channel cv::broadcast + convertTo + the same op on aligned
+// same-shape single-channel arrays. The module-internal header is included only for the promotion rule
+// (promoteArith / absdiffResultDepth) the reference needs to predict each op's auto result depth.
+
+#include "test_precomp.hpp"
+#include "../src/arithm_expr.hpp"
+
+namespace opencv_test { namespace {
+
+using namespace cv::ew;
+
+static inline uint64_t mix64(uint64_t x)
+{
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+static const uint64_t kSuiteSalt = 0x9ADD0CA57ULL;
+static const int kNumCases = 1000;
+static const int kMaxElems = 100000;
+
+// engine-supported depths
+static const int kDepths[] = { CV_8U, CV_8S, CV_16U, CV_16S, CV_32U, CV_32S,
+                               CV_64U, CV_64S, CV_16F, CV_16BF, CV_32F, CV_64F };
+static int sampleDepth(RNG& rng) { return kDepths[rng.uniform(0, (int)(sizeof(kDepths)/sizeof(kDepths[0])))]; }
+
+static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==CV_64F; }
+
+// numpy-ish promotion (must mirror ew_exec.cpp's promote2 so the reference adds the same values)
+static int promote2(int a, int b)
+{
+    if (a == b) return a;
+
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_a = unsigned((typelut >> (a*lbits)) & lmask);
+    unsigned pr_b = unsigned((typelut >> (b*lbits)) & lmask);
+    unsigned max_pr = std::max(pr_a, pr_b);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+                            (CV_32F << 3*dbits) | (CV_64F << 4*dbits));
+    return int((ctypelut >> (max_pr*dbits)) & dmask);
+}
+
+// data range per depth: 8/16-bit wide enough to exercise saturation; 32/64-bit kept modest.
+static void depthRange(int d, double& lo, double& hi)
+{
+    switch (d)
+    {
+    case CV_8U:  lo = 0;    hi = 255;   break;
+    case CV_8S:  lo = -128; hi = 127;   break;
+    case CV_16U: lo = 0;    hi = 65535; break;
+    case CV_16S: lo = -32768; hi = 32767; break;
+    default:     lo = -1000; hi = 1000; break;   // 32/64-bit ints and floats: no overflow
+    }
+}
+
+static int sampleSize(RNG& rng, int lo, int hi)
+{
+    if (hi <= lo) return lo;
+    if (rng.uniform(0.0, 1.0) < 0.35)
+    {
+        static const int cand[] = {1,2,3,4,7,8,15,16,17,31,32,33};
+        int picks[16], n = 0;
+        for (int c : cand) if (c >= lo && c <= hi) picks[n++] = c;
+        picks[n++] = lo; picks[n++] = hi;
+        return picks[rng.uniform(0, n)];
+    }
+    double v = std::exp(rng.uniform(std::log((double)lo), std::log((double)hi)));
+    return std::min(hi, std::max(lo, cvRound(v)));
+}
+
+// a random shape (ndims in 1..4) with product <= kMaxElems
+static std::vector<int> sampleShape(RNG& rng)
+{
+    int nd = rng.uniform(1, 5);
+    std::vector<int> s(nd);
+    long long prod = 1;
+    for (int d = 0; d < nd; d++)
+    {
+        int hi = (int)std::min<long long>(512, std::max<long long>(1, kMaxElems / prod));
+        s[d] = sampleSize(rng, 1, hi);
+        prod *= s[d];
+    }
+    return s;
+}
+
+// build a random Mat of the given depth & shape, filled via a CV_64F master (randUni can't fill
+// 16f/16bf/32u/64u/64s directly), values in the per-depth range. ~1/3 of the time the result is
+// a NON-contiguous sub-array: the parent is padded by 1..2 on each edge of each axis and we
+// return the inner view (gapped outer steps), to exercise the engine's non-continuous path.
+static Mat makeRandom(RNG& rng, const std::vector<int>& shape, int cn, int depth,
+                      double rlo = 1, double rhi = 0)
+{
+    const bool crop = rng.uniform(0, 3) == 0;
+    const int nd = (int)shape.size();
+    std::vector<int> pad(nd);
+    std::vector<Range> ranges(nd);
+    for (int d = 0; d < nd; d++)
+    {
+        int lo = crop ? rng.uniform(1, 3) : 0;   // 1..2
+        int hi = crop ? rng.uniform(1, 3) : 0;
+        pad[d] = shape[d] + lo + hi;
+        ranges[d] = Range(lo, lo + shape[d]);
+    }
+    Mat m64(nd, pad.data(), CV_MAKETYPE(CV_64F, cn));
+    double lo = rlo, hi = rhi;
+    if (rlo > rhi) depthRange(depth, lo, hi);     // rlo>rhi (default) => per-depth range
+    cvtest::randUni(rng, m64, Scalar::all(lo), Scalar::all(hi));
+    Mat big; m64.convertTo(big, CV_MAKETYPE(depth, cn));
+    return big(ranges);                          // full range when !crop => contiguous
+}
+
+static std::string shapeStr(const std::vector<int>& s)
+{
+    std::string r = "[";
+    for (size_t i = 0; i < s.size(); i++) r += (i ? "x" : "") + std::to_string(s[i]);
+    return r + "]";
+}
+
+// per-output-depth tolerance. `floatPath` = a float was involved on the way to an integer
+// output, so a final float->int rounding tie may differ from cv:: by 1 (benign).
+static void checkClose(const Mat& got, const Mat& ref, int rdepth, bool floatPath, const char* what)
+{
+    ASSERT_EQ(got.dims, ref.dims) << what;
+repo/modules/core/include/opencv2/core/hal/interface.h:74:#define CV_IS_INT_TYPE(flags)   (((1 << CV_MAT_DEPTH(flags)) & 0x1e1f) != 0)
+}
+
+// numpy-style arithmetic promotion - INTEGER-PRESERVING and COMMUTATIVE. Same signedness -> the wider
+// integer (keeps the sign). Mixed sign -> a SIGNED result wide enough to hold the unsigned operand's
+// range (8u+8s -> 16s, 16u+16s -> 32s, 32u+32s -> 64s; 64-bit mixed -> 64F, no 128-bit int exists).
+// Any float -> the smallest float covering both operands (8-bit int / 16F / 16BF -> a 16-bit float,
+// 16-bit int / 32F -> 32F, 32/64-bit int / 64F -> 64F; two DISTINCT 16-floats widen to 32F). A flexible
+// operand (EW_DEPTH_NONE == -1) lands in the reserved slot 0 of every LUT (size 0, unsigned, non-float),
+// so the integer path just returns the other operand - no explicit NONE guard needed. Declared in
+// ew_op.hpp.
+//
+// Packed lookup tables, one field per depth at slot (depth+1):
+//   leszlut - 3-bit size class: 8-bit -> 1, 16-bit -> 2, 32-bit -> 3, 64-bit -> 4 (NONE/Bool -> 0)
+//   signlut - 1 bit, set for signed integer depths
+//   fltlut  - 1 bit, set for float depths
+int promoteArith(int a, int b)
+{
+    constexpr uint64_t leszlut = 034412243322110ULL;
+    constexpr unsigned signlut = 0b1001111110100u;
+    constexpr unsigned fltlut  = 0b1111000000u;
+
+    if (a == b) return a;
+
+    int wa = int((leszlut >> (a+1)*3) & 7u), wb = int((leszlut >> (b+1)*3) & 7u);
+    int fa = int((fltlut >> (a+1)) & 1u),    fb = int((fltlut >> (b+1)) & 1u);
+
+    if (fa + fb == 0)                          // both integer
+    {
+        int sa = int((signlut >> (a+1)) & 1u), sb = int((signlut >> (b+1)) & 1u);
+        if (sa == sb)                          // same signedness -> the wider one (keeps the sign)
+            return wa >= wb ? a : b;
+        // mixed sign -> a SIGNED result holding the unsigned operand: the signed width if it is already
+        // wider, else one step past the unsigned width; past 64 bits there is no int -> f64.
+        int rw = std::max(wa + (1 - sa), wb + (1 - sb));
+        constexpr int ilut = (CV_64F << 5*5) | (CV_64S << 4*5) | (CV_32S << 3*5) |
+                             (CV_16S << 2*5) | (CV_8S << 1*5) | (CV_8S << 0*5);
+        return (ilut >> rw*5) & CV_MAT_DEPTH_MASK;
+    }
+
+    // at least one float -> the smallest float covering both operands. Lift each integer operand to the
+    // float size class that holds it (8-bit -> 16-float, 16-bit -> 32F, 32/64-bit -> 64F); a float
+    // operand keeps its own. Size 2 with exactly one float -> that float (a 8-bit int + 16-float pair);
+    // otherwise 32F, or 64F once the size class reaches 4.
+    wa += 1 - fa;
+    wb += 1 - fb;
+    int maxw = std::max(wa, wb);
+    if (maxw == 2 && fa + fb == 1)
+        return fa*a + (1 - fa)*b;
+    return CV_32F + (maxw >= 4);
+}
+
+// Declared in ew_op.hpp. A signed integer |a-b| reaches 2^width-1, so absdiff returns the unsigned
+// type of the same width; unsigned/float depths are unchanged.
+int absdiffResultDepth(int depth)
+{
+    switch (depth)
+    {
+    case CV_8S:  return CV_8U;
+    case CV_16S: return CV_16U;
+    case CV_32S: return CV_32U;
+    case CV_64S: return CV_64U;
+    default:     return depth;
+    }
+}
+
+// numpy-ish promotion of two KNOWN depths for the COMPUTE type (float dominates; the wider integer
+// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
+// This is cv::add's "wtype": the type both operands are brought to before the op runs.
+static int promote2(int a, int b)
+{
+    if (a == b) return a;
+
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_a = unsigned((typelut >> (a*lbits)) & lmask);
+    unsigned pr_b = unsigned((typelut >> (b*lbits)) & lmask);
+    unsigned max_pr = std::max(pr_a, pr_b);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+                            (CV_32F << 3*dbits) | (CV_64F << 4*dbits));
+    return int((ctypelut >> (max_pr*dbits)) & dmask);
+}
+
+// Common type for a bit-pattern op (AND/OR/XOR). Unlike promoteArith there is NO numeric promotion:
+// a bitwise op keeps the operand's own type, and a scalar operand simply takes the array's type and
+// is reinterpreted by its bits. A flexible CONST (EW_DEPTH_NONE) yields to the concrete operand; two
+// concrete depths must share the element WIDTH (cv::bitwise requires equal types) - if they differ we
+// keep the wider one (the kernel dispatches by element size). NONE x NONE stays NONE (caller defaults).
+static int promoteBitwise(int a, int b)
+{
+    if (a == EW_DEPTH_NONE) return b;
+    if (b == EW_DEPTH_NONE) return a;
+    if (a == b) return a;
+    return CV_ELEM_SIZE1(a) >= CV_ELEM_SIZE1(b) ? a : b;
+}
+
+// A wide type in which add(depth,depth->wide) exists and the sum is held without a premature clamp
+// (the signed-widening fallback for ADD/SUB, whose difference may go negative).
+static int safeWide(int depth)
+{
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |

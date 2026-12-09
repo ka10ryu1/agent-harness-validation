@@ -1,0 +1,500 @@
+$ ./s 20 modules/imgproc/src/box_filter.simd.hpp 315,626; sed -n '980,1078p' repo/modules/imgproc/src/box_filter.simd.hpp; ./s 20 modules/imgproc/src/filter.simd.hpp 432,488; sed -n '346,374p' repo/modules/imgproc/src/box_filter.dispatch.cpp; grep -n 'cvtest::norm(const\|double norm(' repo/modules/ts/include/opencv2/ts.hpp | head
+   315	    for( ; j + Ops::step <= n; j += Ops::step )
+   316	        Ops::block(s + j + kcn, s + j, c, D + j + 1);
+   317	    sum = v_get0(c);
+   318	    for( ; j < n; j++ )
+   319	    {
+   320	        sum += (ST)s[j + kcn] - (ST)s[j];
+   321	        D[j + 1] = sum;
+   322	    }
+   323	}
+   324	
+   325	// 3 interleaved 8-bit channels: one fold-and-store per half of the widened block.
+   326	template<typename ST> struct RowSlideCn3Ops;
+   327	
+   328	template<> struct RowSlideCn3Ops<ushort>
+   329	{
+   330	    typedef RowU16 Carry;
+   331	    static Carry bcast(ushort v) { return rowBcastU16(v); }
+   332	    static void foldStore(RowU16 na, RowU16 oa, RowU16 nb, RowU16 ob, RowU16 nc, RowU16 oc,
+   333	                          Carry& c0, Carry& c1, Carry& c2, ushort* D)
+   334	    {
+   335	        RowU16 da = rowFoldU16(v_sub_wrap(na, oa), c0);
+   336	        RowU16 db = rowFoldU16(v_sub_wrap(nb, ob), c1);
+   337	        RowU16 dc = rowFoldU16(v_sub_wrap(nc, oc), c2);
+   338	        v_store_interleave(D, da, db, dc);
+   339	    }
+   340	};
+   341	
+   342	template<> struct RowSlideCn3Ops<int>
+   343	{
+   344	    typedef RowS32 Carry;
+   345	    static Carry bcast(int v) { return rowBcastS32(v); }
+   346	    static void foldStore(RowU16 na, RowU16 oa, RowU16 nb, RowU16 ob, RowU16 nc, RowU16 oc,
+   347	                          Carry& c0, Carry& c1, Carry& c2, int* D)
+   348	    {
+   349	        RowS32 a0, a1, b0, b1, d0, d1;
+   350	        rowFoldU8S32(na, oa, c0, a0, a1);
+   351	        rowFoldU8S32(nb, ob, c1, b0, b1);
+   352	        rowFoldU8S32(nc, oc, c2, d0, d1);
+   353	        v_store_interleave(D, a0, b0, d0);
+   354	        v_store_interleave(D + kRowS32 * 3, a1, b1, d1);
+   355	    }
+   356	};
+   357	
+   358	template<typename ST>
+   359	inline void rowSlideCn3U8(const uchar* s, ST* D, int len, int kcn)
+   360	{
+   361	    typedef RowSlideCn3Ops<ST> Ops;
+   362	    ST s0 = 0, s1 = 0, s2 = 0;
+   363	    for( int i = 0; i < kcn; i += 3 )
+   364	    {
+   365	        s0 += (ST)s[i]; s1 += (ST)s[i + 1]; s2 += (ST)s[i + 2];
+   366	    }
+   367	    D[0] = s0; D[1] = s1; D[2] = s2;
+   368	    const int n = len / 3 - 1;
+   369	    int j = 0;
+   370	    typename Ops::Carry c0 = Ops::bcast(s0), c1 = Ops::bcast(s1), c2 = Ops::bcast(s2);
+   371	    for( ; j + kRowU8 <= n; j += kRowU8 )
+   372	    {
+   373	        RowU8 a, b, c, oa, ob, oc;
+   374	        v_load_deinterleave(s + j * 3 + kcn, a, b, c);
+   375	        v_load_deinterleave(s + j * 3, oa, ob, oc);
+   376	        RowU16 alo, ahi, blo, bhi, clo, chi, oalo, oahi, oblo, obhi, oclo, ochi;
+   377	        v_expand(a, alo, ahi); v_expand(b, blo, bhi); v_expand(c, clo, chi);
+   378	        v_expand(oa, oalo, oahi); v_expand(ob, oblo, obhi); v_expand(oc, oclo, ochi);
+   379	        Ops::foldStore(alo, oalo, blo, oblo, clo, oclo, c0, c1, c2, D + (j + 1) * 3);
+   380	        Ops::foldStore(ahi, oahi, bhi, obhi, chi, ochi, c0, c1, c2, D + (j + 1 + kRowS16) * 3);
+   381	    }
+   382	    s0 = v_get0(c0); s1 = v_get0(c1); s2 = v_get0(c2);
+   383	    for( ; j < n; j++ )
+   384	    {
+   385	        int i = j * 3;
+   386	        s0 += (ST)s[i + kcn] - (ST)s[i];
+   387	        s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   388	        s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   389	        D[i + 3] = s0; D[i + 4] = s1; D[i + 5] = s2;
+   390	    }
+   391	}
+   392	
+   393	// Channels stay interleaved: one pixel is 4 ushort lanes, so the per-channel
+   394	// prefix is a scan with stride 4 and the carry is the last pixel broadcast as
+   395	// one 64-bit lane.
+   396	inline void rowSlideCn4U8U16(const uchar* s, ushort* D, int len, int kcn)
+   397	{
+   398	    ushort s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   399	    for( int i = 0; i < kcn; i += 4 )
+   400	    {
+   401	        s0 += (ushort)s[i]; s1 += (ushort)s[i + 1];
+   402	        s2 += (ushort)s[i + 2]; s3 += (ushort)s[i + 3];
+   403	    }
+   404	    D[0] = s0; D[1] = s1; D[2] = s2; D[3] = s3;
+   405	    const int n = len - 4;
+   406	    int i = 0;
+   407	    const ushort initialCarry[4] = { s0, s1, s2, s3 };
+   408	    uint64 carryBits;
+   409	    memcpy(&carryBits, initialCarry, sizeof(carryBits));
+   410	    RowU16 c = rowBcastU64AsU16(carryBits);
+   411	    for( ; i + kRowS16 <= n; i += kRowS16 )
+   412	    {
+   413	        RowU16 p = rowPrefixCn4U16(v_sub_wrap(rowLdExpandU8(s + i + kcn), rowLdExpandU8(s + i)));
+   414	        v_store(D + i + 4, v_add_wrap(p, c));
+   415	        c = v_add_wrap(c, rowBcastU64AsU16(v_extract_highest(v_reinterpret_as_u64(p))));
+   416	    }
+   417	    ushort buf[kRowS16];
+   418	    v_store(buf, c);
+   419	    s0 = buf[0]; s1 = buf[1]; s2 = buf[2]; s3 = buf[3];
+   420	    for( ; i < n; i += 4 )
+   421	    {
+   422	        s0 += (ushort)s[i + kcn] - (ushort)s[i];
+   423	        s1 += (ushort)s[i + kcn + 1] - (ushort)s[i + 1];
+   424	        s2 += (ushort)s[i + kcn + 2] - (ushort)s[i + 2];
+   425	        s3 += (ushort)s[i + kcn + 3] - (ushort)s[i + 3];
+   426	        D[i + 4] = s0; D[i + 5] = s1; D[i + 6] = s2; D[i + 7] = s3;
+   427	    }
+   428	}
+   429	
+   430	// The 16S/32S 1-channel scans lose to scalar on NEON (Apple M5).
+   431	template<>
+   432	CV_BOX_NOINLINE bool RowSumSeparableSIMD<short, int>::apply(const short* s, int* D, int len, int cn, int kcn)
+   433	{
+   434	#if CV_SSE2
+   435	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   436	#endif
+   437	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   438	    return false;
+   439	}
+   440	
+   441	template<>
+   442	CV_BOX_NOINLINE bool RowSumSeparableSIMD<ushort, int>::apply(const ushort* s, int* D, int len, int cn, int kcn)
+   443	{
+   444	    if( cn == 1 ) { rowSlideScalarCn1(s, D, len, kcn); return true; }
+   445	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   446	    return false;
+   447	}
+   448	
+   449	template<>
+   450	CV_BOX_NOINLINE bool RowSumSeparableSIMD<int, int>::apply(const int* s, int* D, int len, int cn, int kcn)
+   451	{
+   452	#if CV_SSE2
+   453	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   454	#endif
+   455	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   456	    return false;
+   457	}
+   458	
+   459	template<>
+   460	CV_BOX_NOINLINE bool RowSumSeparableSIMD<uchar, ushort>::apply(const uchar* s, ushort* D, int len, int cn, int kcn)
+   461	{
+   462	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   463	    if( cn == 3 ) { rowSlideCn3U8(s, D, len, kcn); return true; }
+   464	    if( cn == 4 ) { rowSlideCn4U8U16(s, D, len, kcn); return true; }
+   465	    return false;
+   466	}
+   467	
+   468	template<>
+   469	CV_BOX_NOINLINE bool RowSumSeparableSIMD<uchar, int>::apply(const uchar* s, int* D, int len, int cn, int kcn)
+   470	{
+   471	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   472	    if( cn == 3 ) { rowSlideCn3U8(s, D, len, kcn); return true; }
+   473	    return false;
+   474	}
+   475	
+   476	#if CV_SIMD_64F
+   477	inline v_float64 rowPrefixF64(const v_float64& a)
+   478	{
+   479	    v_float64 v = v_add(a, v_rotate_left<1>(a));
+   480	#if CV_SIMD_WIDTH >= 32
+   481	    v = v_add(v, v_rotate_left<2>(v));
+   482	#endif
+   483	#if CV_SIMD_WIDTH >= 64
+   484	    v = v_add(v, v_rotate_left<4>(v));
+   485	#endif
+   486	    return v;
+   487	}
+   488	
+   489	// Native vector width: 256-bit doubles with AVX2, 512-bit with AVX-512.
+   490	inline void rowSlideCn1F32F64(const float* S, double* D, int width, int ksz_cn)
+   491	{
+   492	    const int VF32 = VTraits<v_float32>::vlanes();
+   493	    const int VF64 = VTraits<v_float64>::vlanes();
+   494	
+   495	    int i = 0;
+   496	    v_float64 vsum0 = vx_setzero_f64(), vsum1 = vx_setzero_f64();
+   497	    for( ; i <= ksz_cn - 2*VF32; i += 2*VF32 )
+   498	    {
+   499	        v_float32 va = vx_load(S + i);
+   500	        v_float32 vb = vx_load(S + i + VF32);
+   501	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(va), v_cvt_f64_high(va)));
+   502	        vsum1 = v_add(vsum1, v_add(v_cvt_f64(vb), v_cvt_f64_high(vb)));
+   503	    }
+   504	    for( ; i <= ksz_cn - VF32; i += VF32 )
+   505	    {
+   506	        v_float32 v = vx_load(S + i);
+   507	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(v), v_cvt_f64_high(v)));
+   508	    }
+   509	    double s = v_reduce_sum(v_add(vsum0, vsum1));
+   510	    for( ; i < ksz_cn; i++ )
+   511	        s += (double)S[i];
+   512	    D[0] = s;
+   513	
+   514	    // Both halves are scanned independently; only the final add per
+   515	    // block depends on the running sum, which keeps the carried chain short.
+   516	    int j = 0;
+   517	    for( ; j <= width - VF32; j += VF32 )
+   518	    {
+   519	        v_float32 vnew = vx_load(S + j + ksz_cn);
+   520	        v_float32 vold = vx_load(S + j);
+   521	        v_float64 vp0 = rowPrefixF64(v_sub(v_cvt_f64(vnew), v_cvt_f64(vold)));
+   522	        v_float64 vp1 = rowPrefixF64(v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold)));
+   523	        vp1 = v_add(vp1, vx_setall_f64(v_extract_highest(vp0)));
+   524	        v_float64 vc = vx_setall_f64(s);
+   525	        v_store(D + j + 1, v_add(vp0, vc));
+   526	        v_float64 vr1 = v_add(vp1, vc);
+   527	        v_store(D + j + 1 + VF64, vr1);
+   528	        s = v_extract_highest(vr1);
+   529	    }
+   530	    for( ; j < width; j++ )
+   531	    {
+   532	        s += (double)S[j + ksz_cn] - (double)S[j];
+   533	        D[j + 1] = s;
+   534	    }
+   535	}
+   536	
+   537	template<>
+   538	CV_BOX_NOINLINE bool RowSumSeparableSIMD<float, double>::apply(const float* s, double* D, int len, int cn, int kcn)
+   539	{
+   540	    if( cn == 1 ) { rowSlideCn1F32F64(s, D, len - 1, kcn); return true; }
+   541	    return false;
+   542	}
+   543	#endif // CV_SIMD_64F
+   544	#endif // CV_SIMD && !CV_SIMD_SCALABLE
+   545	
+   546	#undef CV_BOX_NOINLINE
+   547	
+   548	// 64-byte loop alignment improves performance for the 3/5-tap rows, the fused
+   549	// kernels, and the column sum.
+   550	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+   551	#pragma GCC push_options
+   552	#pragma GCC optimize("align-loops=64")
+   553	#endif
+   554	template<typename T, typename ST>
+   555	struct RowSum :
+   556	        public BaseRowFilter
+   557	{
+   558	    RowSum( int _ksize, int _anchor )
+   559	    {
+   560	        ksize = _ksize;
+   561	        anchor = _anchor;
+   562	    }
+   563	
+   564	    bool isStateless() const CV_OVERRIDE { return true; }
+   565	
+   566	    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+   567	    {
+   568	        CV_INSTRUMENT_REGION();
+   569	
+   570	        const T* s = (const T*)src;
+   571	        ST* D = (ST*)dst;
+   572	        int i = 0, k, kcn = ksize*cn;
+   573	
+   574	        int len = width*cn;
+   575	        if( ksize == 3 )
+   576	        {
+   577	            for(i = 0; i < len ; i++ )
+   578	            {
+   579	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2];
+   580	            }
+   581	        }
+   582	        else if( ksize == 5 )
+   583	        {
+   584	            for(i = 0; i < len ; i++ )
+   585	            {
+   586	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2] + (ST)s[i + cn*3] + (ST)s[i + cn*4];
+   587	            }
+   588	        }
+   589	        else if( (cn == 1 || cn == 3 || cn == 4) &&
+   590	                 RowSumSeparableSIMD<T, ST>::apply(s, D, len, cn, kcn) )
+   591	        {
+   592	        }
+   593	        else if( cn == 1 )
+   594	            rowSlideScalarCn1(s, D, len, kcn);
+   595	        else if( cn == 3 )
+   596	            rowSlideScalarCn3(s, D, len, kcn);
+   597	        else if( cn == 4 )
+   598	        {
+   599	            ST s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   600	            for( i = 0; i < kcn; i += 4 )
+   601	            {
+   602	                s0 += (ST)s[i];
+   603	                s1 += (ST)s[i+1];
+   604	                s2 += (ST)s[i+2];
+   605	                s3 += (ST)s[i+3];
+   606	            }
+   607	            D[0] = s0;
+   608	            D[1] = s1;
+   609	            D[2] = s2;
+   610	            D[3] = s3;
+   611	            for( i = 0; i < len-cn; i += 4 )
+   612	            {
+   613	                s0 += (ST)s[i + kcn] - (ST)s[i];
+   614	                s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   615	                s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   616	                s3 += (ST)s[i + kcn + 3] - (ST)s[i + 3];
+   617	                D[i+4] = s0;
+   618	                D[i+5] = s1;
+   619	                D[i+6] = s2;
+   620	                D[i+7] = s3;
+   621	            }
+   622	        }
+   623	        else
+   624	        {
+   625	            for( k = 0; k < cn; k++, s++, D++ )
+   626	            {
+struct ColumnSum<int, int> :
+        public BaseColumnFilter
+{
+    ColumnSum( int _ksize, int _anchor, double _scale )
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+        scale = _scale;
+        sumCount = 0;
+    }
+
+    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+
+    virtual void operator()(const uchar** src, uchar* dst, int dststep, int count, int width) CV_OVERRIDE
+    {
+        CV_INSTRUMENT_REGION();
+
+        int* SUM;
+        bool haveScale = scale != 1;
+        double _scale = scale;
+
+        if( width != (int)sum.size() )
+        {
+            sum.resize(width);
+            sumCount = 0;
+        }
+
+        SUM = &sum[0];
+        if( sumCount == 0 )
+        {
+            memset((void*)SUM, 0, width*sizeof(int));
+            for( ; sumCount < ksize - 1; sumCount++, src++ )
+            {
+                const int* Sp = (const int*)src[0];
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                for( ; i <= width - VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_store(SUM + i, v_add(vx_load(SUM + i), vx_load(Sp + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                for( ; i <= width - VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_store(SUM + i, v_add(v_load(SUM + i), v_load(Sp + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                    SUM[i] += Sp[i];
+            }
+        }
+        else
+        {
+            CV_Assert( sumCount == ksize-1 );
+            src += ksize-1;
+        }
+
+        for( ; count--; src++ )
+        {
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            int* D = (int*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s0d = v_round(v_mul(v_cvt_f32(v_s0), _v_scale));
+
+                    v_store(D + i, v_s0d);
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_int32x4 v_s0d = v_round(v_mul(v_cvt_f32(v_s0), v_scale));
+
+                    v_store(D + i, v_s0d);
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = saturate_cast<int>(s0*_scale);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            else
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                for( ; i <= width-VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+   432	    int kheight = this_.ksize.height, ay = this_.anchor.y;
+   433	    int _dx1 = this_.dx1, _dx2 = this_.dx2;
+   434	    int width1 = this_.roi.width + kwidth - 1;
+   435	    int xofs1 = std::min(this_.roi.x, this_.anchor.x);
+   436	    bool isSep = this_.isSeparable();
+   437	    bool makeBorder = (_dx1 > 0 || _dx2 > 0) && this_.rowBorderType != BORDER_CONSTANT;
+   438	    int dy = 0, i = 0;
+   439	    int startY0 = this_.startY0;
+   440	    int bufStep = this_.bufStep;
+   441	
+   442	    src -= xofs1*esz;
+   443	    count = std::min(count, this_.remainingInputRows());
+   444	
+   445	    CV_Assert(src && dst && count > 0);
+   446	    bool isRowColumnSeparable = this_.isRowColumnSeparable();
+   447	
+   448	    // The fused path writes dst before it has finished reading src, so any overlap
+   449	    // (in-place calls on an ROI included) must take the row-buffered path.
+   450	    const uchar* srcEnd = src + (ptrdiff_t)srcstep*(count - 1) + (ptrdiff_t)(width1 - _dx1 - _dx2)*esz;
+   451	    const uchar* dstEnd = dst + (ptrdiff_t)dststep*(this_.roi.height - 1) + (ptrdiff_t)width*getElemSize(this_.dstType);
+   452	    bool overlap = src < dstEnd && dst < srcEnd;
+   453	
+   454	    if(width <= 32 || this_.roi.height <= 2 || overlap)
+   455	        isRowColumnSeparable = false;
+   456	
+   457	    if(isRowColumnSeparable && width*cn < this_.rowColumnFilter->minWidth)
+   458	        isRowColumnSeparable = false;
+   459	
+   460	    // The fused path needs the whole ROI in one call and a centered square kernel.
+   461	    if(isRowColumnSeparable &&
+   462	       (this_.dstY != 0 || this_.rowCount != 0 || count != this_.endY - this_.startY ||
+   463	        kheight != kwidth || this_.anchor != Point(kwidth/2, kheight/2) || this_.roi.height <= kheight))
+   464	        isRowColumnSeparable = false;
+   465	
+   466	    if(isSep && isRowColumnSeparable)
+   467	    {
+   468	        dy = proceedRowColumnSeparable(this_, src + xofs1*esz, srcstep, dst, dststep);
+   469	        this_.dstY += dy;
+   470	        CV_Assert(this_.dstY <= this_.roi.height);
+   471	        return dy;
+   472	    }
+   473	
+   474	    uchar* ringBuf = alignPtr(&this_.ringBuf[0], VEC_ALIGN);
+   475	    uchar* srcRow = &this_.srcRow[0];
+   476	
+   477	    // Separable: row-filter each source row into the ring buffer, column-filter at the end.
+   478	    // Non-separable (filter2D): copy the bordered row into the ring buffer, filter2D at the end.
+   479	    for(;; dst += dststep*i, dy += i)
+   480	    {
+   481	        int dcount = getNextBatchCount(this_, bufRows, kheight, ay, count);
+   482	
+   483	        for( ; dcount-- > 0; src += srcstep )
+   484	        {
+   485	            int bi = (this_.startY - startY0 + this_.rowCount) % bufRows;
+   486	            uchar* brow = ringBuf + bi*bufStep;
+   487	            incrementRowCount(this_, bufRows);
+   488	            fillRowData(isSep ? srcRow : brow, src, width1, _dx1, _dx2, esz, makeBorder, btab, btab_esz);
+            ksize.height = 1;
+        if( src.cols == 1 )
+            ksize.width = 1;
+    }
+
+    Point ofs;
+    Size wsz(src.cols, src.rows);
+    if(!(borderType&BORDER_ISOLATED))
+        src.locateROI( wsz, ofs );
+
+    CALL_HAL(boxFilter, cv_hal_boxFilter, src.ptr(), src.step, dst.ptr(), dst.step, src.cols, src.rows, sdepth, ddepth, cn,
+             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+
+    borderType = (borderType&~BORDER_ISOLATED);
+
+    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+    {
+        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+            CV_CPU_DISPATCH_MODES_ALL);
+        return;
+    }
+
+    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+                        ksize, anchor, normalize, borderType );
+
+    f->apply( src, dst, wsz, ofs );
+}
+
+339:double norm(InputArray src, int normType, InputArray mask=noArray());
+340:double norm(InputArray src1, InputArray src2, int normType, InputArray mask=noArray());

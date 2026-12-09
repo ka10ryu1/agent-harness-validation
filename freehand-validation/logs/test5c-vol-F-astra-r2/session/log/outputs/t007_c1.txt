@@ -1,0 +1,168 @@
+$ grep -A35 'void BlockSumBorderInplace' repo/modules/imgproc/src/box_filter.simd.hpp; sed -n '338,378p' repo/modules/imgproc/src/box_filter.dispatch.cpp; grep -A65 'bool.*BlockSum\|void.*blockSum' repo/modules/imgproc/src/box_filter.simd.hpp | tail -90; grep -n 'SCOPED_TRACE\|testing::Message' repo/modules/imgproc/test/test_filter.cpp | head
+inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+    const int *btab, int width, int cn, int dx1, int dx2, int borderType)
+{
+    int j=0, k;
+    for( k=0; k < dx1*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[k]];
+        else
+            R[j] = 0;
+    }
+    for( k=0; k < width*cn; k++, j++ )
+    {
+        R[j] = S[k];
+    }
+    for( k=0; k < dx2*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[dx1*cn+k]];
+        else
+        {
+            R[j] = 0;
+        }
+    }
+}
+
+template<typename ST, typename T>
+inline int BlockSumCoreRow(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     int widthcn, int i, int cn, int kheight, int kwidth)
+{
+    bool haveScale = scale != 1;
+    if( haveScale )
+    {
+        for( ; i < widthcn; i++ )
+        {
+            ST Ss = 0;
+    int stype = src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+    if( ddepth < 0 )
+        ddepth = sdepth;
+    _dst.create( src.size(), CV_MAKETYPE(ddepth, cn) );
+    Mat dst = _dst.getMat();
+    if( borderType != BORDER_CONSTANT && normalize && (borderType & BORDER_ISOLATED) != 0 )
+    {
+        if( src.rows == 1 )
+            ksize.height = 1;
+        if( src.cols == 1 )
+            ksize.width = 1;
+    }
+
+    Point ofs;
+    Size wsz(src.cols, src.rows);
+    if(!(borderType&BORDER_ISOLATED))
+        src.locateROI( wsz, ofs );
+
+    CALL_HAL(boxFilter, cv_hal_boxFilter, src.ptr(), src.step, dst.ptr(), dst.step, src.cols, src.rows, sdepth, ddepth, cn,
+             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+
+    borderType = (borderType&~BORDER_ISOLATED);
+
+    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+    {
+        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+            CV_CPU_DISPATCH_MODES_ALL);
+        return;
+    }
+
+    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+                        ksize, anchor, normalize, borderType );
+
+    f->apply( src, dst, wsz, ofs );
+}
+
+
+void blur(InputArray src, OutputArray dst,
+          Size ksize, Point anchor, int borderType)
+{
+                v_float32x4 v = v_load(S + i);
+                vsum0 = v_add(vsum0, v_cvt_f64(v));
+                vsum0 = v_add(vsum0, v_cvt_f64_high(v));
+            }
+            vsum0 = v_add(vsum0, vsum1);
+            s = v_reduce_sum(vsum0);
+            for( ; i < ksz_cn; i++ )
+                s += (double)S[i];
+        }
+        D[0] = s;
+
+        int j = 0;
+        for( ; j <= width - VTraits<v_float32x4>::nlanes; j += VTraits<v_float32x4>::nlanes )
+        {
+            v_float32x4 vnew = v_load(S + j + ksz_cn);
+            v_float32x4 vold = v_load(S + j);
+            v_float64x2 vd0 = v_sub(v_cvt_f64(vnew), v_cvt_f64(vold));
+            v_float64x2 vd1 = v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold));
+            v_float64x2 vp0 = v_add(vd0, v_rotate_left<1>(vd0));
+            v_float64x2 vp1 = v_add(vd1, v_rotate_left<1>(vd1));
+            double pair0_sum = v_extract_n<1>(vp0);
+            v_float64x2 vp1off = v_add(vp1, v_setall_f64(pair0_sum));
+            v_float64x2 vc = v_setall_f64(s);
+--
+void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+    const Size &wsz, const Point &ofs, bool normalize, int borderType)
+{
+    CV_INSTRUMENT_REGION();
+
+    int cn = CV_MAT_CN(src.type()), sumType = CV_64F;
+    sumType = CV_MAKETYPE( sumType, cn );
+
+    CV_Assert( CV_MAT_CN(src.type()) == CV_MAT_CN(dst.type()) );
+    int sdepth = CV_MAT_DEPTH(sumType), ddepth = CV_MAT_DEPTH(dst.type());
+
+    if( anchor.x < 0 )
+        anchor.x = ksize.width/2;
+
+    if( anchor.y < 0 )
+        anchor.y = ksize.height/2;
+
+    double scale = normalize ? 1./(ksize.width*ksize.height) : 1;
+    bool inplace = src.data == dst.data;
+
+    if( ddepth == CV_32F && sdepth == CV_64F )
+        BlockSum<double, float> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else if( ddepth == CV_64F && sdepth == CV_64F )
+        BlockSum<double, double> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else
+        CV_Error_( cv::Error::StsNotImplemented,
+            ("Unsupported combination of sum format (=%d), and destination format (=%d)",
+            sumType, dst.type()));
+}
+
+/****************************************************************************************\
+                                    Squared Box Filter
+\****************************************************************************************/
+namespace {
+
+template<typename T, typename ST>
+struct SqrRowSum :
+        public BaseRowFilter
+{
+    SqrRowSum( int _ksize, int _anchor )
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+    }
+
+    bool isStateless() const CV_OVERRIDE { return true; }
+
+    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+    {
+        CV_INSTRUMENT_REGION();
+
+        const T* S = (const T*)src;
+        ST* D = (ST*)dst;
+        int i = 0, k, ksz_cn = ksize*cn;
+
+        width = (width - 1)*cn;
+        for( k = 0; k < cn; k++, S++, D++ )
+        {
+            ST s = 0;
+            for( i = 0; i < ksz_cn; i += cn )
+            {
+                ST val = (ST)S[i];
+                s += val*val;
+            }
+            D[0] = s;
+            for( i = 0; i < width; i += cn )

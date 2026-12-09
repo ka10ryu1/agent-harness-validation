@@ -1,0 +1,63 @@
+$ grep -R -n 'void goodFeaturesToTrack' repo/modules/*/include | head; grep -n 'srcStep\|sstep' repo/modules/imgproc/src/segmentation.cpp | tail -20; grep -n 'FARNEBACK\|prev.*8-bit' repo/modules/video/include/opencv2/video/tracking.hpp | head -30; grep -n 'REGRESSION\|test_' repo/modules/core/src/arithm.simd.hpp | head; grep -A6 'bool MatOp\|int getNumThreads' repo/modules/core/src/parallel.cpp | head; ./s 06 modules/core/src/matrix_operations.cpp 820,860; python3 -c 'import jsonschema;print("jsonschema available")'
+repo/modules/features/include/opencv2/features.hpp:181:CV_EXPORTS_W void goodFeaturesToTrack( InputArray image, OutputArray corners,
+repo/modules/features/include/opencv2/features.hpp:186:CV_EXPORTS_W void goodFeaturesToTrack( InputArray image, OutputArray corners,
+repo/modules/features/include/opencv2/features.hpp:217:CV_EXPORTS CV_WRAP_AS(goodFeaturesToTrackWithQuality) void goodFeaturesToTrack(
+408:        int sstep = (int)src.step;
+441:        for( i = 0; i < size.height; i++, sptr += sstep - size.width*3,
+471:                    ptr = sptr + (miny - i)*sstep + (minx - j)*3;
+473:                    for( y = miny; y <= maxy; y++, ptr += sstep - (maxx-minx+1)*3 )
+61:       OPTFLOW_FARNEBACK_GAUSSIAN   = 256
+142:@param prevImg first 8-bit input image or pyramid constructed by buildOpticalFlowPyramid.
+199:@param prev first 8-bit single-channel input image.
+218: -   **OPTFLOW_FARNEBACK_GAUSSIAN** uses the Gaussian \f$\texttt{winsize}\times\texttt{winsize}\f$
+int getNumThreads(void)
+{
+    std::shared_ptr<ParallelForAPI>& api = getCurrentParallelForAPI();
+    if (api)
+    {
+        return api->getNumThreads();
+    }
+   820	    Mat src = _src.getMat();
+   821	    if (src.empty()) {
+   822	        src.convertTo(_dst, dtype);
+   823	        return;
+   824	    }
+   825	    if (sdepth == CV_16F)
+   826	    {
+   827	        if (src.dims <= 1)
+   828	        {
+   829	            CV_CheckEQ(dim, 0, "1D input can only be reduced along dim 0");
+   830	            src = src.reshape(cn, {1, src.cols});
+   831	            dim = 1;
+   832	        }
+   833	        cv::reduce(src, _dst, cv::ReduceParams(op, {dim}, true, ddepth));
+   834	        return;
+   835	    }
+   836	    if (src.dims <= 1) {
+   837	        CV_Assert(dim == 0);
+   838	        dim = 1;
+   839	    }
+   840	
+   841	    _dst.create(dim == 0 ? 1 : src.rows, dim == 0 ? src.cols : 1, dtype);
+   842	    Mat dst = _dst.getMat(), temp = dst;
+   843	
+   844	    if( op == REDUCE_AVG )
+   845	    {
+   846	        op = REDUCE_SUM;
+   847	        if( sdepth < CV_32S && ddepth < CV_32S )
+   848	        {
+   849	            temp.create(dst.rows, dst.cols, CV_32SC(cn));
+   850	            ddepth = CV_32S;
+   851	        }
+   852	    }
+   853	
+   854	    ReduceFunc func = 0;
+   855	    if( dim == 0 )
+   856	    {
+   857	        if( op == REDUCE_SUM )
+   858	        {
+   859	            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);
+   860	            if(simd_func)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'jsonschema'

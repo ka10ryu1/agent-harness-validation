@@ -1,0 +1,76 @@
+$ sed -n '1159,1186p' repo/modules/core/src/arithm.cpp; python3 r.py 14 <<'EOF'
+マージ可。ベクトル比較の結果マスクで全ゼロだけを飛ばし、非ゼロのあるブロックと端数は従来と同じ列順で取り出す。q01 の FN は別分岐のままで負ゼロの扱いも変わらない。
+modules/core/test/test_arithm.cpp|2451|minor|test|0 と最大値だけでは比較マスクの回帰を見つけにくい|比較式で作った画像しか使わないので、v_check_any に生バイトを渡す誤り（符号ビットの立たない 1 などを見逃す）を区別しにくい。ゼロのブロックの先頭・末尾に 0x01、0x7f、0x80 を置いたケースと非連続 ROI を加えると SIMD 述語を直接検証できる。
+EOF
+./d 15
+            // src1 is a scalar; swap it with src2
+            compare(_src2, _src1, _dst, op);
+            return;
+        }
+        haveScalar = is_src2_scalar && !is_src1_scalar;
+    }
+    CV_UNUSED(haveScalar);   // consumed by CV_OCL_RUN only - a no-op without OpenCL
+
+    // OpenCL handles only the same-size and array-op-scalar forms; a broadcast between two arrays of
+    // different size falls through to the CPU engine.
+    CV_OCL_RUN(_src1.dims() <= 2 && _src2.dims() <= 2 && OCL_PERFORMANCE_CHECK(_dst.isUMat())
+               && (haveScalar || _src1.sameSize(_src2)),
+               ocl_compare(_src1, _src2, _dst, op, haveScalar))
+
+    // CPU: the element-wise engine. A CMP_* code maps to the corresponding OP_CMP_* TOp; the engine
+    // forces a u8 mask (dtype = CV_8U) and compares in the common operand type (a fractional scalar
+    // threshold promotes both operands to float - matching the classic ceil/floor threshold logic).
+    // The scalar / broadcast / mixed-shape cases are handled inside arithm_op. oclop = -1 tells it the
+    // OpenCL path was already tried above (via ocl_compare), so it only runs the CPU engine.
+    ew::TOp cmpOp = op == CMP_EQ ? ew::OP_CMP_EQ : op == CMP_NE ? ew::OP_CMP_NE :
+                    op == CMP_LT ? ew::OP_CMP_LT : op == CMP_LE ? ew::OP_CMP_LE :
+                    op == CMP_GT ? ew::OP_CMP_GT : ew::OP_CMP_GE;
+    arithm_op(cmpOp, _src1, _src2, _dst, noArray(), CV_8U, /*oclop=*/-1, /*muldiv=*/false);
+}
+
+/****************************************************************************************\
+*                                        inRange                                         *
+\****************************************************************************************/
+core: support 1D Mat in findNonZero
+
+ modules/core/src/count_non_zero.dispatch.cpp |  2 +-
+ modules/core/test/test_arithm.cpp            | 14 ++++++++++++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index f4aa0d6..07d06ba 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -153,7 +153,7 @@ int countNonZero(InputArray _src)
+ void findNonZero(InputArray _src, OutputArray _idx)
+ {
+     Mat src = _src.getMat();
+-    CV_Assert( src.channels() == 1 && src.dims == 2 );
++    CV_Assert( src.channels() == 1 && src.dims <= 2 );
+ 
+     int depth = src.depth();
+     std::vector<Point> idxvec;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 4ac8f79..5e867fa 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2460,6 +2460,20 @@ TEST(Core_FindNonZero, wide_rows_8u)
+     EXPECT_EQ(expected, pts);
+ }
+ 
++TEST(Core_FindNonZero, mat_1d)
++{
++    int sz[] = {7};
++    Mat src(1, sz, CV_8U, Scalar(0));
++    src.at<uchar>(2) = 5;
++    src.at<uchar>(6) = 1;
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++
++    std::vector<Point> expected = { Point(2, 0), Point(6, 0) };
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;

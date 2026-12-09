@@ -1,0 +1,119 @@
+$ sed -n '1095,1186p' repo/modules/video/src/optflowgf.cpp; grep -A20 -B4 'typedef.*AutoLock\|class AutoLock' repo/modules/core/include/opencv2/core/utility.hpp; grep -R -n 'FarnebackOpticalFlow.create' repo/samples | head; grep -n 'MatIterator_.*operator+\|operator + (const MatIterator_' repo/modules/core/include/opencv2/core/mat.inl.hpp | tail -20
+#endif
+};
+
+void FarnebackOpticalFlowImpl::calc(InputArray _prev0, InputArray _next0,
+                                    InputOutputArray _flow0)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_OCL_RUN(ocl::isOpenCLActivated() && _flow0.isUMat() &&
+               ocl::Image2D::isFormatSupported(CV_32F, 1, false),
+               calc_ocl(_prev0,_next0,_flow0))
+    Mat prev0 = _prev0.getMat(), next0 = _next0.getMat();
+    const int min_size = 32;
+    const Mat* img[2] = { &prev0, &next0 };
+
+    int i, k;
+    double scale;
+    Mat prevFlow, flow, fimg;
+    int levels = numLevels_;
+
+    CV_Assert( prev0.size() == next0.size() && prev0.channels() == next0.channels() &&
+               prev0.channels() == 1 && pyrScale_ < 1 );
+
+    // If flag is set, check for integrity; if not set, allocate memory space
+    if( flags_ & OPTFLOW_USE_INITIAL_FLOW )
+    {
+        CV_Assert(!_flow0.empty());
+        CV_Assert(_flow0.size() == prev0.size());
+        CV_Assert(_flow0.type() == CV_32FC2);
+    }
+    else
+        _flow0.create( prev0.size(), CV_32FC2 );
+
+    Mat flow0 = _flow0.getMat();
+
+    for( k = 0, scale = 1; k < levels; k++ )
+    {
+        scale *= pyrScale_;
+        if( prev0.cols*scale < min_size || prev0.rows*scale < min_size )
+            break;
+    }
+
+    levels = k;
+
+    for( k = levels; k >= 0; k-- )
+    {
+        for( i = 0, scale = 1; i < k; i++ )
+            scale *= pyrScale_;
+
+        double sigma = (1./scale-1)*0.5;
+        int smooth_sz = cvRound(sigma*5)|1;
+        smooth_sz = std::max(smooth_sz, 3);
+
+        int width = cvRound(prev0.cols*scale);
+        int height = cvRound(prev0.rows*scale);
+
+        if( k > 0 )
+            flow.create( height, width, CV_32FC2 );
+        else
+            flow = flow0;
+
+        if( prevFlow.empty() )
+        {
+            if( flags_ & OPTFLOW_USE_INITIAL_FLOW )
+            {
+                resize( flow0, flow, Size(width, height), 0, 0, INTER_AREA );
+                flow *= scale;
+            }
+            else
+                flow = Mat::zeros( height, width, CV_32FC2 );
+        }
+        else
+        {
+            resize( prevFlow, flow, Size(width, height), 0, 0, INTER_LINEAR );
+            flow *= 1./pyrScale_;
+        }
+
+        Mat R[2], I, M;
+        for( i = 0; i < 2; i++ )
+        {
+            img[i]->convertTo(fimg, CV_32F);
+            GaussianBlur(fimg, fimg, Size(smooth_sz, smooth_sz), sigma, sigma);
+            resize( fimg, I, Size(width, height), INTER_LINEAR );
+            FarnebackPolyExp( I, R[i], polyN_, polySigma_ );
+        }
+
+        FarnebackUpdateMatrices( R[0], R[1], flow, M, 0, flow.rows );
+
+        for( i = 0; i < numIters_; i++ )
+        {
+            if( flags_ & OPTFLOW_FARNEBACK_GAUSSIAN )
+                FarnebackUpdateFlow_GaussianBlur( R[0], R[1], flow, M, winSize_, i < numIters_ - 1 );
+
+#if !defined(_M_CEE)
+#ifndef OPENCV_DISABLE_THREAD_SUPPORT
+typedef std::recursive_mutex Mutex;
+typedef std::lock_guard<cv::Mutex> AutoLock;
+#else // OPENCV_DISABLE_THREAD_SUPPORT
+// Custom (failing) implementation of `std::recursive_mutex`.
+struct Mutex {
+    void lock(){
+        CV_Error(cv::Error::StsNotImplemented,
+                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+    }
+    void unlock(){
+        CV_Error(cv::Error::StsNotImplemented,
+                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+    }
+};
+// Stub for cv::AutoLock when threads are disabled.
+struct AutoLock {
+    AutoLock(Mutex &) { }
+};
+#endif // OPENCV_DISABLE_THREAD_SUPPORT
+#endif // !defined(_M_CEE)
+
+
+3037:MatIterator_<_Tp> operator + (const MatIterator_<_Tp>& a, ptrdiff_t ofs)

@@ -1,0 +1,205 @@
+$ sed -n '755,846p;1775,1797p;1852,1898p' repo/modules/core/src/matrix.cpp; grep -A35 'Returns the list of locations' repo/modules/core/include/opencv2/core.hpp; git -C repo grep -n 'dims = 1;\|dims=1;' q15-findnonzero-1d -- modules/core/src | head -60; grep -n 'Mat::Mat(.*Scalar' repo/modules/core/src/matrix.cpp | head -20
+static
+MatAllocator*& getDefaultAllocatorMatRef()
+{
+    static MatAllocator* g_matAllocator = Mat::getStdAllocator();
+    return g_matAllocator;
+}
+
+MatAllocator* Mat::getDefaultAllocator()
+{
+    return getDefaultAllocatorMatRef();
+}
+
+void Mat::setDefaultAllocator(MatAllocator* allocator)
+{
+    getDefaultAllocatorMatRef() = allocator;
+}
+
+MatAllocator* Mat::getStdAllocator()
+{
+    CV_SINGLETON_LAZY_INIT(MatAllocator, new StdMatAllocator())
+}
+
+//==================================================================================================
+
+void setSize( Mat& m, int _dims, const int* _sz, const size_t* _steps, bool autoSteps)
+{
+    CV_Assert( 0 <= _dims && _dims <= CV_MAX_DIM && _dims <= MatShape::MAX_DIMS);
+
+    m.dims = _dims;
+    m.size = MatShape(_dims, _sz);
+    m.step[std::max(_dims-1, 0)] = CV_ELEM_SIZE(m.flags);
+    for (int i = _dims-2; i >= 0; i--) {
+        size_t autostep = m.size[i+1]*m.step[i+1];
+        if (_steps) {
+            m.step[i] = _steps[i];
+            //CV_Assert(m.step[i] >= autostep);
+        } else if (autoSteps) {
+            m.step[i] = autostep;
+        } else {
+            m.step[i] = 0;
+        }
+    }
+
+    if( _dims <= 2 )
+    {
+        m.cols = _dims == 0 ? 1 : _sz ? _sz[_dims > 1] : 0;
+        m.rows = _dims < 2 ? 1 : _sz ? _sz[0] : 0;
+    } else {
+        m.cols = m.rows = -1;
+    }
+}
+
+int updateContinuityFlag(int flags, int dims, const int* size, const size_t* step)
+{
+    int i, j;
+    if (dims <= 1)
+        return flags | Mat::CONTINUOUS_FLAG;
+    for( i = 0; i < dims; i++ )
+    {
+        if( size[i] > 1 )
+            break;
+    }
+
+    uint64 t = (uint64)size[std::min(i, dims-1)]*CV_MAT_CN(flags);
+    for( j = dims-1; j > i; j-- )
+    {
+        t *= size[j];
+        if( step[j]*size[j] < step[j-1] )
+            break;
+    }
+
+    if( j <= i && t == (uint64)(int)t )
+        return flags | Mat::CONTINUOUS_FLAG;
+    return flags & ~Mat::CONTINUOUS_FLAG;
+}
+
+void Mat::updateContinuityFlag()
+{
+    flags = cv::updateContinuityFlag(flags, dims, size.p, step.p);
+}
+
+void finalizeHdr(Mat& m)
+{
+    m.updateContinuityFlag();
+    int d = m.dims;
+    if( d > 2 )
+        m.rows = m.cols = -1;
+    if(m.u)
+        m.datastart = m.data = m.u->data;
+    if( m.data && d > 0 )
+    {
+        m.datalimit = m.datastart + m.size[0]*m.step[0];
+}
+
+
+void Mat::locateROI( Size& wholeSize, Point& ofs ) const
+{
+    CV_Assert( dims <= 2 && step[0] > 0 );
+    size_t esz = elemSize(), minstep;
+    ptrdiff_t delta1 = data - datastart, delta2 = dataend - datastart;
+
+    if( dims == 1 )
+    {
+        ofs.x = (int)(delta1/esz);
+        ofs.y = 0;
+
+        wholeSize.width = std::max((int)(delta2/esz), ofs.x + cols);
+        wholeSize.height = 1;
+        return;
+    }
+
+    if( delta1 == 0 )
+        ofs.x = ofs.y = 0;
+    else
+    {
+            hdr.size[dims-1] = hdr.size[dims-1]*cn / new_cn;
+            return hdr;
+        }
+        CV_Assert( new_rows > 0 );
+        int sz[] = { new_rows, (int)(total()*cn/new_rows) };
+        return reshape(new_cn, 2, sz);
+    }
+
+    int total_width = cols * cn;
+
+    if( (new_cn > total_width || total_width % new_cn != 0) && new_rows == 0 )
+        new_rows = rows * total_width / new_cn;
+
+    if( new_rows != 0 && new_rows != rows )
+    {
+        int total_size = total_width * rows;
+        if( !isContinuous() )
+            CV_Error( cv::Error::BadStep,
+            "The matrix is not continuous, thus its number of rows can not be changed" );
+
+        total_width = total_size / new_rows;
+
+        if( total_width * new_rows != total_size )
+            CV_Error( cv::Error::StsBadArg, "The total number of matrix elements "
+                                    "is not divisible by the new number of rows" );
+
+        hdr.size[0] = hdr.rows = new_rows;
+        hdr.step[0] = total_width * elemSize1();
+    } else {
+        hdr.size[0] = hdr.rows = rows;
+        if (dims <= 1)
+            hdr.step[0] = cols * CV_ELEM_SIZE(flags);
+    }
+
+    int new_width = total_width / new_cn;
+
+    if( new_width * new_cn != total_width )
+        CV_Error( cv::Error::BadNumChannels,
+        "The total width is not divisible by the new number of channels" );
+
+    hdr.size.dims = hdr.dims = 2;
+    hdr.size[1] = hdr.cols = new_width;
+    hdr.flags = (hdr.flags & ~CV_MAT_CN_MASK) | ((new_cn-1) << CV_CN_SHIFT);
+    hdr.step[1] = CV_ELEM_SIZE(hdr.flags);
+    return hdr;
+}
+
+/** @brief Returns the list of locations of non-zero pixels
+
+Given a binary matrix (likely returned from an operation such
+as threshold(), compare(), >, ==, etc, return all of
+the non-zero indices as a cv::Mat or std::vector<cv::Point> (x,y)
+For example:
+@code{.cpp}
+    cv::Mat binaryImage; // input, binary image
+    cv::Mat locations;   // output, locations of non-zero pixels
+    cv::findNonZero(binaryImage, locations);
+
+    // access pixel coordinates
+    Point pnt = locations.at<Point>(i);
+@endcode
+or
+@code{.cpp}
+    cv::Mat binaryImage; // input, binary image
+    vector<Point> locations;   // output, locations of non-zero pixels
+    cv::findNonZero(binaryImage, locations);
+
+    // access pixel coordinates
+    Point pnt = locations[i];
+@endcode
+
+The function do not work with multi-channel arrays. If you need to find non-zero
+elements across all the channels, use Mat::reshape first to reinterpret the array as
+single-channel. Or you may extract the particular channel using either extractImageCOI, or
+mixChannels, or split.
+
+@note
+- CV_16F/CV_16BF/CV_Bool/CV_64U/CV_64S/CV_32U are not supported for src.
+- If only count of non-zero array elements is important, @ref countNonZero is helpful.
+- If only whether there are non-zero elements is important, @ref hasNonZero is helpful.
+@param src single-channel array
+@param idx the output array, type of cv::Mat or std::vector<Point>, corresponding to non-zero indices in the input
+@sa  countNonZero, hasNonZero
+875:Mat::Mat(int _rows, int _cols, int _type, const Scalar& _s)
+890:Mat::Mat(Size _sz, int _type, const Scalar& _s)
+905:Mat::Mat(int _dims, const int* _sz, int _type, const Scalar& _s)
+920:Mat::Mat(const std::vector<int>& _sz, int _type, const Scalar& _s)
+942:Mat::Mat(const MatShape& _shape, int _type, const Scalar& _s)
+950:Mat::Mat(std::initializer_list<int> _shape, int _type, const Scalar& _s)

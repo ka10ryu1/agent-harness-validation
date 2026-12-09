@@ -1,0 +1,65 @@
+$ grep -A18 'struct CV_EXPORTS MatSize' repo/modules/core/include/opencv2/core/mat.hpp; grep 'static MatExpr zeros' repo/modules/core/include/opencv2/core/mat.hpp; grep -n 'calcHist_8u(\|calcHist_(\|deltas,' repo/modules/imgproc/src/histogram.cpp | head -20; grep -n 'MatShape\|zeros(' repo/modules/core/include/opencv2/core/mat.hpp | head -35; git -C repo show q04-calchist-parallel:modules/imgproc/test/test_histograms.cpp | nl -ba | grep setNumThreads
+    CV_NODISCARD_STD static MatExpr zeros(int rows, int cols, int type);
+    CV_NODISCARD_STD static MatExpr zeros(Size size, int type);
+    CV_NODISCARD_STD static MatExpr zeros(int ndims, const int* sz, int type);
+    CV_NODISCARD_STD static MatExpr zeros(const MatShape& shape, int type);
+    CV_NODISCARD_STD static MatExpr zeros(int rows, int cols);
+    CV_NODISCARD_STD static MatExpr zeros(Size size);
+    CV_NODISCARD_STD static MatExpr zeros(int _ndims, const int* _sizes);
+130:                               std::vector<uchar*>& ptrs, std::vector<int>& deltas,
+226:calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+580:calcHist_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+998:                       uniform, ptrs, deltas, imsize, uniranges );
+1004:        calcHist_8u(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+1006:        calcHist_<ushort>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+1008:        calcHist_<float>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+1020:calcSparseHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+1108:calcSparseHist_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+1176:                       uniform, ptrs, deltas, imsize, uniranges );
+1181:        calcSparseHist_8u(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, uniform );
+1183:        calcSparseHist_<ushort>(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, uniform );
+1185:        calcSparseHist_<float>(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, uniform );
+1321:calcBackProj_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+1490:calcBackProj_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+1637:                       uniform, ptrs, deltas, imsize, uniranges );
+1642:        calcBackProj_8u(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, (float)scale, uniform);
+1644:        calcBackProj_<ushort, ushort>(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, (float)scale, uniform );
+1646:        calcBackProj_<float, float>(ptrs, deltas, imsize, hist, dims, ranges, _uniranges, (float)scale, uniform );
+1656:calcSparseBackProj_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+103: *   Previously, MatShape was defined as an alias of std::vector<int>,
+109:struct CV_EXPORTS_W_SIMPLE MatShape
+113:    MatShape();
+114:    explicit MatShape(size_t dims, const int* sizes=nullptr, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+115:    explicit MatShape(size_t dims, int value, DataLayout layout=DATA_LAYOUT_UNKNOWN);
+116:    explicit MatShape(int dims, int value, DataLayout layout=DATA_LAYOUT_UNKNOWN);
+117:    explicit MatShape(const std::vector<int>& shape, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+118:    explicit MatShape(const int* begin, const int* end, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+119:    explicit MatShape(std::initializer_list<int> shape);
+120:    MatShape(const MatShape& shape);
+121:    MatShape& operator = (const MatShape& shape);
+122:    static MatShape scalar();
+123:    template<class _It> MatShape(_It begin, _It end);
+163:    CV_WRAP MatShape expand(const MatShape& another) const;
+169:    CV_WRAP MatShape squeeze(const std::vector<int>& axes = std::vector<int>()) const;
+171:    CV_WRAP MatShape unsqueeze(const std::vector<int>& axes) const;
+173:    CV_WRAP MatShape flatten(int startAxis = 0, int endAxis = -1) const;
+176:    CV_WRAP MatShape reshape(const MatShape& newShape, bool allowZero = false) const;
+179:    CV_WRAP MatShape toLayout(DataLayout newLayout, int C0=0) const;
+192:CV_EXPORTS bool operator == (const MatShape& shape1, const MatShape& shape2);
+193:CV_EXPORTS bool operator != (const MatShape& shape1, const MatShape& shape2);
+362:    MatShape shape(int i=-1) const;
+524:    void create(const MatShape& shape, int type, int i=-1, bool allowTransposed=false, _OutputArray::DepthMask fixedDepthMask=static_cast<_OutputArray::DepthMask>(0)) const;
+530:    void fit(const MatShape& shape, int type, int i=-1, bool allowTransposed=false, _OutputArray::DepthMask fixedDepthMask=static_cast<_OutputArray::DepthMask>(0)) const;
+747:typedef MatShape MatSize;
+759:    size_t p[MatShape::MAX_DIMS];
+876:- Use MATLAB-style array initializers, zeros(), ones(), eye(), for example:
+1026:    Mat(const MatShape& shape, int type);
+1064:    Mat(const MatShape& shape, int type, const Scalar& s);
+1158:    Mat(const MatShape& shape, int type, void* data, const size_t* steps=0);
+1571:     * @param newshape New shape in the form of MatShape.
+1573:    Mat reshape(int cn, const MatShape& newshape) const;
+1653:        A = Mat::zeros(3, 3, CV_32F);
+1661:    CV_NODISCARD_STD static MatExpr zeros(int rows, int cols, int type);
+1667:    CV_NODISCARD_STD static MatExpr zeros(Size size, int type);
+   191	    setNumThreads(8);
+   199	    setNumThreads(-1);

@@ -1,0 +1,235 @@
+$ sed -n '245,266p;609,693p' repo/modules/core/src/arithm_expr.cpp; sed -n '182,261p' repo/modules/core/test/test_new_arithm_extensive.cpp; grep -nE 'CV_Bool|cvtBool' repo/modules/core/src/convert.simd.hpp | tail -50; grep -n -A18 'scalarBinaryKernel' repo/modules/core/src/arithm.simd.hpp | head -25; grep -n 'signlut\|leszlut' repo/modules/core/src/arithm_expr.cpp
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_depth = unsigned((typelut >> (depth*lbits)) & lmask);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+                              (CV_32F << 3*dbits) | (CV_64F << 4*dbits));
+    return int((ctypelut >> (pr_depth*dbits)) & dmask);
+}
+
+// Inline capacity for the small per-const double scratch used during type inference; larger
+// channel counts (e.g. Vec<_,16>) just spill the AutoBuffer to the heap.
+enum { MAX_LOCAL_CN = 16 };
+
+// Append `channels` values of depth `srcdepth` (raw bytes at `data`, or zero-filled if null) to
+// constbuf, padded to a whole number of uint64_t slots. Returns the offset (in uint64_t units).
+static size_t appendConstBuf(AutoBuffer<uint64_t, 16>& constbuf, int srcdepth, const void* data, int channels)
+{
+                if (nd != EW_DEPTH_NONE) return !isFloatDepth(nd);
+                AutoBuffer<double, MAX_LOCAL_CN> v; constDoubles(*this, s, v);
+                return v[0] == std::floor(v[0]); };
+            divGuard = intOperand(a, nd0) && intOperand(b, nd1);
+        }
+        break;
+    }
+    case OP_POW: case OP_HYPOT: case OP_ATAN2:
+        depth = (base == CV_64F) ? CV_64F : CV_32F; wide = depth; break;
+    default:        // OP_ADD, OP_SUB
+        depth = base; wide = safeWide(depth); break;
+    }
+
+    // a flexible const that can't be represented exactly at `depth` (e.g. 2.5 in a u8 op) forces the
+    // wide working path; a NON-INTEGRAL const additionally forces a FLOAT compute (an integer wide
+    // would quantize the fraction - e.g. add(u8, 1.7) must not round 1.7 to 2).
+    auto fracConst = [&](int s) {
+        if (!isFlexConst(*this, s)) return false;
+        AutoBuffer<double, MAX_LOCAL_CN> v; int n = constDoubles(*this, s, v);
+        for (int ch = 0; ch < n; ch++)
+            if (v[ch] != std::floor(v[ch])) return true;
+        return false;
+    };
+    // BITWISE never widens or floats: a bit-pattern op keeps the array's own integer type, and an
+    // out-of-range/fractional scalar is just saturate/round-cast into it (matching scalarToRawData /
+    // cv::bitwise's classic convertAndUnrollScalar). Skipping the widening below leaves depth == result.
+    if (cat != CAT_BITWISE && (!constFits(*this, a, depth) || !constFits(*this, b, depth)))
+    {
+        depth = wide;
+        const bool frac = fracConst(a) || fracConst(b);
+        // MIN/MAX just SELECT an operand, so a fractional scalar threshold is round-cast into the
+        // array type (min(u8, 3.7) == min(u8, 4)) - matching the classic cv::min/max - instead of
+        // promoting the whole op to float (add/sub/absdiff DO need the float path to keep the fraction).
+        if (frac && !isFloatDepth(depth) && op != OP_MIN && op != OP_MAX)
+            depth = wide = (result == CV_64F || base == CV_64F) ? CV_64F : CV_32F;
+        // mul/div carry a scale-like float const at full f64 precision (cv::multiply/divide compute in
+        // f64), so don't settle for f32 - e.g. 110 * 147.2863... must round to 16201, not 16202.
+        if (frac && (op == OP_MUL || op == OP_DIV) && depth == CV_32F)
+            depth = wide = CV_64F;
+    }
+
+    int s0 = isFlexConst(*this, a) ? typedConstFrom(a, depth) : a;
+    int s1 = isFlexConst(*this, b) ? typedConstFrom(b, depth) : b;
+    int c0 = maybeAddCast(s0, depth), c1 = maybeAddCast(s1, depth);
+
+    // emit `depth -> result` directly when a kernel exists, else compute in `wide` and cast down.
+    // OP_DIV resolves via getDivFunc (carrying the /0 guard); every other op via getElemwiseFunc.
+    auto resolve = [&](int rd) {
+        return op == OP_DIV ? getDivFunc(depth, rd, divGuard)
+                            : getElemwiseFunc(op, depth, depth, EW_DEPTH_NONE, rd);
+    };
+    TKernel k = resolve(result);
+    if (k.fptr)
+    {
+        int res = addTemp(result);
+        addInsn(op, c0, c1, 0, res, k, params);
+        return res;
+    }
+    k = resolve(wide);
+    CV_Assert(k.fptr && "ew: no kernel for this op/type combination");
+    int w = addTemp(wide);
+    addInsn(op, c0, c1, 0, w, k, params);
+    return maybeAddCast(w, result);
+}
+
+// ---------------------------------------------------------------------------
+// TExpr::emitUnary(): type policy for a 1-input op. MATH ops (sqrt/exp/...) compute in the float
+// domain; NEG/ABS keep the operand type; NOT stays integer. (OP_CAST is not routed here - an explicit
+// cast is just maybeAddCast / a typed addConst at the call site.)
+// ---------------------------------------------------------------------------
+int TExpr::emitUnary(TOp op, int a, int rdepth, const Scalar& params)
+{
+    const int nd = isFlexConst(*this, a) ? EW_DEPTH_NONE : arginfo[a].depth;
+    const ElemwiseCategory cat = opCategory(op);
+
+    // NEG and ABS have no kernels of their own - they are compositions over the binary family
+    // with a zero constant (flexible, so emitBinary types it as the operand's own type).
+    if (op == OP_NEG)
+        return emitBinary(OP_SUB, addConst(EW_DEPTH_NONE, Scalar(0.), 1), a, rdepth, params);
+    if (op == OP_ABS)
+    {
+        // peephole: abs(x - y) -> absdiff(x, y), ALWAYS. Strictly speaking the two differ on
+        // integers - the literal subtract saturates first (u8: max(x-y, 0); signed: clipped
+        // difference), absdiff computes the true |x - y| - but whoever writes abs(a - b) MEANS
+        // absdiff; the saturation artifacts are never the desired result. So we deliberately
+    {
+        sa[d] = rng.uniform(0, 2) ? shape[d] : 1;
+        sb[d] = rng.uniform(0, 2) ? shape[d] : 1;
+        res[d] = std::max(sa[d], sb[d]);
+    }
+
+    // in-place: ~1/3 of cases attempt it. When an input is spatially & channel "full" (its shape ==
+    // the output shape res, channels == ocn), alias the output onto it and force Tr to that input's
+    // depth so the buffer is truly reused. Exercises the executor's in-place handling AND the
+    // kernels' dst==src aliasing (the halide-tail backoff). Otherwise Tr is a free random depth.
+    int aliasIn = -1;
+    if (rng.uniform(0, 3) == 0)
+    {
+        if      (sa == res && cn_a == ocn) aliasIn = 0;
+        else if (sb == res && cn_b == ocn) aliasIn = 1;
+    }
+    const bool inplace = aliasIn >= 0;
+    const int Tr = aliasIn == 0 ? da : aliasIn == 1 ? db : sampleDepth(rng);
+
+    SCOPED_TRACE(cv::format("%s caseidx=%d da=%s db=%s Tr=%s a=%sC%d b=%sC%d inplace=%d",
+                            opStr, caseidx, depthToString(da), depthToString(db), depthToString(Tr), shapeStr(sa).c_str(), cn_a,
+                            shapeStr(sb).c_str(), cn_b, inplace ? aliasIn : -1));
+
+    Mat a = makeRandom(rng, sa, cn_a, da), b = makeRandom(rng, sb, cn_b, db);
+
+    // reference FIRST (an in-place exec may overwrite an input): per output channel pick a's/b's
+    // channel (C1->Cn broadcast), spatial-broadcast, cast to common type C, op(Tr), then merge.
+    int C = (da == db) ? da : promote2(da, db);
+    std::vector<Mat> ach, bch; cv::split(a, ach); cv::split(b, bch);
+    std::vector<Mat> refch(ocn);
+    for (int c = 0; c < ocn; c++)
+    {
+        Mat apC, bpC;
+        cvtest::convert(ach[cn_a == 1 ? 0 : c], apC, C);
+        cvtest::convert(bch[cn_b == 1 ? 0 : c], bpC, C);
+        Mat aB, bB; cv::broadcast(apC, res, aB); cv::broadcast(bpC, res, bB);
+        cvtest::add(aB, 1, bB, op == OP_SUB ? -1 : 1, Scalar(), refch[c], Tr);
+    }
+    Mat ref; cv::merge(refch, ref);
+
+    // public op: dst aliases input #aliasIn for the in-place case, else a fresh Mat.
+    Mat outOwn;
+    Mat& out = inplace ? (aliasIn == 0 ? a : b) : outOwn;
+    if (op == OP_SUB) cv::subtract(a, b, out, noArray(), Tr);
+    else              cv::add     (a, b, out, noArray(), Tr);
+
+    checkClose(out, ref, Tr, isFloat(da) || isFloat(db), opStr);
+}
+
+INSTANTIATE_TEST_CASE_P(Core_EW, EW_Extensive_BinOp,
+    testing::Combine(testing::Values(0, 1), testing::Range(0, kNumCases)),
+    [](const testing::TestParamInfo<std::tuple<int,int>>& ti) {
+        return cv::format("%s_case%04d", std::get<0>(ti.param) ? "sub" : "add",
+                          std::get<1>(ti.param));
+    });
+
+// ------------------------------------------------------------------- min / max / absdiff
+// op 0 = MIN, 1 = MAX, 2 = ABSDIFF: operands promoted to a common type C; MIN/MAX result C, ABSDIFF
+// result Cr = absdiffResultDepth(C) (unsigned same width for signed ints, since |a-b| can hit 2^w-1).
+// cv::min/max/absdiff auto-promote mixed input types (no dtype arg), so this exercises the engine's
+// promotion + cast insertion for a fresh family of ops through the public entry points.
+class EW_Extensive_MinMax : public ::testing::TestWithParam<std::tuple<int,int>> {};
+
+TEST_P(EW_Extensive_MinMax, accuracy)
+{
+    const int opSel = std::get<0>(GetParam());
+    const int caseidx = std::get<1>(GetParam());
+    const TOp op = opSel == 0 ? OP_MIN : opSel == 1 ? OP_MAX : OP_ABSDIFF;
+    const char* opStr = opSel == 0 ? "min" : opSel == 1 ? "max" : "absdiff";
+    RNG rng(mix64(kSuiteSalt ^ (uint64_t)(caseidx * 3 + opSel)));   // distinct stream per op
+
+    std::vector<int> shape = sampleShape(rng);
+    const int da = sampleDepth(rng), db = sampleDepth(rng);
+    const int C = promoteArith(da, db);   // common compute/result type (auto), shared with the ref.
+    const int Cr = C;   // min/max/absdiff all resolve to C (absdiff saturates its wide |a-b| back to C)
+
+    static const int cncand[] = { 1, 1, 2, 3, 4 };
+    const int rcn = cncand[rng.uniform(0, 5)];
+    const int cn_a = rng.uniform(0, 2) ? rcn : 1;
+    const int cn_b = rng.uniform(0, 2) ? rcn : 1;
+610:            sdepth == CV_Bool ? cvt8b8u :
+627:            sdepth == CV_Bool ? cvt8b8u :
+644:            sdepth == CV_Bool ? cvt8b16s :
+661:            sdepth == CV_Bool ? cvt8b16s :
+678:            sdepth == CV_Bool ? cvt8b32s :
+695:            sdepth == CV_Bool ? cvt8b32s :
+712:            sdepth == CV_Bool ? cvt8b32f :
+729:            sdepth == CV_Bool ? cvt8b64f :
+746:            sdepth == CV_Bool ? cvt8b16f :
+763:            sdepth == CV_Bool ? cvt8b16bf :
+769:        ddepth == CV_Bool ? (
+780:            sdepth == CV_Bool ? cvt8u :
+797:            sdepth == CV_Bool ? cvt8b64s :
+814:            sdepth == CV_Bool ? cvt8b64s :
+831:            sdepth == CV_Bool ? cvt8u8fe4m3 : // bool stored as 0/1 byte -> reuse uchar path
+848:            sdepth == CV_Bool ? cvt8u8fe4m3u : // bool stored as 0/1 byte -> reuse uchar path
+567:static int scalarBinaryKernel(const void* src0_, size_t s0y, size_t s0x,
+568-                              const void* src1_, size_t s1y, size_t s1x,
+569-                              const void*, size_t, size_t, void* dst_, size_t dsty,
+570-                              int width, int height, const double* params, int, void*)
+571-{
+572-    if (width <= 0 || height <= 0) return 0;
+573-    s0y /= sizeof(T);
+574-    s1y /= sizeof(T);
+575-    dsty /= sizeof(Tr);
+576-    CV_Assert((s0x|s1x) == 1u || (s0x|s1x) + (size_t)width == 1u);
+577-    if constexpr (std::is_same_v<Op, EwMul>) {
+578-        if ((s1x == 0 && s0x != 0) || (s1y == 0 && s0y != 0 && s0x == s1x)) {
+579-            std::swap(src0_, src1_); std::swap(s0y, s1y); std::swap(s0x, s1x);
+580-        }
+581-    }
+582-
+583-    const T* src0 = (const T*)src0_;
+584-    const T* src1 = (const T*)src1_;
+585-    Tr* dst = (Tr*)dst_;
+--
+1113:                R == CV_64S ? scalarBinaryKernel<unsigned, int64_t, int64_t, Op> :
+1114:                R == CV_64F ? scalarBinaryKernel<unsigned, double, int64_t, Op> : nullptr;
+1115-        break;
+1116-    case CV_32S:
+1117-        fptr = R == CV_32S ? vecBinaryKernel<int, int, v_int32, int64_t, Op, int> :
+152://   leszlut - 3-bit size class: 8-bit -> 1, 16-bit -> 2, 32-bit -> 3, 64-bit -> 4 (NONE/Bool -> 0)
+153://   signlut - 1 bit, set for signed integer depths
+157:    constexpr uint64_t leszlut = 034412243322110ULL;
+158:    constexpr unsigned signlut = 0b1001111110100u;
+163:    int wa = int((leszlut >> (a+1)*3) & 7u), wb = int((leszlut >> (b+1)*3) & 7u);
+168:        int sa = int((signlut >> (a+1)) & 1u), sb = int((signlut >> (b+1)) & 1u);

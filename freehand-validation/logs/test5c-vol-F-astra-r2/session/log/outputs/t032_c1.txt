@@ -1,0 +1,155 @@
+$ head -80 repo/modules/core/src/count_non_zero.dispatch.cpp; head -60 repo/modules/core/src/count_non_zero.simd.hpp; grep -n 'intrin.hpp' repo/modules/core/src/precomp.hpp; grep -R -n 'MatExpr operator <\|MatExpr operator<(' repo/modules/core/src/matrix_expressions.cpp | head; grep -n 'getCmpFunc\|CV_Bool' repo/modules/core/src/arithm.cpp | tail -30; grep -R -n 'void compare(.*' repo/modules/core/src | head
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html
+
+
+#include "precomp.hpp"
+#include "opencl_kernels_core.hpp"
+#include "stat.hpp"
+
+#include "count_non_zero.simd.hpp"
+#include "count_non_zero.simd_declarations.hpp" // defines CV_CPU_DISPATCH_MODES_ALL=AVX2,...,BASELINE based on CMakeLists.txt content
+
+namespace cv {
+
+static CountNonZeroFunc getCountNonZeroTab(int depth)
+{
+    CV_INSTRUMENT_REGION();
+    CV_CPU_DISPATCH(getCountNonZeroTab, (depth),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+#ifdef HAVE_OPENCL
+static bool ocl_countNonZero( InputArray _src, int & res )
+{
+    int type = _src.type(), depth = CV_MAT_DEPTH(type), kercn = ocl::predictOptimalVectorWidth(_src);
+    bool doubleSupport = ocl::Device::getDefault().doubleFPConfig() > 0;
+
+    if (depth == CV_64F && !doubleSupport)
+        return false;
+
+    int dbsize = ocl::Device::getDefault().maxComputeUnits();
+    size_t wgs = ocl::Device::getDefault().maxWorkGroupSize();
+
+    int wgs2_aligned = 1;
+    while (wgs2_aligned < (int)wgs)
+        wgs2_aligned <<= 1;
+    wgs2_aligned >>= 1;
+
+    ocl::Kernel k("reduce", ocl::core::reduce_oclsrc,
+                  format("-D srcT=%s -D srcT1=%s -D cn=1 -D OP_COUNT_NON_ZERO"
+                         " -D WGS=%d -D kercn=%d -D WGS2_ALIGNED=%d%s%s",
+                         ocl::typeToStr(CV_MAKE_TYPE(depth, kercn)),
+                         ocl::typeToStr(depth), (int)wgs, kercn,
+                         wgs2_aligned, doubleSupport ? " -D DOUBLE_SUPPORT" : "",
+                         _src.isContinuous() ? " -D HAVE_SRC_CONT" : ""));
+    if (k.empty())
+        return false;
+
+    UMat src = _src.getUMat(), db(1, dbsize, CV_32SC1);
+    k.args(ocl::KernelArg::ReadOnlyNoSize(src), src.cols, (int)src.total(),
+           dbsize, ocl::KernelArg::PtrWriteOnly(db));
+
+    size_t globalsize = dbsize * wgs;
+    if (k.run(1, &globalsize, &wgs, true))
+        return res = saturate_cast<int>(cv::sum(db.getMat(ACCESS_READ))[0]), true;
+    return false;
+}
+#endif
+
+#if defined HAVE_IPP
+static bool ipp_countNonZero( Mat &src, int &res )
+{
+    CV_INSTRUMENT_REGION_IPP();
+
+#if IPP_VERSION_X100 < 201801
+    // Poor performance of SSE42
+    if(cv::ipp::getIppTopFeatures() == ippCPUID_SSE42)
+        return false;
+#endif
+
+    Ipp32s  count = 0;
+    int     depth = src.depth();
+
+    if(src.dims <= 2)
+    {
+        IppStatus status;
+        IppiSize  size = {src.cols*src.channels(), src.rows};
+
+        if(depth == CV_8U)
+            status = CV_INSTRUMENT_FUN_IPP(ippiCountInRange_8u_C1R, (const Ipp8u *)src.ptr(), (int)src.step, size, &count, 0, 0);
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html
+
+#include "precomp.hpp"
+
+namespace cv {
+
+typedef int (*CountNonZeroFunc)(const void*, int);
+
+CV_CPU_OPTIMIZATION_NAMESPACE_BEGIN
+
+CountNonZeroFunc getCountNonZeroTab(int depth);
+
+#ifndef CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY
+
+template<typename T>
+static int countNonZero_(const T* src, int len )
+{
+    int nz = 0;
+    for( int i = 0; i < len; i++ )
+        nz += src[i] != 0;
+    return nz;
+}
+
+#undef SIMD_ONLY
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+#define SIMD_ONLY(expr) expr
+#else
+#define SIMD_ONLY(expr)
+#endif
+
+// AVX-512 exposes wide per-lane mask registers, so counting zero lanes with
+// v_signmask()+popcount is cheaper than the batched add-based reduction.
+// Narrower SIMD (AVX2, NEON, LASX, ...) keeps the legacy batched kernel to
+// avoid regressions on smaller vector widths.
+#undef CV_COUNTNONZERO_AVX512
+#if defined(CV_CPU_COMPILE_AVX512_SKX) || defined(CV_CPU_COMPILE_AVX512_ICL)
+#define CV_COUNTNONZERO_AVX512 1
+#else
+#define CV_COUNTNONZERO_AVX512 0
+#endif
+
+#if CV_COUNTNONZERO_AVX512
+static inline int cnz_popcount32(unsigned x)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_popcount(x);
+#else
+    int c = 0;
+    for (; x; x &= x - 1)
+        ++c;
+    return c;
+#endif
+}
+
+static inline int cnz_popcount64(uint64 x)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    return (int)__builtin_popcountll((unsigned long long)x);
+92:#include "opencv2/core/hal/intrin.hpp"
+945:MatExpr operator < (const Mat& a, const Mat& b)
+953:MatExpr operator < (const Mat& a, double s)
+961:MatExpr operator < (double s, const Mat& a)
+969:MatExpr operator <= (const Mat& a, const Mat& b)
+977:MatExpr operator <= (const Mat& a, double s)
+985:MatExpr operator <= (double s, const Mat& a)
+84:    return depth == CV_16BF || depth == CV_Bool || depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ;
+233:    // CV_Bool has no OpenCL type and needs a logical NOT, so it always uses the CPU kernel
+234:    CV_OCL_RUN((a.isUMat() || c.isUMat()) && a.dims() <= 2 && a.depth() != CV_Bool,
+577:        CV_Assert((mtype == CV_8UC1 || mtype == CV_8SC1 || mtype == CV_Bool) && _mask.sameSize(*psrc1));
+779:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+851:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+1691:                 "inRange: CV_Bool and CV_8F inputs are not supported, convert the input to another type first");

@@ -1,0 +1,115 @@
+$ grep -R -n 'CV_Bool.*CV_64\|CV_64.*CV_Bool\|cvt8b64s' repo/modules/core/src/{arithm*,convert*} | head -55; grep -n 'OP_HYPOT\|OP_ATAN2\|OP_POW' repo/modules/core/src/arithm_expr.cpp | tail -40; sed -n '1555,1650p' repo/modules/core/src/arithm_expr.cpp; git -C repo grep -n 'constFits(' 5.x -- modules/core/src/arithm_expr.cpp; grep -R -n '64u.*64s\|64s.*8b' repo/modules/core/src/arithm* | head -30
+repo/modules/core/src/convert.simd.hpp:797:            sdepth == CV_Bool ? cvt8b64s :
+repo/modules/core/src/convert.simd.hpp:814:            sdepth == CV_Bool ? cvt8b64s :
+47:    case OP_POW:           return "pow";
+52:    case OP_HYPOT:         return "hypot";
+53:    case OP_ATAN2:         return "atan2";
+81:    case OP_SIN: case OP_COS: case OP_TANH: case OP_ERF: case OP_ATAN2: case OP_RELU:
+616:    case OP_POW: case OP_HYPOT: case OP_ATAN2:
+1008:    case OP_DIV: case OP_SQRT: case OP_HYPOT: case OP_CONVERT_SCALE: return 3;
+1009:    case OP_SIN: case OP_COS: case OP_TANH: case OP_ERF: case OP_ATAN2:
+1010:    case OP_EXP: case OP_LOG: case OP_POW:           return 6;
+1759:    if (op == "**") return OP_POW;
+1801:    static const E binary[] = { {"max",OP_MAX},{"min",OP_MIN},{"pow",OP_POW},{"absdiff",OP_ABSDIFF},
+1802:                                {"hypot",OP_HYPOT},{"mag",OP_HYPOT},     // mag = the cv::magnitude-flavored alias
+1803:                                {"atan2",OP_ATAN2} };
+    {
+        if (bc.nbuffers != 0)
+        {
+            execTileWithTemps(bc, arginfo.data(), tile);
+            return;
+        }
+
+        // No temps: one block over the whole tile, no scratch buffer on the stack, and each
+        // operand slot is re-pointed once straight at its tile slice.
+        const TExpr::Insn* insns = bc.prog;            // hot fields -> locals (registers/stack)
+        const int* const smap  = bc.slotMap;
+        const signed char* const skind = bc.slotKind;
+        const int nin = bc.ninsn, nsl = bc.nslots;
+        const int w = tile.width, h = tile.height;
+
+        AutoBuffer<BrSlice, LOCAL_OPS> args(nsl);
+        for (int s = 1; s < nsl; s++)
+        {
+            if (skind[s] == TExpr::NONE) continue;
+            const BrSlice& sl = tile.slices[smap[s]];
+            size_t esz = CV_ELEM_SIZE1(arginfo[s].depth);
+            args[s] = { sl.ptr, sl.stepy * esz, sl.stepx };
+        }
+
+        for (int n = 0; n < nin; n++)
+        {
+            const TExpr::Insn& ins = insns[n];
+            const BrSlice& a0 = args[ins.arg0]; const BrSlice& a1 = args[ins.arg1];
+            const BrSlice& a2 = args[ins.arg2]; const BrSlice& rr = args[ins.result];
+            runInsn(ins, a0.ptr, a0.stepy, a0.stepx, a1.ptr, a1.stepy, a1.stepx,
+                    a2.ptr, a2.stepy, a2.stepx, (void*)rr.ptr, rr.stepy, w, h);
+        }
+    }, true, nstripes);
+}
+
+// Convenience overload: inputs as a contiguous Mat array -> build the pointer array + forward.
+void TExpr::exec(const Mat* inputs, Mat* outputs)
+{
+    AutoBuffer<const Mat*, 16> ptrs(std::max(ninputs, 1));
+    for (int i = 0; i < ninputs; i++) ptrs[i] = &inputs[i];
+    exec(ptrs.data(), outputs);
+}
+
+// ---------------------------------------------------------------------------
+// Manual program builders (stand-ins for the future engine-backed cv::add etc.): they skip the
+// source graph and emit the program directly through TExpr's addInput/addTemp/addOutput/addInsn.
+// ---------------------------------------------------------------------------
+
+// Compose a binary op (ADD/SUB/MUL/DIV/MIN/MAX/ABSDIFF/CMP_*) for any (depth0, depth1, rdepth): just
+// the operand/output plumbing around emitBinary, which owns the whole type policy (compute type, wide
+// fallback, div's /0 guard, mul/div `scale` in params[0]). emitBinary returns the result slot;
+// moveToOutput lands it in the output with no dead temp (so a single-op program keeps zero temps).
+//
+// maskDepth != EW_DEPTH_NONE adds a write-mask (input #2): the arithmetic result lands in a temp and a
+// final select(mask, r, dst) -> dst overwrites only the masked subset of the (pre-existing) output,
+// leaving the rest UNCHANGED (matching cv::add/... with a mask); the output slot rides as both the
+// select's arg2 and its result (the kernel is alias-safe). select is always the LAST instruction.
+// The mask is a single-channel 1-byte array (bool/u8/s8) the size of the output spatial shape; it
+// rides the normal broadcast machinery, so nothing special is needed in the executor.
+void makeBinaryArithProgram(TExpr& p, TOp op, int depth0, int depth1, int rdepth,
+                            int maskDepth, double scale)
+{
+    p.clear();
+    if (rdepth < 0)                                          // rdepth == -1 => auto (like cv::'s dtype=-1)
+    {
+        if (opCategory(op) == CAT_COMPARE)
+            rdepth = CV_8U;                                  // compare -> u8 mask
+        else
+        {
+            rdepth = promoteArith(depth0, depth1);
+            if (op == OP_ABSDIFF) rdepth = absdiffResultDepth(rdepth);   // signed |a-b| -> unsigned same width
+        }
+    }
+    const bool masked = maskDepth != EW_DEPTH_NONE;
+    int sIn0  = p.addInput(depth0);
+    int sIn1  = p.addInput(depth1);
+    int sMask = masked ? p.addInput(maskDepth) : 0;
+    int sOut  = p.addOutput(rdepth);
+
+    int r = p.emitBinary(op, sIn0, sIn1, rdepth, Scalar(scale));
+    if (masked)
+        p.addInsn(OP_SELECT, sMask, r, sOut, sOut);          // dst = mask ? r : dst
+    else
+        p.moveToOutput(r, sOut);                             // straight into the output, no dead temp
+
+    p.compile();    // pack temp buffers + count consts (kernels already bound by addInsn)
+}
+
+// addWeighted(a, alpha, b, beta, gamma) = a*alpha + b*beta + gamma. One fused kernel (two v_fma) via
+// emitBinary(OP_ADDW); a final cast is appended only when the requested rdepth isn't a type the kernel
+// emits directly. alpha/beta/gamma travel in the instruction's params block, not as operands.
+void makeAddWeightedProgram(TExpr& p, int depth0, int depth1, int rdepth,
+                            double alpha, double beta, double gamma)
+{
+    p.clear();
+    int sA   = p.addInput(depth0);
+5.x:modules/core/src/arithm_expr.cpp:356:static bool constFits(const TExpr& e, int s, int d)
+5.x:modules/core/src/arithm_expr.cpp:498:        isFlexConst(*this, b) && !constFits(*this, b, base))
+5.x:modules/core/src/arithm_expr.cpp:635:    if (cat != CAT_BITWISE && (!constFits(*this, a, depth) || !constFits(*this, b, depth)))
+5.x:modules/core/src/arithm_expr.cpp:740:    if (!constFits(*this, a, depth)) depth = (cat == CAT_MATH) ? depth : CV_32F;

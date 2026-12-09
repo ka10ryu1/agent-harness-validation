@@ -1,0 +1,191 @@
+$ sed -n '289,365p;465,482p' repo/modules/core/src/arithm.cpp; sed -n '180,208p' repo/modules/core/src/opencl/arithm.cl; grep -nE 'coerceTypes\(' repo/modules/core/src/arithm.cpp; grep -n 'CV_64S\|dtype' repo/modules/core/src/arithm.cpp | grep -E '27[0-9]:|28[0-9]:|SAT' | head; grep -n -A60 'static int coerceTypes\|int cv::coerceTypes' repo/modules/core/src/*.cpp | head -65
+namespace cv
+{
+
+#ifdef HAVE_OPENCL
+
+// used by the OpenCL branch only (arithm_op_ocl working-type selection)
+static int actualScalarDepth(const double* data, int len)
+{
+    int i = 0, minval = INT_MAX, maxval = INT_MIN;
+    for(; i < len; ++i)
+    {
+        int ival = cvRound(data[i]);
+        if( ival != data[i] )
+            break;
+        minval = MIN(minval, ival);
+        maxval = MAX(maxval, ival);
+    }
+    return i < len ? CV_64F :
+        minval >= 0 && maxval <= (int)UCHAR_MAX ? CV_8U :
+        minval >= (int)SCHAR_MIN && maxval <= (int)SCHAR_MAX ? CV_8S :
+        minval >= 0 && maxval <= (int)USHRT_MAX ? CV_16U :
+        minval >= (int)SHRT_MIN && maxval <= (int)SHRT_MAX ? CV_16S :
+        CV_32S;
+}
+
+static int coerceTypes(int depth1, int depth2, bool muldiv)
+{
+    return depth1 == depth2 ? depth1 :
+        ((depth1 <= CV_32S) & (depth2 <= CV_32S)) != 0 ?
+        (((int)!muldiv & (depth1 <= CV_8S) & (depth2 <= CV_8S)) != 0 ? CV_16S : CV_32S) :
+        ((CV_ELEM_SIZE1(depth1) > 4) | (CV_ELEM_SIZE1(depth2) > 4)) != 0 ? CV_64F : CV_32F;
+}
+
+static bool ocl_arithm_op(InputArray _src1, InputArray _src2, OutputArray _dst,
+                          InputArray _mask, int wtype,
+                          void* usrdata, int oclop,
+                          bool haveScalar )
+{
+    const ocl::Device d = ocl::Device::getDefault();
+    bool doubleSupport = d.doubleFPConfig() > 0;
+    int type1 = _src1.type(), depth1 = CV_MAT_DEPTH(type1), cn = CV_MAT_CN(type1);
+    bool haveMask = !_mask.empty();
+
+    if ( (haveMask || haveScalar) && cn > 4 )
+        return false;
+
+#ifdef __APPLE__
+    if (depth1 == CV_16U && (oclop == OCL_OP_MUL || oclop == OCL_OP_MUL_SCALE))
+        return false;
+#endif
+
+    int dtype = _dst.type(), ddepth = CV_MAT_DEPTH(dtype), wdepth = std::max(CV_32S, CV_MAT_DEPTH(wtype));
+    if (!doubleSupport)
+        wdepth = std::min(wdepth, CV_32F);
+
+    wtype = CV_MAKETYPE(wdepth, cn);
+    int type2 = haveScalar ? wtype : _src2.type(), depth2 = CV_MAT_DEPTH(type2);
+    if (!doubleSupport && (depth2 == CV_64F || depth1 == CV_64F))
+        return false;
+
+    if (noOclType(depth1) || noOclType(depth2) || noOclType(ddepth) || noOclType(wdepth))
+        return false;
+
+    int kercn = haveMask || haveScalar ? cn : ocl::predictOptimalVectorWidth(_src1, _src2, _dst);
+    int scalarcn = kercn == 3 ? 4 : kercn, rowsPerWI = d.isIntel() ? 4 : 1;
+
+    char cvtstr[4][50], opts[1024];
+    snprintf(opts, sizeof(opts), "-D %s%s -D %s -D srcT1=%s -D srcT1_C1=%s -D srcT2=%s -D srcT2_C1=%s "
+            "-D dstT=%s -D DEPTH_dst=%d -D dstT_C1=%s -D workT=%s -D workST=%s -D scaleT=%s -D wdepth=%d -D convertToWT1=%s "
+            "-D convertToWT2=%s -D convertToDT=%s%s -D cn=%d -D rowsPerWI=%d -D convertFromU=%s",
+            (haveMask ? "MASK_" : ""), (haveScalar ? "UNARY_OP" : "BINARY_OP"),
+            oclop2str[oclop], ocl::typeToStr(CV_MAKETYPE(depth1, kercn)),
+            ocl::typeToStr(depth1), ocl::typeToStr(CV_MAKETYPE(depth2, kercn)),
+            ocl::typeToStr(depth2), ocl::typeToStr(CV_MAKETYPE(ddepth, kercn)), ddepth,
+            ocl::typeToStr(ddepth), ocl::typeToStr(CV_MAKETYPE(wdepth, kercn)),
+            ocl::typeToStr(CV_MAKETYPE(wdepth, scalarcn)),
+            ocl::typeToStr(wdepth), wdepth,
+    const _InputArray *psrc1 = &_src1, *psrc2 = &_src2;
+    _InputArray::KindFlag kind1 = psrc1->kind(), kind2 = psrc2->kind();
+    bool haveMask = !_mask.empty();
+    bool reallocate = false;
+    int type1 = psrc1->type(), depth1 = CV_MAT_DEPTH(type1), cn = CV_MAT_CN(type1);
+    int type2 = psrc2->type(), depth2 = CV_MAT_DEPTH(type2), cn2 = CV_MAT_CN(type2);
+    int wtype, dims1 = psrc1->dims(), dims2 = psrc2->dims();
+    Size sz1 = dims1 <= 2 ? psrc1->size() : Size();
+    Size sz2 = dims2 <= 2 ? psrc2->size() : Size();
+
+    if (!(OCL_PERFORMANCE_CHECK(_dst.isUMat()) && dims1 <= 2 && dims2 <= 2))
+        return false;
+
+    // min/max: the bitwise-style OpenCL kernel (same-type element-wise, no working-type coercion).
+    if (oclop == OCL_OP_MIN || oclop == OCL_OP_MAX)
+    {
+        bool haveScalar = false;
+        if ((kind1 == _InputArray::MATX) + (kind2 == _InputArray::MATX) == 1 ||
+#define EXTRA_INDEX
+#define EXTRA_INDEX_ADD
+
+#if defined OP_ADD
+#define PROCESS_ELEM storedst(convertToDT(srcelem1 + srcelem2))
+
+#elif defined OP_SUB
+#define PROCESS_ELEM storedst(convertToDT(srcelem1 - srcelem2))
+
+#elif defined OP_RSUB
+#define PROCESS_ELEM storedst(convertToDT(srcelem2 - srcelem1))
+
+#elif defined OP_ABSDIFF
+#if wdepth <= 4
+#define PROCESS_ELEM \
+    storedst(convertToDT(convertFromU(abs_diff(srcelem1, srcelem2))))
+#else
+#define PROCESS_ELEM \
+    storedst(convertToDT(fabs(srcelem1 - srcelem2)))
+#endif
+
+#elif defined OP_AND
+#define PROCESS_ELEM storedst(srcelem1 & srcelem2)
+
+#elif defined OP_OR
+#define PROCESS_ELEM storedst(srcelem1 | srcelem2)
+
+#elif defined OP_XOR
+#define PROCESS_ELEM storedst(srcelem1 ^ srcelem2)
+314:static int coerceTypes(int depth1, int depth2, bool muldiv)
+554:        wtype = coerceTypes(depth1, depth2, false);
+555:        wtype = coerceTypes(wtype, dtype, false);
+561:        wtype = coerceTypes(depth1, depth2, true);
+562:        wtype = coerceTypes(wtype, dtype, true);
+repo/modules/core/src/arithm.cpp:314:static int coerceTypes(int depth1, int depth2, bool muldiv)
+repo/modules/core/src/arithm.cpp-315-{
+repo/modules/core/src/arithm.cpp-316-    return depth1 == depth2 ? depth1 :
+repo/modules/core/src/arithm.cpp-317-        ((depth1 <= CV_32S) & (depth2 <= CV_32S)) != 0 ?
+repo/modules/core/src/arithm.cpp-318-        (((int)!muldiv & (depth1 <= CV_8S) & (depth2 <= CV_8S)) != 0 ? CV_16S : CV_32S) :
+repo/modules/core/src/arithm.cpp-319-        ((CV_ELEM_SIZE1(depth1) > 4) | (CV_ELEM_SIZE1(depth2) > 4)) != 0 ? CV_64F : CV_32F;
+repo/modules/core/src/arithm.cpp-320-}
+repo/modules/core/src/arithm.cpp-321-
+repo/modules/core/src/arithm.cpp-322-static bool ocl_arithm_op(InputArray _src1, InputArray _src2, OutputArray _dst,
+repo/modules/core/src/arithm.cpp-323-                          InputArray _mask, int wtype,
+repo/modules/core/src/arithm.cpp-324-                          void* usrdata, int oclop,
+repo/modules/core/src/arithm.cpp-325-                          bool haveScalar )
+repo/modules/core/src/arithm.cpp-326-{
+repo/modules/core/src/arithm.cpp-327-    const ocl::Device d = ocl::Device::getDefault();
+repo/modules/core/src/arithm.cpp-328-    bool doubleSupport = d.doubleFPConfig() > 0;
+repo/modules/core/src/arithm.cpp-329-    int type1 = _src1.type(), depth1 = CV_MAT_DEPTH(type1), cn = CV_MAT_CN(type1);
+repo/modules/core/src/arithm.cpp-330-    bool haveMask = !_mask.empty();
+repo/modules/core/src/arithm.cpp-331-
+repo/modules/core/src/arithm.cpp-332-    if ( (haveMask || haveScalar) && cn > 4 )
+repo/modules/core/src/arithm.cpp-333-        return false;
+repo/modules/core/src/arithm.cpp-334-
+repo/modules/core/src/arithm.cpp-335-#ifdef __APPLE__
+repo/modules/core/src/arithm.cpp-336-    if (depth1 == CV_16U && (oclop == OCL_OP_MUL || oclop == OCL_OP_MUL_SCALE))
+repo/modules/core/src/arithm.cpp-337-        return false;
+repo/modules/core/src/arithm.cpp-338-#endif
+repo/modules/core/src/arithm.cpp-339-
+repo/modules/core/src/arithm.cpp-340-    int dtype = _dst.type(), ddepth = CV_MAT_DEPTH(dtype), wdepth = std::max(CV_32S, CV_MAT_DEPTH(wtype));
+repo/modules/core/src/arithm.cpp-341-    if (!doubleSupport)
+repo/modules/core/src/arithm.cpp-342-        wdepth = std::min(wdepth, CV_32F);
+repo/modules/core/src/arithm.cpp-343-
+repo/modules/core/src/arithm.cpp-344-    wtype = CV_MAKETYPE(wdepth, cn);
+repo/modules/core/src/arithm.cpp-345-    int type2 = haveScalar ? wtype : _src2.type(), depth2 = CV_MAT_DEPTH(type2);
+repo/modules/core/src/arithm.cpp-346-    if (!doubleSupport && (depth2 == CV_64F || depth1 == CV_64F))
+repo/modules/core/src/arithm.cpp-347-        return false;
+repo/modules/core/src/arithm.cpp-348-
+repo/modules/core/src/arithm.cpp-349-    if (noOclType(depth1) || noOclType(depth2) || noOclType(ddepth) || noOclType(wdepth))
+repo/modules/core/src/arithm.cpp-350-        return false;
+repo/modules/core/src/arithm.cpp-351-
+repo/modules/core/src/arithm.cpp-352-    int kercn = haveMask || haveScalar ? cn : ocl::predictOptimalVectorWidth(_src1, _src2, _dst);
+repo/modules/core/src/arithm.cpp-353-    int scalarcn = kercn == 3 ? 4 : kercn, rowsPerWI = d.isIntel() ? 4 : 1;
+repo/modules/core/src/arithm.cpp-354-
+repo/modules/core/src/arithm.cpp-355-    char cvtstr[4][50], opts[1024];
+repo/modules/core/src/arithm.cpp-356-    snprintf(opts, sizeof(opts), "-D %s%s -D %s -D srcT1=%s -D srcT1_C1=%s -D srcT2=%s -D srcT2_C1=%s "
+repo/modules/core/src/arithm.cpp-357-            "-D dstT=%s -D DEPTH_dst=%d -D dstT_C1=%s -D workT=%s -D workST=%s -D scaleT=%s -D wdepth=%d -D convertToWT1=%s "
+repo/modules/core/src/arithm.cpp-358-            "-D convertToWT2=%s -D convertToDT=%s%s -D cn=%d -D rowsPerWI=%d -D convertFromU=%s",
+repo/modules/core/src/arithm.cpp-359-            (haveMask ? "MASK_" : ""), (haveScalar ? "UNARY_OP" : "BINARY_OP"),
+repo/modules/core/src/arithm.cpp-360-            oclop2str[oclop], ocl::typeToStr(CV_MAKETYPE(depth1, kercn)),
+repo/modules/core/src/arithm.cpp-361-            ocl::typeToStr(depth1), ocl::typeToStr(CV_MAKETYPE(depth2, kercn)),
+repo/modules/core/src/arithm.cpp-362-            ocl::typeToStr(depth2), ocl::typeToStr(CV_MAKETYPE(ddepth, kercn)), ddepth,
+repo/modules/core/src/arithm.cpp-363-            ocl::typeToStr(ddepth), ocl::typeToStr(CV_MAKETYPE(wdepth, kercn)),
+repo/modules/core/src/arithm.cpp-364-            ocl::typeToStr(CV_MAKETYPE(wdepth, scalarcn)),
+repo/modules/core/src/arithm.cpp-365-            ocl::typeToStr(wdepth), wdepth,
+repo/modules/core/src/arithm.cpp-366-            ocl::convertTypeStr(depth1, wdepth, kercn, cvtstr[0], sizeof(cvtstr[0])),
+repo/modules/core/src/arithm.cpp-367-            ocl::convertTypeStr(depth2, wdepth, kercn, cvtstr[1], sizeof(cvtstr[1])),
+repo/modules/core/src/arithm.cpp-368-            ocl::convertTypeStr(wdepth, ddepth, kercn, cvtstr[2], sizeof(cvtstr[2])),
+repo/modules/core/src/arithm.cpp-369-            doubleSupport ? " -D DOUBLE_SUPPORT" : "", kercn, rowsPerWI,
+repo/modules/core/src/arithm.cpp-370-            oclop == OCL_OP_ABSDIFF && wdepth == CV_32S && ddepth == wdepth ?
+repo/modules/core/src/arithm.cpp-371-            ocl::convertTypeStr(CV_8U, ddepth, kercn, cvtstr[3], sizeof(cvtstr[3])) : "noconvert");
+repo/modules/core/src/arithm.cpp-372-
+repo/modules/core/src/arithm.cpp-373-    size_t usrdata_esz = CV_ELEM_SIZE(wdepth);
+repo/modules/core/src/arithm.cpp-374-    const uchar* usrdata_p = (const uchar*)usrdata;

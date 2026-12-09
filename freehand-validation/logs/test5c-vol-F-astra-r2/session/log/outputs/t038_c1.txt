@@ -1,0 +1,135 @@
+$ sed -n '478,594p' repo/modules/imgproc/src/filter.simd.hpp; grep -n 'stripes\|nstripes' repo/modules/core/src/parallel.cpp | tail -45; grep -n 'typedef.*Mutex' repo/modules/core/include/opencv2/core/utility.hpp
+                            case CV_16U: bv[k] = ((const ushort*)bptr)[k]; break;
+                            case CV_16S: bv[k] = ((const short*)bptr)[k]; break;
+                            case CV_32S: bv[k] = ((const int*)bptr)[k]; break;
+                            case CV_32F: bv[k] = ((const float*)bptr)[k]; break;
+                            case CV_64F: bv[k] = ((const double*)bptr)[k]; break;
+                            default: bv[k] = bptr[k];
+                            }
+                        }
+                    }
+                    copyMakeBorder(src_region, tile_mat, pad_top, pad_bottom, pad_left, pad_right, borderType, bv);
+                }
+                }
+#undef FILL_BORDER
+            }
+
+            uchar* dst_ptr = dst.ptr(dst_y) + dst_x * dst.elemSize();
+            if (isSep)
+            {
+                int hstep = (int)alignSize(w * CV_ELEM_SIZE(fe.bufType), VEC_ALIGN);
+                if (tls.hbuf.rows < tile_mat.rows || tls.hbuf.cols < hstep)
+                    tls.hbuf.create(tile_mat.rows, hstep, CV_8U);
+
+                uchar* hbuf = tls.hbuf.ptr();
+                for (int r = 0; r < tile_mat.rows; r++)
+                    (*fe.rowFilter)(tile_mat.ptr(r), hbuf + r * hstep, w, cn);
+
+                AutoBuffer<const uchar*> _brows(h + kheight - 1);
+                const uchar** brows = _brows.data();
+                for (int m = 0; m < h + kheight - 1; m++)
+                    brows[m] = hbuf + m * hstep;
+
+                (*fe.columnFilter)(brows, dst_ptr, (int)dst.step, h, w * cn);
+            }
+            else
+            {
+                AutoBuffer<const uchar*> _brows(h + kheight - 1);
+                const uchar** brows = _brows.data();
+                for (int k = 0; k < h + kheight - 1; k++)
+                    brows[k] = tile_mat.ptr(k);
+
+                (*fe.filter2D)(brows, dst_ptr, (int)dst.step, h, w, cn);
+            }
+        }
+    }
+
+private:
+    FilterEngine& fe;
+    const Mat& src;
+    Mat& dst;
+    int tileSize;
+    int tilesX;
+    mutable TLSData<TiledFilterBuffers> tlsData;
+};
+
+void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_DbgAssert(src.type() == this_.srcType && dst.type() == this_.dstType);
+
+    // Tiled Fast Path for stateless parallel filters on large images.
+    int nthreads = cv::getNumThreads();
+    if (this_.isStateless() && nthreads > 1 &&
+        (size_t)src.total() >= std::max((size_t)1024 * 1024, (size_t)nthreads * 64 * 1024) &&
+        this_.rowBorderType == this_.columnBorderType)
+    {
+        // Robust cloning for in-place/overlapping operations with ROI support.
+        Size resolved_wsz = wsz;
+        Point resolved_ofs = ofs;
+        if (resolved_wsz.width < 0) {
+            src.locateROI(resolved_wsz, resolved_ofs);
+        }
+
+        bool overlap = (src.data <= dst.dataend && dst.data <= src.dataend);
+        Mat src_copy;
+        if (resolved_wsz == src.size()) {
+            src_copy = overlap ? src.clone() : src;
+        } else {
+            // In case of ROI.
+            Mat parent(resolved_wsz, src.type(),
+                       (void*)(src.data - resolved_ofs.y * src.step -
+                               resolved_ofs.x * src.elemSize()),
+                       src.step);
+            if (overlap) {
+                int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
+                int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
+
+                int p_x1 = std::max(0, resolved_ofs.x - dx1);
+                int p_y1 = std::max(0, resolved_ofs.y - dy1);
+
+                // Clone the required region only.
+                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+
+                src_copy = required_region(Rect(resolved_ofs - Point(p_x1, p_y1), src.size()));
+            } else {
+                // Actually src_copy = src but makes sure src_copy is seen as a sub-matrix
+                // because sepFilter2D creates a submatrix on the fly without having it be
+                // an official sub-matrix (which would make locateROI fail in TiledFilterInvoker)
+                src_copy = parent(Rect(resolved_ofs, src.size()));
+            }
+        }
+
+        // Heuristic: Balance L2 cache locality (128) vs parallel load balancing (64).
+        int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+        int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+
+        TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+        parallel_for_(Range(0, totalTiles), invoker);
+        return;
+    }
+
+    FilterEngine__start(this_, wsz, src.size(), ofs);
+    int y = this_.startY - ofs.y;
+    FilterEngine__proceed(this_,
+            src.ptr() + y * (ptrdiff_t)src.step,
+            (int)src.step,
+            this_.endY - this_.startY,
+202:        ParallelLoopBodyWrapperContext(const cv::ParallelLoopBody& _body, const cv::Range& _r, double _nstripes) :
+209:            nstripes = cvRound(_nstripes <= 0 ? len : MIN(MAX(_nstripes, 1.), len));
+260:        int nstripes;
+345:            int nstripes = ctx.nstripes;
+347:                            ((uint64)sr.start*(wholeRange.end - wholeRange.start) + nstripes/2)/nstripes);
+348:            r.end = sr.end >= nstripes ? wholeRange.end : (int)(wholeRange.start +
+349:                            ((uint64)sr.end*(wholeRange.end - wholeRange.start) + nstripes/2)/nstripes);
+383:        cv::Range stripeRange() const { return cv::Range(0, ctx.nstripes); }
+553:static void parallel_for_impl(const cv::Range& range, const cv::ParallelLoopBody& body, double nstripes); // forward declaration
+555:void parallel_for_(const cv::Range& range, const cv::ParallelLoopBody& body, double nstripes)
+561:    CV_TRACE_ARG_VALUE(nstripes, "nstripes", (int64)nstripes);
+576:            parallel_for_impl(range, body, nstripes);
+587:        CV_UNUSED(nstripes);
+600:static void parallel_for_impl(const cv::Range& range, const cv::ParallelLoopBody& body, double nstripes)
+605:        ParallelLoopBodyWrapperContext ctx(body, range, nstripes);
+834:typedef std::recursive_mutex Mutex;
+835:typedef std::lock_guard<cv::Mutex> AutoLock;

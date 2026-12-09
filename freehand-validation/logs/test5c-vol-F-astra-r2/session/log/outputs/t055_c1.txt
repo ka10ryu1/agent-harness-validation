@@ -1,0 +1,184 @@
+$ ./s 20 modules/imgproc/src/box_filter.simd.hpp 1063,1084; ./s 20 modules/imgproc/src/box_filter.simd.hpp 1403,1435; sed -n '2078,2098p' /tmp/q20; grep -n 'VTraits.*vlanes' repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp | head -8; git -C repo grep -n -E 'remainingInputRows\(' q20-fused-box-filter -- modules/imgproc | head -35; git -C repo show q20-fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '177,217p;407,461p'
+  1063	    ColumnSumOps<SCALE_T, ST, T> ops;
+  1064	    int sumCount;
+  1065	    std::vector<ST> sum;
+  1066	};
+  1067	
+  1068	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+  1069	#pragma GCC pop_options
+  1070	#endif
+  1071	
+  1072	#define VEC_ALIGN CV_MALLOC_ALIGN
+  1073	
+  1074	template<typename ST, typename T>
+  1075	inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** buf_ptr,
+  1076	    const int *btab, int width, int i, int cn, int dx1, int dx2, int kheight, int kwidth,
+  1077	    bool leftBorder, int borderLen, int borderType, double scale)
+  1078	{
+  1079	    int j=0, k;
+  1080	    const T* Si = S+i;
+  1081	    if( leftBorder )
+  1082	    {
+  1083	        for( k=0; k < dx1*cn; k++, j++ )
+  1084	        {
+  1403	            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep], coreOfs*sizeof(ST));
+  1404	
+  1405	        int widthcn = width*cn;
+  1406	        i=0;
+  1407	        if( inplace )
+  1408	        {
+  1409	            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width + kwidth - 1 - dx1 - dx2, cn, dx1, dx2, borderType);
+  1410	            BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+  1411	        }
+  1412	        else
+  1413	        {
+  1414	            if( dx1>0 )
+  1415	            {
+  1416	                i = BlockSumBorder<ST,T>(ref, S, R, SUM, D, buf_ptr, btab, width, i, cn,
+  1417	                        dx1, dx2, kheight, kwidth, true, borderLeft, borderType, scale);
+  1418	                S-=(dx1*cn);
+  1419	            }
+  1420	            i = BlockSumCore<ST,T>(S, SUM, D, buf_ptr, scale, widthcn-(dx2*cn), i, cn, kheight, kwidth);
+  1421	            if( i<widthcn && dx2>0 )
+  1422	            {
+  1423	                int border_len_right = widthcn-i;
+  1424	                i = BlockSumBorder<ST,T>(ref, S, R, SUM, D, buf_ptr, btab, width, i, cn,
+  1425	                        dx1, dx2, kheight, kwidth, false, border_len_right, borderType, scale);
+  1426	            }
+  1427	        }
+  1428	
+  1429	        bbi++; bbi %= kheight;
+  1430	        if( rc >= (kheight-1) )
+  1431	            dst += dstStep;
+  1432	    }
+  1433	}
+  1434	
+  1435	}  // namespace anon
++
+ template<typename ST, typename T>
+ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** buf_ptr,
+     const int *btab, int width, int i, int cn, int dx1, int dx2, int kheight, int kwidth,
+@@ -1290,9 +1122,7 @@ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** bu
+             if( borderType != BORDER_CONSTANT )
+                 R[j] = ref[btab[dx1*cn+k]];
+             else
+-            {
+                 R[j] = 0;
+-            }
+         }
+     }
+ 
+@@ -1331,9 +1161,7 @@ inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+         if( borderType != BORDER_CONSTANT )
+             R[j] = ref[btab[dx1*cn+k]];
+         else
+-        {
+             R[j] = 0;
+-        }
+198:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint8, uchar, u8, u8, VTraits<v_int8>::vlanes())
+199:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int8, schar, s8, i8, VTraits<v_int8>::vlanes())
+200:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint16, ushort, u16, u16, VTraits<v_uint16>::vlanes())
+201:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int16, short, s16, i16, VTraits<v_int16>::vlanes())
+202:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint32, uint, u32, u32, VTraits<v_uint32>::vlanes())
+203:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int32, int, s32, i32, VTraits<v_int32>::vlanes())
+204:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint64, uint64, u64, u64, VTraits<v_uint64>::vlanes())
+205:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int64, int64, s64, i64, VTraits<v_int64>::vlanes())
+q20-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp:202:int FilterEngine::remainingInputRows() const
+q20-fused-box-filter:modules/imgproc/src/filter.simd.hpp:443:    count = std::min(count, this_.remainingInputRows());
+q20-fused-box-filter:modules/imgproc/src/filterengine.hpp:289:    int remainingInputRows() const;
+   177	            boxRowSumExpand<1>(src_0, cn, b00, b01);
+   178	            boxRowSumExpand<1>(src_0 + VECSZ, cn, b00v1, b01v1);
+   179	            boxRowSumExpand<1>(src_1, cn, b10, b11);
+   180	            boxRowSumExpand<1>(src_1 + VECSZ, cn, b10v1, b11v1);
+   181	
+   182	            for (int j = 0; j < r.rows; j++)
+   183	            {
+   184	                ET* dstx = (ET*)(dst + (ptrdiff_t)j*dst_stride);
+   185	                dstx += x;
+   186	                b00   = v_add(b00, b10);
+   187	                b00v1 = v_add(b00v1, b10v1);
+   188	                b01   = v_add(b01, b11);
+   189	                b01v1 = v_add(b01v1, b11v1);
+   190	
+   191	                boxRowSumExpand<1>(src_2, cn, b20, b21);
+   192	                boxRowSumExpand<1>(src_2 + VECSZ, cn, b20v1, b21v1);
+   193	                src_2 += src_inc;
+   194	
+   195	                b00   = v_add(b20, b00);
+   196	                b00v1 = v_add(b20v1, b00v1);
+   197	                b01   = v_add(b21, b01);
+   198	                b01v1 = v_add(b21v1, b01v1);
+   199	
+   200	                if (SCALE_T==APPLY_SCALING)
+   201	                {
+   202	                    b00   = roundScale(b00, v_scale);
+   203	                    b00v1 = roundScale(b00v1, v_scale);
+   204	                    b01   = roundScale(b01, v_scale);
+   205	                    b01v1 = roundScale(b01v1, v_scale);
+   206	                }
+   207	                v_store(dstx, v_pack(b00, b01));
+   208	                v_store(dstx + VECSZ, v_pack(b00v1, b01v1));
+   209	
+   210	                b00 = b10; b01 = b11;
+   211	                b10 = b20; b11 = b21;
+   212	                b00v1 = b10v1; b01v1 = b11v1;
+   213	                b10v1 = b20v1; b11v1 = b21v1;
+   214	            }
+   215	        }
+   216	#endif
+   217	        boxFilter2DTail<1, WET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+   407	        const int src_inc = src_stride / (int)sizeof(ET);
+   408	        const int dst_inc = dst_stride / (int)sizeof(ET);
+   409	        v_float32 v_scale = vx_setall_f32((float)scale);
+   410	
+   411	        const ET* src_ptr = (const ET*)src;
+   412	        const int VECSZ = VTraits<VET>::vlanes();
+   413	
+   414	        VFT b00, b01, b10, b11, b20, b21, b30, b31, b40, b41;
+   415	
+   416	        for (; x < r.xend; x += VECSZ)
+   417	        {
+   418	            if( !boxFilter2DStrip(x, VECSZ, r) )
+   419	                break;
+   420	            const ET* src_0 = src_ptr + x;
+   421	            const ET* src_1 = src_0 + src_inc;
+   422	            const ET* src_2 = src_1 + src_inc;
+   423	            const ET* src_3 = src_2 + src_inc;
+   424	            const ET* src_4 = src_3 + src_inc;
+   425	
+   426	            boxRowSumExpand<2>(src_0, cn, b00, b01);
+   427	            boxRowSumExpand<2>(src_1, cn, b10, b11);
+   428	            boxRowSumExpand<2>(src_2, cn, b20, b21);
+   429	            boxRowSumExpand<2>(src_3, cn, b30, b31);
+   430	            ET* dstx = (ET*)dst;
+   431	            dstx += x;
+   432	
+   433	            VFT bsum0, bsum1, b0, b1;
+   434	            bsum0   = v_add(v_add(b10, b00), v_add(b20, b30));
+   435	            bsum1   = v_add(v_add(b11, b01), v_add(b21, b31));
+   436	            for (int j = 0; j < r.rows; j++)
+   437	            {
+   438	                boxRowSumExpand<2>(src_4, cn, b40, b41);
+   439	                src_4 += src_inc;
+   440	                b0 = bsum0 = v_add(bsum0, b40);
+   441	                b1 = bsum1 = v_add(bsum1, b41);
+   442	                if (SCALE_T==APPLY_SCALING)
+   443	                {
+   444	                    b0 = roundScale(bsum0, v_scale);
+   445	                    b1 = roundScale(bsum1, v_scale);
+   446	                }
+   447	                v_store(dstx, v_pack(b0, b1));
+   448	                bsum0 = v_sub(bsum0, b00);
+   449	                bsum1 = v_sub(bsum1, b01);
+   450	
+   451	                b00 = b10; b01 = b11;
+   452	                b10 = b20; b11 = b21;
+   453	                b20 = b30; b21 = b31;
+   454	                b30 = b40; b31 = b41;
+   455	                dstx += dst_inc;
+   456	            }
+   457	        }
+   458	#endif
+   459	        boxFilter2DTail<2, WET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+   460	    }
+   461	    double scale;

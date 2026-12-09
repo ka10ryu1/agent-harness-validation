@@ -1,0 +1,97 @@
+$ grep -R -n 'define CV_CLAMP_INT' repo; grep -n 'CV__FASTMATH_HAVE_MSVC_ARM64\|cvFloor( double\|cvFloor(double' repo/modules/core/include/opencv2/core/fast_math.hpp; sed -n '255,327p' repo/modules/imgproc/src/histogram.cpp; grep -n 'define CV_MAX_8U\|define CV_MIN_8U' repo/modules/imgproc/src/precomp.hpp; grep -n 'MatExpr&.*\|operator <<' repo/modules/core/include/opencv2/core/cvstd.inl.hpp | head
+repo/modules/imgproc/src/histogram.cpp:53:#define CV_CLAMP_INT(v, vmin, vmax) (v < vmin ? vmin : (vmax < v ? vmax : v))
+115:    #define CV__FASTMATH_HAVE_MSVC_ARM64 1
+262:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+302:inline int cvFloor( double value )
+304:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+348:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+389:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+427:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+507:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+552:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+599:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+645:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+682:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+            double v0_lo = _ranges[0][0];
+            double v0_hi = _ranges[0][1];
+
+            for( ; imsize.height--; p0 += step0, mask += mstep )
+            {
+                if( !mask )
+                {
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                    if( d0 == 1 && sizeof(T) == 2 )
+                    {
+                        const ushort* p  = (const ushort*)p0;
+                        const int nlanes = VTraits<v_uint16>::vlanes();
+
+                        const v_float32 va   = vx_setall_f32((float)a);
+                        const v_float32 vb   = vx_setall_f32((float)b);
+                        const v_float32 vlo  = vx_setall_f32((float)v0_lo);
+                        const v_float32 vhi  = vx_setall_f32((float)v0_hi);
+                        const v_int32   vi0  = vx_setall_s32(0);
+                        const v_int32   visz = vx_setall_s32(sz - 1);
+
+                        x = 0;
+                        for( ; x <= imsize.width - nlanes; x += nlanes )
+                        {
+                            v_uint16 pix = vx_load(&p[x]);
+                            v_uint32 lo32, hi32;
+                            v_expand(pix, lo32, hi32);
+                            v_float32 flo = v_cvt_f32(v_reinterpret_as_s32(lo32));
+                            v_float32 fhi = v_cvt_f32(v_reinterpret_as_s32(hi32));
+                            v_uint32 rlo = v_reinterpret_as_u32(v_and(v_ge(flo, vlo), v_lt(flo, vhi)));
+                            v_uint32 rhi = v_reinterpret_as_u32(v_and(v_ge(fhi, vlo), v_lt(fhi, vhi)));
+
+                            v_int32 idx_lo = v_max(vi0, v_min(visz, v_floor(v_fma(flo, va, vb))));
+                            v_int32 idx_hi = v_max(vi0, v_min(visz, v_floor(v_fma(fhi, va, vb))));
+
+                            int idxbuf[2 * VTraits<v_int32>::max_nlanes];
+                            v_store(idxbuf, idx_lo);
+                            v_store(idxbuf + nlanes / 2, idx_hi);
+
+                            if( v_check_all(v_reinterpret_as_s32(rlo)) && v_check_all(v_reinterpret_as_s32(rhi)) )
+                            {
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]]++;
+                            }
+                            else
+                            {
+                                int deltabuf[2 * VTraits<v_int32>::max_nlanes];
+                                v_store(deltabuf, v_reinterpret_as_s32(rlo));
+                                v_store(deltabuf + nlanes / 2, v_reinterpret_as_s32(rhi));
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]] += (deltabuf[k] != 0);
+                            }
+                        }
+                        for( ; x < imsize.width; x++ )
+                        {
+                            double v0 = (double)p[x];
+                            int delta = int(v0_lo <= v0) & int(v0 < v0_hi);
+                            int idx   = CV_CLAMP_INT(cvFloor(v0*a + b), 0, sz-1);
+                            ((int*)H)[idx] += delta;
+                        }
+                        p0 = (const T*)(p + imsize.width);
+                    }
+                    else
+#endif
+                        for( x = 0; x < imsize.width; x++, p0 += d0 )
+                        {
+                            double v0 = (double)*p0;
+                            int idx = cvFloor(v0*a + b);
+                            if (v0 < v0_lo || v0 >= v0_hi)
+                                continue;
+                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+                            CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                            ((int*)H)[idx]++;
+                        }
+78:std::ostream& operator << (std::ostream& out, Ptr<Formatted> fmtd)
+87:std::ostream& operator << (std::ostream& out, const Mat& mtx)
+93:std::ostream& operator << (std::ostream& out, const UMat& m)
+99:std::ostream& operator << (std::ostream& out, const Complex<_Tp>& c)
+105:std::ostream& operator << (std::ostream& out, const std::vector<Point_<_Tp> >& vec)
+112:std::ostream& operator << (std::ostream& out, const std::vector<Point3_<_Tp> >& vec)
+119:std::ostream& operator << (std::ostream& out, const Matx<_Tp, m, n>& matx)
+125:std::ostream& operator << (std::ostream& out, const Point_<_Tp>& p)
+132:std::ostream& operator << (std::ostream& out, const Point3_<_Tp>& p)
+139:std::ostream& operator << (std::ostream& out, const Vec<_Tp, n>& vec)
