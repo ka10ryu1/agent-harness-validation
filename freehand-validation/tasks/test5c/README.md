@@ -26,9 +26,9 @@ tasks/test5c/seed/make_repo.sh --clean    # 仕込みなし（量の確認用）
 python3 tasks/test5c/seed/make_key.py     # 正解表
 # 量の確認（仕込みなし、採点なし）
 T5C_CLEAN=1 scripts/run_test5c.sh test5c-vol-F-astra-r2 freehand
-# 本番
-scripts/run_test5c.sh test5c-F-astra-r1 freehand
-scripts/run_test5c.sh test5c-D-codex-astra-r1 codex
+# 本番（表示上の上限 128k、DESIGN §4.5）
+CTX_WINDOW=128000 scripts/run_test5c.sh test5c-F-astra-ctx128k-r1 freehand
+CTX_WINDOW=128000 scripts/run_test5c.sh test5c-D-codex-astra-ctx128k-r1 codex
 ```
 
 実行後、ランナーが `behavior.py` と `evaluate.py`（1 段目）を、この順に回す。

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q19-F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 834,
+      "severity": "minor",
+      "category": "performance",
+      "title": "高速経路でもブロック全体の一時領域を先に確保する",
+      "description": "memset 分岐で必要なのは変換後の 1 画素のみだが、十分大きい入力では BLOCK_SIZE+32 バイトの AutoBuffer を毎回作る。8 ビット用の小さい画素バッファで判定し、展開用の確保をフォールバックまで遅延できる。"
+    }
+  ]
+}

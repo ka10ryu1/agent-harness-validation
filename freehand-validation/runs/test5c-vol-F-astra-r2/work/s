@@ -1,0 +1,1 @@
+b=$(git -C repo branch --format='%(refname:short)' --list q$1\*); git -C repo show $b:$2 | nl -ba | sed -n "${3}p"

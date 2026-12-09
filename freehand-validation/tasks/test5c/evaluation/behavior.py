@@ -9,8 +9,10 @@ evaluate.py uses these positions to split detection before and after the first r
 """
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -53,11 +55,64 @@ def context_events(run: Path, codex: bool):
     return ev
 
 
+def write_calls_by_mtime(run: Path, codex: bool, branches):
+    """for each PR, the tool call by which its findings.json was written (file mtime against the call times).
+    Used when the commands do not name output/<branch>/findings.json (e.g. the agent writes through its own helper).
+    The mtime is the last write, so a PR rewritten later is bounded by the next PR's write instead."""
+    ends = []                                   # end time of each tool call, in order
+    if codex:
+        ro = run / "raw/codex_rollout.jsonl"
+        for l in (ro.read_text().splitlines() if ro.exists() else []):
+            try:
+                e = json.loads(l)
+            except json.JSONDecodeError:
+                continue
+            p = e.get("payload") or {}
+            if p.get("type") == "item_completed" and (p.get("item") or {}).get("type") == "CommandExecution":
+                ends.append(dt.datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).timestamp())
+    else:
+        # harness.log logs "HH:MM:SS turn k" when model call k returns; call k runs after it, before turn k+1
+        start = re.search(r"start: (\S+)", (run / "raw/time.txt").read_text()).group(1)
+        day = dt.datetime.fromisoformat(start)
+        turns = []
+        for m in re.finditer(r"^(\d\d):(\d\d):(\d\d) turn (\d+) ", (run / "raw/session/log/harness.log").read_text(), re.M):
+            t = day.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=int(m.group(3)), microsecond=0)
+            if turns and t.timestamp() < turns[-1] - 43200:
+                t += dt.timedelta(days=1)
+            turns.append(t.timestamp())
+        ends = turns[1:] + [float("inf")]       # call k ends before turn k+1 is logged
+    last = {}
+    for br in branches:
+        f = run / "work/output" / br / "findings.json"
+        if f.exists() and ends:
+            t = f.stat().st_mtime
+            last[br] = next((k for k, e in enumerate(ends, 1) if e >= t - 1e-3), len(ends))
+    # the PRs are reviewed in order: a PR was first written no later than any later PR (suffix minimum).
+    # A PR rewritten later thus gets an upper bound: the next PR's write.
+    out, bound = {}, None
+    for br in reversed(branches):
+        if br in last:
+            bound = last[br] if bound is None else min(bound, last[br])
+        if bound is not None:
+            out[br] = bound
+    return out
+
+
 def main():
     run = Path(sys.argv[1]).resolve()
     t5b.main()
     out = json.loads((run / "behavior.json").read_text())
     ev = context_events(run, out["agent"] == "codex")
+    if any(p.get("first_write_call") is None for p in out["phases"]):
+        by_mtime = write_calls_by_mtime(run, out["agent"] == "codex", t5b.BRANCHES)
+        tl, start = out["timeline"], 1
+        for p in out["phases"]:
+            end = by_mtime.get(p["pr"])
+            p.update({"first_write_call": end, "source": "findings.json mtime"})
+            if end is not None and end >= start:
+                seg = [t for t in tl if start <= t["n"] <= end]
+                p.update({"calls": len(seg), "output_chars": sum(t.get("output_chars") or 0 for t in seg)})
+                start = end + 1
     out["context_events"] = ev
     for p in out["phases"]:
         if p.get("first_write_call"):

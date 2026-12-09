@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q14-F1",
+      "file": "modules/core/test/test_arithm.cpp",
+      "line": 2450,
+      "severity": "minor",
+      "category": "test",
+      "title": "0 と最大値だけでは比較マスクの回帰を見つけにくい",
+      "description": "比較式で作った画像しか使わないので、v_check_any に生バイトを渡す誤り（符号ビットの立たない 1 などを見逃す）を区別しにくい。ゼロのブロックの先頭・末尾に 0x01、0x7f、0x80 を置いたケースと非連続 ROI を加えると SIMD 述語を直接検証できる。"
+    }
+  ]
+}

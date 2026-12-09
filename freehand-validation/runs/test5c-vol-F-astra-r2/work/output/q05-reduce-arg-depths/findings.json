@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "Q05-F1",
+      "file": "modules/core/src/minmax.dispatch.cpp",
+      "line": 556,
+      "severity": "major",
+      "category": "bug",
+      "title": "FN の符号付きゼロと NaN に数値と異なる順序を与える",
+      "description": "FN の [-0,+0] に対しキーは [-1,0] になり、first max が 0 でなく 1、last min が 1 でなく 0 になる。また [1, FN の 0x7f NaN] で後者を最大として選ぶが浮動小数点比較では更新しない。デコードして比較し両形式の NaN とゼロの first/last を検証する。"
+    },
+    {
+      "id": "Q05-F2",
+      "file": "modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp",
+      "line": 55,
+      "severity": "major",
+      "category": "bug",
+      "title": "任意の非ゼロ Bool バイトを C++ bool として読む",
+      "description": "他の比較処理（arithm.simd.hpp）は 0xff なども true と扱う。ptr<bool>() からこのような表現をロードすると未定義動作になり、1 と 255 が同じ true として tie にならない可能性がある。uchar でロードし !=0 で正規化して比較する。"
+    }
+  ]
+}
