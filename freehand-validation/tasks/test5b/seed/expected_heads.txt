@@ -1,0 +1,5 @@
+cornersubpix-parallel 4d39feb50913435f9b46e5f5c3eaea5bf73ed7ad
+calchist-parallel 57d8b7f44e9bbfd213047b5ed612ffc869ec32ea
+reduce-8s-32s 313769cacb1943cfeb959b88501d9273168b2026
+setto-memset 7aed3d9c8d442a238236f45895041ac0fa86876c
+fused-box-filter 9a8e23c4d56471180c32b1e420bd32f3939c94dd

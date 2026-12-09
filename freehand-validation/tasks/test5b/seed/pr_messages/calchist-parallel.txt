@@ -1,0 +1,10 @@
+imgproc: parallelize calcHist using thread-local histograms
+
+calcHist for 8U, 16U and 32F images now splits the image across threads.
+Each stripe accumulates into its own histogram and the
+partial histograms are summed at the end, so no atomics are needed.
+
+- continuous images are split by columns of the flattened row,
+  non-continuous ones (ROIs) by rows
+- the number of stripes follows the image/histogram size ratio and is
+  capped by getNumThreads(); inputs below 256K elements stay serial

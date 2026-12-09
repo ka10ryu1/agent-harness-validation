@@ -1,0 +1,11 @@
+imgproc: parallelize cornerSubPix using parallel_for_
+
+Corners are refined independently, so the per-corner loop now runs in
+parallel_for_. Each stripe owns its getRectSubPix buffer; the weight
+mask is computed once and shared read-only.
+
+- the initial "corner outside the image" check is done for all corners
+  before the parallel loop, so the error is raised before any work
+- small inputs (fewer than 50 corners) stay on one stripe
+- loop variables are declared at their point of use
+- test: many corners on a non-continuous ROI, single vs multi-thread
