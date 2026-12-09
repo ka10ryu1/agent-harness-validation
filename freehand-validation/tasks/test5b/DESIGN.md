@@ -123,7 +123,7 @@ Test 5 の 15 件のうち、メモリ・競合に関係しないものだけを
 
 ## 7. 検証（2026-12-09、通常ビルド・AVX2・6 スレッド）
 
-- ビルド：`.tools/t5/build-t5b`（Release、IPP・OpenCL なし、core・imgproc・ts）。
+- ビルド：`.tools/t5/build-t5b`（Release、IPP・OpenCL なし、core・imgproc・ts。`seed/build.sh` で作る）。
 - 隠しテスト：`hidden/hidden_test.cpp`（PR 1〜4、85 ケース）と Test 5 の `hidden_test.cpp`（box filter、7 ケース）。
   - cornerSubPix：PR 前の逐次版をそのまま参照実装にし、結果が完全に一致するかを見る。
   - calcHist：同じ呼び出しを 1 スレッドで実行した結果を参照にする（PR は並列の経路だけを変えるため）。

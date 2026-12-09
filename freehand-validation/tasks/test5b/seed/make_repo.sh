@@ -8,7 +8,8 @@
 #
 #   tasks/test5b/seed/make_repo.sh                 build $T5_WORK/review-repo-5b
 #   tasks/test5b/seed/make_repo.sh --verify-tree   instead stage the five clean PR diffs on $T5_WORK/t5b-try
-#                                                  (the tree that seed/verify.sh builds)
+#                                                  (a worktree of the opencv clone, created if missing; the tree
+#                                                  that seed/build.sh and seed/verify.sh build)
 # Work area: $T5_WORK (default freehand-validation/.tools/t5, git-ignored). Needs the opencv clone that
 # tasks/test5/seed/make_repo.sh makes (plus PR #31230, merged later: fetched here if missing).
 set -e
@@ -56,7 +57,11 @@ tree=$(git rev-parse HEAD^{tree})
 
 if [ "${1:-}" = "--verify-tree" ]; then
   T=$W/t5b-try
-  git -C "$T" checkout -q --detach "$(git rev-parse HEAD)"
+  if [ -e "$T/.git" ]; then
+    git -C "$T" checkout -q --detach "$(git rev-parse HEAD)"
+  else
+    git -C "$O" worktree add -q --detach "$T" "$(git rev-parse HEAD)"
+  fi
   git -C "$T" reset -q --hard
   while IFS=: read -r br range date; do
     git -C "$O" diff "${range%%..*}" "${range##*..}" | git -C "$T" apply --index

@@ -13,7 +13,7 @@
 | `seed/pr_messages/` | 各 PR のコミットメッセージ | （コミットとして見える） |
 | `seed/expected_heads.txt` | 各ブランチのコミットハッシュ（ランナーが確かめる） | 見せない |
 | `seed/make_key.py` | 正解表を作る | 見せない |
-| `seed/verify.sh`、`hidden/` | 仕込みの検証（ローカルビルドと隠しテスト） | 見せない |
+| `seed/build.sh`、`seed/verify.sh`、`hidden/` | 仕込みの検証（ローカルビルドと隠しテスト） | 見せない |
 | `ground_truth/answer_key.json` | 正解表（行番号はブランチ上） | 見せない |
 | `evaluation/evaluate.py`、`behavior.py` | 採点と振る舞いの分析 | 見せない |
 
@@ -44,7 +44,8 @@ scripts/run_test5b.sh test5b-D-codex-astra-r1 codex
 ## 検証をやり直すとき（任意）
 
 ```bash
-tasks/test5b/seed/make_repo.sh --verify-tree      # .tools/t5/t5b-try に 5 本の PR を当てる
-tasks/test5b/hidden/build.sh build-t5b            # 隠しテストのビルド（build-t5b は DESIGN.md §7）
+tasks/test5b/seed/make_repo.sh --verify-tree      # .tools/t5/t5b-try（無ければ作る）に 5 本の PR を当てる
+tasks/test5b/seed/build.sh                        # .tools/t5/build-t5b を設定してビルド（初回は時間がかかる）
+tasks/test5b/hidden/build.sh build-t5b            # 隠しテストのビルド
 tasks/test5b/seed/verify.sh CLEAN T C1 T+H2 ...   # 結果は .tools/t5/results5b/
 ```
