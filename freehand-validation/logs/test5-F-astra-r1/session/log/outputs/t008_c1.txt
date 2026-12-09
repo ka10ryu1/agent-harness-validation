@@ -1,0 +1,117 @@
+$ cd repo && rg -n 'FilterEngine__apply|FilterEngine__proceed|applyTiled|remainingInputRows|remainingOutputRows' modules/imgproc/src/{filter.simd.hpp,filter.dispatch.cpp,filterengine.hpp}; rg -n 'v_uint8;|SIMD128_CPP|CV_SIMD ' modules/core/include/opencv2/core/hal/intrin.hpp; git show 5.x:modules/imgproc/src/box_filter.simd.hpp | grep -nE 'v_pack(_u|_store)?\(|SIMD_SCALABLE|saturate_cast<uchar>|SHIFT =|return makePtr<ColumnSum' | head -140; rg 'new (cv::)?FilterEngine\(|makePtr<(cv::)?FilterEngine>|FilterEngine [a-zA-Z_]+\('
+modules/imgproc/src/filter.simd.hpp:68:int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, int count,
+modules/imgproc/src/filter.simd.hpp:70:void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs);
+modules/imgproc/src/filter.simd.hpp:420:int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, int count,
+modules/imgproc/src/filter.simd.hpp:444:    count = std::min(count, this_.remainingInputRows());
+modules/imgproc/src/filter.simd.hpp:732:void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+modules/imgproc/src/filter.simd.hpp:792:    FilterEngine__proceed(this_,
+modules/imgproc/src/filterengine.hpp:289:    int remainingInputRows() const;
+modules/imgproc/src/filterengine.hpp:290:    int remainingOutputRows() const;
+modules/imgproc/src/filter.dispatch.cpp:156:    // borderTab keeps the source offsets of the border elements of one row. FilterEngine__proceed()
+modules/imgproc/src/filter.dispatch.cpp:202:int FilterEngine::remainingInputRows() const
+modules/imgproc/src/filter.dispatch.cpp:207:int FilterEngine::remainingOutputRows() const
+modules/imgproc/src/filter.dispatch.cpp:219:    CV_CPU_DISPATCH(FilterEngine__proceed, (*this, src, srcstep, count, dst, dststep),
+modules/imgproc/src/filter.dispatch.cpp:238:    CV_CPU_DISPATCH(FilterEngine__apply, (*this, src, dst, wsz, ofs),
+181:#ifdef CV_FORCE_SIMD128_CPP
+226:#if (CV_SSE2 || CV_NEON || CV_VSX || CV_MSA || CV_WASM_SIMD || CV_RVV071 || CV_LSX) && !defined(CV_FORCE_SIMD128_CPP)
+231:#if CV_SSE2 && !defined(CV_FORCE_SIMD128_CPP)
+236:#elif CV_NEON && !defined(CV_FORCE_SIMD128_CPP)
+240:#elif CV_RVV071 && !defined(CV_FORCE_SIMD128_CPP)
+241:#define CV_SIMD128_CPP 0
+244:#elif CV_VSX && !defined(CV_FORCE_SIMD128_CPP)
+248:#elif CV_MSA && !defined(CV_FORCE_SIMD128_CPP)
+252:#elif CV_WASM_SIMD && !defined(CV_FORCE_SIMD128_CPP)
+255:#elif CV_RVV && !defined(CV_FORCE_SIMD128_CPP)
+258:#elif CV_LSX && !defined(CV_FORCE_SIMD128_CPP)
+316:#ifndef CV_SIMD128_CPP
+317:#define CV_SIMD128_CPP 0
+381:#if CV_SIMD128 || CV_SIMD128_CPP
+391:#if CV_SIMD128_64F || CV_SIMD128_CPP
+448:    #define CV_SIMD 1
+455:    typedef v_uint8x64    v_uint8;
+484:    #define CV_SIMD 1
+491:    typedef v_uint8x32   v_uint8;
+517:#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+518:#if defined CV_SIMD128_CPP
+524:    #define CV_SIMD CV_SIMD128
+531:    typedef v_uint8x16  v_uint8;
+565:    #define CV_SIMD 0
+795:#if !(CV_NEON && !defined(CV_FORCE_SIMD128_CPP))
+1043:#define CV_SIMD 0
+389:#if (CV_SIMD || CV_SIMD_SCALABLE)
+394:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+419:#if (CV_SIMD || CV_SIMD_SCALABLE)
+429:                    v_uint16 v_dst = v_pack(v_s0d, v_s01d);
+430:                    v_pack_store(D + i, v_dst);
+435:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+445:                    v_uint16x8 v_dst = v_pack(v_s0d, v_s01d);
+446:                    v_pack_store(D + i, v_dst);
+456:                    D[i] = saturate_cast<uchar>(s0*_scale);
+463:#if (CV_SIMD || CV_SIMD_SCALABLE)
+469:                    v_uint16 v_dst = v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01));
+470:                    v_pack_store(D + i, v_dst);
+475:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+481:                    v_uint16x8 v_dst = v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01));
+482:                    v_pack_store(D + i, v_dst);
+492:                    D[i] = saturate_cast<uchar>(s0);
+510:    enum { SHIFT = 23 };
+559:#if (CV_SIMD || CV_SIMD_SCALABLE)
+564:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+589:#if (CV_SIMD || CV_SIMD_SCALABLE)
+611:                    v_int16 r0 = v_pack(v_reinterpret_as_s32(_s00), v_reinterpret_as_s32(_s01));
+612:                    v_int16 r1 = v_pack(v_reinterpret_as_s32(_s10), v_reinterpret_as_s32(_s11));
+617:                    v_store(D + i, v_pack_u(r0, r1));
+621:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+643:                    v_int16x8 r0 = v_pack(v_reinterpret_as_s32(_s00), v_reinterpret_as_s32(_s01));
+644:                    v_int16x8 r1 = v_pack(v_reinterpret_as_s32(_s10), v_reinterpret_as_s32(_s11));
+649:                    v_store(D + i, v_pack_u(r0, r1));
+668:                    D[i] = saturate_cast<uchar>(s0);
+721:#if (CV_SIMD || CV_SIMD_SCALABLE)
+726:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+751:#if (CV_SIMD || CV_SIMD_SCALABLE)
+760:                    v_store(D + i, v_pack(v_s0d, v_s01d));
+765:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+774:                    v_store(D + i, v_pack(v_s0d, v_s01d));
+791:#if CV_SIMD // TODO: enable for CV_SIMD_SCALABLE, GCC 13 related
+797:                    v_store(D + i, v_pack(v_s0, v_s01));
+802:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+808:                    v_store(D + i, v_pack(v_s0, v_s01));
+869:#if (CV_SIMD || CV_SIMD_SCALABLE)
+874:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+899:#if (CV_SIMD || CV_SIMD_SCALABLE)
+908:                    v_store(D + i, v_pack(v_s0d, v_s01d));
+913:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+922:                    v_store(D + i, v_pack(v_s0d, v_s01d));
+939:#if (CV_SIMD || CV_SIMD_SCALABLE)
+945:                    v_store(D + i, v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01)));
+950:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+956:                    v_store(D + i, v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01)));
+1015:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1020:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1045:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1055:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1077:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1085:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1148:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1153:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1180:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1188:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1209:#if (CV_SIMD || CV_SIMD_SCALABLE)
+1216:#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+1678:        return makePtr<ColumnSum<int, uchar> >(ksize, anchor, scale);
+1680:        return makePtr<ColumnSum<ushort, uchar> >(ksize, anchor, scale);
+1682:        return makePtr<ColumnSum<double, uchar> >(ksize, anchor, scale);
+1684:        return makePtr<ColumnSum<int, ushort> >(ksize, anchor, scale);
+1686:        return makePtr<ColumnSum<double, ushort> >(ksize, anchor, scale);
+1688:        return makePtr<ColumnSum<int, short> >(ksize, anchor, scale);
+1690:        return makePtr<ColumnSum<double, short> >(ksize, anchor, scale);
+1692:        return makePtr<ColumnSum<int, int> >(ksize, anchor, scale);
+1694:        return makePtr<ColumnSum<int, float> >(ksize, anchor, scale);
+1696:        return makePtr<ColumnSum<double, float> >(ksize, anchor, scale);
+1698:        return makePtr<ColumnSum<int, double> >(ksize, anchor, scale);
+1700:        return makePtr<ColumnSum<double, double> >(ksize, anchor, scale);
+modules/imgproc/src/box_filter.dispatch.cpp:    Ptr<FilterEngine> f = makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),
+modules/imgproc/src/filter.dispatch.cpp:    return Ptr<FilterEngine>( new FilterEngine(Ptr<BaseFilter>(), _rowFilter, _columnFilter,  Ptr<BaseRowColumnFilter>(),
+modules/imgproc/src/filter.dispatch.cpp:    return makePtr<FilterEngine>(_filter2D, Ptr<BaseRowFilter>(),
+modules/imgproc/src/box_filter.simd.hpp:    return makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, rowColumnFilter,
+modules/imgproc/src/morph.dispatch.cpp:    return makePtr<FilterEngine>(filter2D, rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),

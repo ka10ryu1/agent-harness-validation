@@ -1,0 +1,311 @@
+$ cd repo && git show 5.x:modules/imgproc/src/box_filter.simd.hpp | sed -n '1710,1795p'; sed -n '1160,1198p' modules/core/include/opencv2/core/utility.hpp; sed -n '50,150p' modules/imgproc/src/filterengine.hpp; rg -n 'remainingInputRows\(|remainingOutputRows\(' --glob '!**/filter.dispatch.cpp'; sed -n '113,193p' modules/imgproc/src/filter.dispatch.cpp; rg -n 'struct MatStep|depthMask|DEPTH_MASK.*16' modules/imgproc/src/box_filter.dispatch.cpp
+{
+    CV_INSTRUMENT_REGION();
+
+    int sdepth = CV_MAT_DEPTH(srcType);
+    int cn = CV_MAT_CN(srcType), sumType = CV_64F;
+    if( sdepth == CV_8U && CV_MAT_DEPTH(dstType) == CV_8U &&
+        ksize.width*ksize.height <= 256 )
+        sumType = CV_16U;
+    else if( sdepth <= CV_32S && (!normalize ||
+        ksize.width*ksize.height <= (sdepth == CV_8U ? (1<<23) :
+            sdepth == CV_16U ? (1 << 15) : (1 << 16))) )
+        sumType = CV_32S;
+    sumType = CV_MAKETYPE( sumType, cn );
+
+    Ptr<BaseRowFilter> rowFilter = getRowSumFilter(srcType, sumType, ksize.width, anchor.x );
+    Ptr<BaseColumnFilter> columnFilter = getColumnSumFilter(sumType,
+        dstType, ksize.height, anchor.y, normalize ? 1./(ksize.width*ksize.height) : 1);
+
+    return makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter,
+           srcType, dstType, sumType, borderType );
+}
+
+void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+    const Size &wsz, const Point &ofs, bool normalize, int borderType)
+{
+    CV_INSTRUMENT_REGION();
+
+    int cn = CV_MAT_CN(src.type()), sumType = CV_64F;
+    sumType = CV_MAKETYPE( sumType, cn );
+
+    CV_Assert( CV_MAT_CN(src.type()) == CV_MAT_CN(dst.type()) );
+    int sdepth = CV_MAT_DEPTH(sumType), ddepth = CV_MAT_DEPTH(dst.type());
+
+    if( anchor.x < 0 )
+        anchor.x = ksize.width/2;
+
+    if( anchor.y < 0 )
+        anchor.y = ksize.height/2;
+
+    double scale = normalize ? 1./(ksize.width*ksize.height) : 1;
+    bool inplace = src.data == dst.data;
+
+    if( ddepth == CV_32F && sdepth == CV_64F )
+        BlockSum<double, float> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else if( ddepth == CV_64F && sdepth == CV_64F )
+        BlockSum<double, double> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else
+        CV_Error_( cv::Error::StsNotImplemented,
+            ("Unsupported combination of sum format (=%d), and destination format (=%d)",
+            sumType, dst.type()));
+}
+
+/****************************************************************************************\
+                                    Squared Box Filter
+\****************************************************************************************/
+namespace {
+
+template<typename T, typename ST>
+struct SqrRowSum :
+        public BaseRowFilter
+{
+    SqrRowSum( int _ksize, int _anchor )
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+    }
+
+    bool isStateless() const CV_OVERRIDE { return true; }
+
+    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+    {
+        CV_INSTRUMENT_REGION();
+
+        const T* S = (const T*)src;
+        ST* D = (ST*)dst;
+        int i = 0, k, ksz_cn = ksize*cn;
+
+        width = (width - 1)*cn;
+        for( k = 0; k < cn; k++, S++, D++ )
+        {
+            ST s = 0;
+            for( i = 0; i < ksz_cn; i += cn )
+            {
+                ST val = (ST)S[i];
+                s += val*val;
+            }
+AutoBuffer<_Tp, fixed_size>::reserve(size_t _cap)
+{
+    if( _cap <= cap )       // never shrink; _cap > cap implies _cap > fixed_size, so always heap
+        return;
+    _Tp* prevptr = ptr;
+    ptr = new _Tp[_cap];
+    // only the LIVE elements [0, sz) are copied - for trivial types the inline buf tail beyond sz
+    // is intentionally raw (AutoBuffer is a scratch buffer), which gcc's -Wmaybe-uninitialized
+    // cannot prove when it inlines a grow-from-inline-storage call chain; the annotation below
+    // documents exactly that, it does not change behavior
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+    for( size_t i = 0; i < sz; i++ )    // preserve the live elements
+        ptr[i] = prevptr[i];
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+    if( prevptr != buf )
+        delete[] prevptr;
+    cap = _cap;
+}
+
+template<typename _Tp, size_t fixed_size> inline void
+AutoBuffer<_Tp, fixed_size>::resize(size_t _size)
+{
+    if(_size <= sz)         // shrink: keep the capacity and the surviving content
+    {
+        sz = _size;
+        return;
+    }
+    if(_size > cap)         // grow with geometric slack (like push_back) so incremental
+        reserve(cap + cap/2 > _size ? cap + cap/2 : _size);   // resize(size()+delta) loops don't realloc every step
+    sz = _size;
+    // !!! DO NOT ADD ANY INITIALIZATION OF THE NEW TAIL HERE (e.g. `for(i=sz..) ptr[i]=_Tp();`) !!!
+    // AutoBuffer IS A RAW SCRATCH BUFFER. Value-initializing the tail zero-fills it on EVERY grow, which
+    // silently dominates the cost of small allocations (measured: ~1.2us per few-KB resize) and there is
+    // NOTHING to init anyway - callers write before they read. Class-type elements are already
+enum
+{
+    KERNEL_GENERAL      = 0, // the kernel is generic. No any type of symmetry or other properties.
+    KERNEL_SYMMETRICAL  = 1, // kernel[i] == kernel[ksize-i-1] , and the anchor is at the center
+    KERNEL_ASYMMETRICAL = 2, // kernel[i] == -kernel[ksize-i-1] , and the anchor is at the center
+    KERNEL_SMOOTH       = 4, // all the kernel elements are non-negative and summed to 1
+    KERNEL_INTEGER      = 8  // all the kernel coefficients are integer numbers
+};
+
+/*!
+ The Base Class for 1D or Row-wise Filters
+
+ This is the base class for linear or non-linear filters that process 1D data.
+ In particular, such filters are used for the "horizontal" filtering parts in separable filters.
+
+ Several functions in OpenCV return Ptr<BaseRowFilter> for the specific types of filters,
+ and those pointers can be used directly or within cv::FilterEngine.
+*/
+class BaseRowFilter
+{
+public:
+    //! the default constructor
+    BaseRowFilter();
+    //! the destructor
+    virtual ~BaseRowFilter();
+    //! the filtering operator. Must be overridden in the derived classes. The horizontal border interpolation is done outside of the class.
+    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) = 0;
+    //! returns true if the filter holds no mutable state between calls (safe for concurrent tile-parallel invocation)
+    virtual bool isStateless() const { return false; }
+
+    int ksize;
+    int anchor;
+};
+
+
+/*!
+ The Base Class for Column-wise Filters
+
+ This is the base class for linear or non-linear filters that process columns of 2D arrays.
+ Such filters are used for the "vertical" filtering parts in separable filters.
+
+ Several functions in OpenCV return Ptr<BaseColumnFilter> for the specific types of filters,
+ and those pointers can be used directly or within cv::FilterEngine.
+
+ Unlike cv::BaseRowFilter, cv::BaseColumnFilter may have some context information,
+ i.e. box filter keeps the sliding sum of elements. To reset the state BaseColumnFilter::reset()
+ must be called (e.g. the method is called by cv::FilterEngine)
+ */
+class BaseColumnFilter
+{
+public:
+    //! the default constructor
+    BaseColumnFilter();
+    //! the destructor
+    virtual ~BaseColumnFilter();
+    //! the filtering operator. Must be overridden in the derived classes. The vertical border interpolation is done outside of the class.
+    virtual void operator()(const uchar** src, uchar* dst, int dststep, int dstcount, int width) = 0;
+    //! resets the internal buffers, if any
+    virtual void reset();
+    //! returns true if the filter holds no mutable state between calls (safe for concurrent tile-parallel invocation)
+    virtual bool isStateless() const { return false; }
+
+    int ksize;
+    int anchor;
+};
+
+/*!
+ The Base Class for Row-Column Filters
+
+ This is the base class for linear or non-linear filters that process both rows and columns of 2D arrays.
+ Such filters are used for smaller kernels 3x3 and 5x5 with combined separable Row filtering followed by Column filtering without intermediate buffer.
+
+ Several functions in OpenCV return Ptr<BaseRowColumnFilter> for the specific types of filters,
+ and those pointers can be used directly or within cv::FilterEngine.
+
+ Unlike cv::BaseFilter, cv::BaseRowColumnFilter takes separable packed row and column kernels instead of full 2D kernel.
+ */
+class BaseRowColumnFilter
+{
+public:
+    //! the default constructor
+    BaseRowColumnFilter();
+    //! the destructor
+    virtual ~BaseRowColumnFilter();
+    //! the filtering operator. Must be overridden in the derived classes. All border interpolation is done outside of the class.
+    virtual void operator()(const uchar* src, uchar* dst, int src_stride, int dst_stride, int width, int height, int cn) = 0;
+    //! resets the internal buffers, if any
+    virtual void reset();
+
+    int ksize;
+    int anchor;
+    //! narrower rows (in elements, width*cn) are filtered by the separable row and column filters instead
+    int minWidth;
+};
+
+/*!
+ The Base Class for Non-Separable 2D Filters.
+
+ This is the base class for linear or non-linear 2D filters.
+
+ Several functions in OpenCV return Ptr<BaseFilter> for the specific types of filters,
+modules/imgproc/src/filter.simd.hpp:444:    count = std::min(count, this_.remainingInputRows());
+modules/imgproc/src/filterengine.hpp:289:    int remainingInputRows() const;
+modules/imgproc/src/filterengine.hpp:290:    int remainingOutputRows() const;
+                         const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+                         int _srcType, int _dstType, int _bufType,
+                         int _rowBorderType, int _columnBorderType,
+                         const Scalar& _borderValue )
+{
+    _srcType = CV_MAT_TYPE(_srcType);
+    _bufType = CV_MAT_TYPE(_bufType);
+    _dstType = CV_MAT_TYPE(_dstType);
+
+    srcType = _srcType;
+    int srcElemSize = (int)getElemSize(srcType);
+    dstType = _dstType;
+    bufType = _bufType;
+
+    filter2D = _filter2D;
+    rowFilter = _rowFilter;
+    columnFilter = _columnFilter;
+    rowColumnFilter = _rowColumnFilter;
+
+    if( _columnBorderType < 0 )
+        _columnBorderType = _rowBorderType;
+
+    rowBorderType = _rowBorderType;
+    columnBorderType = _columnBorderType;
+
+    CV_Assert( columnBorderType != BORDER_WRAP );
+
+    if( isSeparable() )
+    {
+        CV_Assert( rowFilter && columnFilter );
+        ksize = Size(rowFilter->ksize, columnFilter->ksize);
+        anchor = Point(rowFilter->anchor, columnFilter->anchor);
+    }
+    else
+    {
+        CV_Assert( bufType == srcType );
+        ksize = filter2D->ksize;
+        anchor = filter2D->anchor;
+    }
+
+    CV_Assert( 0 <= anchor.x && anchor.x < ksize.width &&
+               0 <= anchor.y && anchor.y < ksize.height );
+
+    // borderTab keeps the source offsets of the border elements of one row. FilterEngine__proceed()
+    // reads them as int offsets when borderElemSize*sizeof(int) is the element size, and as byte
+    // offsets in all other cases. An element whose channel type is smaller than int uses the byte
+    // form, so borderElemSize is the full element size in bytes there.
+    borderElemSize = CV_ELEM_SIZE1(srcType) >= (int)sizeof(int) ?
+                     srcElemSize/(int)sizeof(int) : srcElemSize;
+    int borderLength = std::max(ksize.width - 1, 1);
+    borderTab.resize(borderLength*borderElemSize);
+
+    maxWidth = bufStep = 0;
+    constBorderRow.clear();
+
+    if( rowBorderType == BORDER_CONSTANT || columnBorderType == BORDER_CONSTANT )
+    {
+        constBorderValue.resize(srcElemSize*borderLength);
+        int srcType1 = CV_MAKETYPE(CV_MAT_DEPTH(srcType), MIN(CV_MAT_CN(srcType), 4));
+        scalarToRawData(_borderValue, &constBorderValue[0], srcType1,
+                        borderLength*CV_MAT_CN(srcType));
+    }
+
+    wholeSize = Size(-1,-1);
+}
+
+int FilterEngine::start(const Size& _wholeSize, const Size& sz, const Point& ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_Assert(!sz.empty());
+    CV_Assert(!_wholeSize.empty());
+
+    CV_CPU_DISPATCH(FilterEngine__start, (*this, _wholeSize, sz, ofs),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+
+int FilterEngine::start(const Mat& src, const Size &wsz, const Point &ofs)
+{
+    CV_INSTRUMENT_REGION();

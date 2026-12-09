@@ -1,0 +1,537 @@
+$ cd repo && nl -ba modules/imgproc/src/box_filter.simd.hpp | sed -n '325,860p'
+   325	// 3 interleaved 8-bit channels: one fold-and-store per half of the widened block.
+   326	template<typename ST> struct RowSlideCn3Ops;
+   327	
+   328	template<> struct RowSlideCn3Ops<ushort>
+   329	{
+   330	    typedef RowU16 Carry;
+   331	    static Carry bcast(ushort v) { return rowBcastU16(v); }
+   332	    static void foldStore(RowU16 na, RowU16 oa, RowU16 nb, RowU16 ob, RowU16 nc, RowU16 oc,
+   333	                          Carry& c0, Carry& c1, Carry& c2, ushort* D)
+   334	    {
+   335	        RowU16 da = rowFoldU16(v_sub_wrap(na, oa), c0);
+   336	        RowU16 db = rowFoldU16(v_sub_wrap(nb, ob), c1);
+   337	        RowU16 dc = rowFoldU16(v_sub_wrap(nc, oc), c2);
+   338	        v_store_interleave(D, da, db, dc);
+   339	    }
+   340	};
+   341	
+   342	template<> struct RowSlideCn3Ops<int>
+   343	{
+   344	    typedef RowS32 Carry;
+   345	    static Carry bcast(int v) { return rowBcastS32(v); }
+   346	    static void foldStore(RowU16 na, RowU16 oa, RowU16 nb, RowU16 ob, RowU16 nc, RowU16 oc,
+   347	                          Carry& c0, Carry& c1, Carry& c2, int* D)
+   348	    {
+   349	        RowS32 a0, a1, b0, b1, d0, d1;
+   350	        rowFoldU8S32(na, oa, c0, a0, a1);
+   351	        rowFoldU8S32(nb, ob, c1, b0, b1);
+   352	        rowFoldU8S32(nc, oc, c2, d0, d1);
+   353	        v_store_interleave(D, a0, b0, d0);
+   354	        v_store_interleave(D + kRowS32 * 3, a1, b1, d1);
+   355	    }
+   356	};
+   357	
+   358	template<typename ST>
+   359	inline void rowSlideCn3U8(const uchar* s, ST* D, int len, int kcn)
+   360	{
+   361	    typedef RowSlideCn3Ops<ST> Ops;
+   362	    ST s0 = 0, s1 = 0, s2 = 0;
+   363	    for( int i = 0; i < kcn; i += 3 )
+   364	    {
+   365	        s0 += (ST)s[i]; s1 += (ST)s[i + 1]; s2 += (ST)s[i + 2];
+   366	    }
+   367	    D[0] = s0; D[1] = s1; D[2] = s2;
+   368	    const int n = len / 3 - 1;
+   369	    int j = 0;
+   370	    typename Ops::Carry c0 = Ops::bcast(s0), c1 = Ops::bcast(s1), c2 = Ops::bcast(s2);
+   371	    for( ; j + kRowU8 <= n; j += kRowU8 )
+   372	    {
+   373	        RowU8 a, b, c, oa, ob, oc;
+   374	        v_load_deinterleave(s + j * 3 + kcn, a, b, c);
+   375	        v_load_deinterleave(s + j * 3, oa, ob, oc);
+   376	        RowU16 alo, ahi, blo, bhi, clo, chi, oalo, oahi, oblo, obhi, oclo, ochi;
+   377	        v_expand(a, alo, ahi); v_expand(b, blo, bhi); v_expand(c, clo, chi);
+   378	        v_expand(oa, oalo, oahi); v_expand(ob, oblo, obhi); v_expand(oc, oclo, ochi);
+   379	        Ops::foldStore(alo, oalo, blo, oblo, clo, oclo, c0, c1, c2, D + (j + 1) * 3);
+   380	        Ops::foldStore(ahi, oahi, bhi, obhi, chi, ochi, c0, c1, c2, D + (j + 1 + kRowS16) * 3);
+   381	    }
+   382	    s0 = v_get0(c0); s1 = v_get0(c1); s2 = v_get0(c2);
+   383	    for( ; j < n; j++ )
+   384	    {
+   385	        int i = j * 3;
+   386	        s0 += (ST)s[i + kcn] - (ST)s[i];
+   387	        s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   388	        s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   389	        D[i + 3] = s0; D[i + 4] = s1; D[i + 5] = s2;
+   390	    }
+   391	}
+   392	
+   393	// Channels stay interleaved: one pixel is 4 ushort lanes, so the per-channel
+   394	// prefix is a scan with stride 4 and the carry is the last pixel broadcast as
+   395	// one 64-bit lane.
+   396	inline void rowSlideCn4U8U16(const uchar* s, ushort* D, int len, int kcn)
+   397	{
+   398	    ushort s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   399	    for( int i = 0; i < kcn; i += 4 )
+   400	    {
+   401	        s0 += (ushort)s[i]; s1 += (ushort)s[i + 1];
+   402	        s2 += (ushort)s[i + 2]; s3 += (ushort)s[i + 3];
+   403	    }
+   404	    D[0] = s0; D[1] = s1; D[2] = s2; D[3] = s3;
+   405	    const int n = len - 4;
+   406	    int i = 0;
+   407	    const ushort initialCarry[4] = { s0, s1, s2, s3 };
+   408	    uint64 carryBits;
+   409	    memcpy(&carryBits, initialCarry, sizeof(carryBits));
+   410	    RowU16 c = rowBcastU64AsU16(carryBits);
+   411	    for( ; i + kRowS16 <= n; i += kRowS16 )
+   412	    {
+   413	        RowU16 p = rowPrefixCn4U16(v_sub_wrap(rowLdExpandU8(s + i + kcn), rowLdExpandU8(s + i)));
+   414	        v_store(D + i + 4, v_add_wrap(p, c));
+   415	        c = v_add_wrap(c, rowBcastU64AsU16(v_extract_highest(v_reinterpret_as_u64(p))));
+   416	    }
+   417	    ushort buf[kRowS16];
+   418	    v_store(buf, c);
+   419	    s0 = buf[0]; s1 = buf[1]; s2 = buf[2]; s3 = buf[3];
+   420	    for( ; i < n; i += 4 )
+   421	    {
+   422	        s0 += (ushort)s[i + kcn] - (ushort)s[i];
+   423	        s1 += (ushort)s[i + kcn + 1] - (ushort)s[i + 1];
+   424	        s2 += (ushort)s[i + kcn + 2] - (ushort)s[i + 2];
+   425	        s3 += (ushort)s[i + kcn + 3] - (ushort)s[i + 3];
+   426	        D[i + 4] = s0; D[i + 5] = s1; D[i + 6] = s2; D[i + 7] = s3;
+   427	    }
+   428	}
+   429	
+   430	// The 16S/32S 1-channel scans lose to scalar on NEON (Apple M5).
+   431	template<>
+   432	CV_BOX_NOINLINE bool RowSumSeparableSIMD<short, int>::apply(const short* s, int* D, int len, int cn, int kcn)
+   433	{
+   434	#if CV_SSE2
+   435	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   436	#endif
+   437	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   438	    return false;
+   439	}
+   440	
+   441	template<>
+   442	CV_BOX_NOINLINE bool RowSumSeparableSIMD<ushort, int>::apply(const ushort* s, int* D, int len, int cn, int kcn)
+   443	{
+   444	    if( cn == 1 ) { rowSlideScalarCn1(s, D, len, kcn); return true; }
+   445	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   446	    return false;
+   447	}
+   448	
+   449	template<>
+   450	CV_BOX_NOINLINE bool RowSumSeparableSIMD<int, int>::apply(const int* s, int* D, int len, int cn, int kcn)
+   451	{
+   452	#if CV_SSE2
+   453	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   454	#endif
+   455	    if( cn == 3 ) { rowSlideScalarCn3(s, D, len, kcn); return true; }
+   456	    return false;
+   457	}
+   458	
+   459	template<>
+   460	CV_BOX_NOINLINE bool RowSumSeparableSIMD<uchar, ushort>::apply(const uchar* s, ushort* D, int len, int cn, int kcn)
+   461	{
+   462	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   463	    if( cn == 3 ) { rowSlideCn3U8(s, D, len, kcn); return true; }
+   464	    if( cn == 4 ) { rowSlideCn4U8U16(s, D, len, kcn); return true; }
+   465	    return false;
+   466	}
+   467	
+   468	template<>
+   469	CV_BOX_NOINLINE bool RowSumSeparableSIMD<uchar, int>::apply(const uchar* s, int* D, int len, int cn, int kcn)
+   470	{
+   471	    if( cn == 1 ) { rowSlideCn1(s, D, len, kcn); return true; }
+   472	    if( cn == 3 ) { rowSlideCn3U8(s, D, len, kcn); return true; }
+   473	    return false;
+   474	}
+   475	
+   476	#if CV_SIMD_64F
+   477	inline v_float64 rowPrefixF64(const v_float64& a)
+   478	{
+   479	    v_float64 v = v_add(a, v_rotate_left<1>(a));
+   480	#if CV_SIMD_WIDTH >= 32
+   481	    v = v_add(v, v_rotate_left<2>(v));
+   482	#endif
+   483	#if CV_SIMD_WIDTH >= 64
+   484	    v = v_add(v, v_rotate_left<4>(v));
+   485	#endif
+   486	    return v;
+   487	}
+   488	
+   489	// Native vector width: 256-bit doubles with AVX2, 512-bit with AVX-512.
+   490	inline void rowSlideCn1F32F64(const float* S, double* D, int width, int ksz_cn)
+   491	{
+   492	    const int VF32 = VTraits<v_float32>::vlanes();
+   493	    const int VF64 = VTraits<v_float64>::vlanes();
+   494	
+   495	    int i = 0;
+   496	    v_float64 vsum0 = vx_setzero_f64(), vsum1 = vx_setzero_f64();
+   497	    for( ; i <= ksz_cn - 2*VF32; i += 2*VF32 )
+   498	    {
+   499	        v_float32 va = vx_load(S + i);
+   500	        v_float32 vb = vx_load(S + i + VF32);
+   501	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(va), v_cvt_f64_high(va)));
+   502	        vsum1 = v_add(vsum1, v_add(v_cvt_f64(vb), v_cvt_f64_high(vb)));
+   503	    }
+   504	    for( ; i <= ksz_cn - VF32; i += VF32 )
+   505	    {
+   506	        v_float32 v = vx_load(S + i);
+   507	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(v), v_cvt_f64_high(v)));
+   508	    }
+   509	    double s = v_reduce_sum(v_add(vsum0, vsum1));
+   510	    for( ; i < ksz_cn; i++ )
+   511	        s += (double)S[i];
+   512	    D[0] = s;
+   513	
+   514	    // Both halves are scanned independently; only the final add per
+   515	    // block depends on the running sum, which keeps the carried chain short.
+   516	    int j = 0;
+   517	    for( ; j <= width - VF32; j += VF32 )
+   518	    {
+   519	        v_float32 vnew = vx_load(S + j + ksz_cn);
+   520	        v_float32 vold = vx_load(S + j);
+   521	        v_float64 vp0 = rowPrefixF64(v_sub(v_cvt_f64(vnew), v_cvt_f64(vold)));
+   522	        v_float64 vp1 = rowPrefixF64(v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold)));
+   523	        vp1 = v_add(vp1, vx_setall_f64(v_extract_highest(vp0)));
+   524	        v_float64 vc = vx_setall_f64(s);
+   525	        v_store(D + j + 1, v_add(vp0, vc));
+   526	        v_float64 vr1 = v_add(vp1, vc);
+   527	        v_store(D + j + 1 + VF64, vr1);
+   528	        s = v_extract_highest(vr1);
+   529	    }
+   530	    for( ; j < width; j++ )
+   531	    {
+   532	        s += (double)S[j + ksz_cn] - (double)S[j];
+   533	        D[j + 1] = s;
+   534	    }
+   535	}
+   536	
+   537	template<>
+   538	CV_BOX_NOINLINE bool RowSumSeparableSIMD<float, double>::apply(const float* s, double* D, int len, int cn, int kcn)
+   539	{
+   540	    if( cn == 1 ) { rowSlideCn1F32F64(s, D, len - 1, kcn); return true; }
+   541	    return false;
+   542	}
+   543	#endif // CV_SIMD_64F
+   544	#endif // CV_SIMD && !CV_SIMD_SCALABLE
+   545	
+   546	#undef CV_BOX_NOINLINE
+   547	
+   548	// 64-byte loop alignment improves performance for the 3/5-tap rows, the fused
+   549	// kernels, and the column sum.
+   550	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+   551	#pragma GCC push_options
+   552	#pragma GCC optimize("align-loops=64")
+   553	#endif
+   554	template<typename T, typename ST>
+   555	struct RowSum :
+   556	        public BaseRowFilter
+   557	{
+   558	    RowSum( int _ksize, int _anchor )
+   559	    {
+   560	        ksize = _ksize;
+   561	        anchor = _anchor;
+   562	    }
+   563	
+   564	    bool isStateless() const CV_OVERRIDE { return true; }
+   565	
+   566	    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+   567	    {
+   568	        CV_INSTRUMENT_REGION();
+   569	
+   570	        const T* s = (const T*)src;
+   571	        ST* D = (ST*)dst;
+   572	        int i = 0, k, kcn = ksize*cn;
+   573	
+   574	        int len = width*cn;
+   575	        if( ksize == 3 )
+   576	        {
+   577	            for(i = 0; i < len ; i++ )
+   578	            {
+   579	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2];
+   580	            }
+   581	        }
+   582	        else if( ksize == 5 )
+   583	        {
+   584	            for(i = 0; i < len ; i++ )
+   585	            {
+   586	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2] + (ST)s[i + cn*3] + (ST)s[i + cn*4];
+   587	            }
+   588	        }
+   589	        else if( (cn == 1 || cn == 3 || cn == 4) &&
+   590	                 RowSumSeparableSIMD<T, ST>::apply(s, D, len, cn, kcn) )
+   591	        {
+   592	        }
+   593	        else if( cn == 1 )
+   594	            rowSlideScalarCn1(s, D, len, kcn);
+   595	        else if( cn == 3 )
+   596	            rowSlideScalarCn3(s, D, len, kcn);
+   597	        else if( cn == 4 )
+   598	        {
+   599	            ST s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   600	            for( i = 0; i < kcn; i += 4 )
+   601	            {
+   602	                s0 += (ST)s[i];
+   603	                s1 += (ST)s[i+1];
+   604	                s2 += (ST)s[i+2];
+   605	                s3 += (ST)s[i+3];
+   606	            }
+   607	            D[0] = s0;
+   608	            D[1] = s1;
+   609	            D[2] = s2;
+   610	            D[3] = s3;
+   611	            for( i = 0; i < len-cn; i += 4 )
+   612	            {
+   613	                s0 += (ST)s[i + kcn] - (ST)s[i];
+   614	                s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   615	                s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   616	                s3 += (ST)s[i + kcn + 3] - (ST)s[i + 3];
+   617	                D[i+4] = s0;
+   618	                D[i+5] = s1;
+   619	                D[i+6] = s2;
+   620	                D[i+7] = s3;
+   621	            }
+   622	        }
+   623	        else
+   624	        {
+   625	            for( k = 0; k < cn; k++, s++, D++ )
+   626	            {
+   627	                ST sum = 0;
+   628	                for( i = 0; i < kcn; i += cn )
+   629	                {
+   630	                    sum += (ST)s[i];
+   631	                }
+   632	                D[0] = sum;
+   633	
+   634	                for( i = 0; i < len-cn; i += cn )
+   635	                {
+   636	                    sum += (ST)s[i + kcn] - (ST)s[i];
+   637	                    D[i+cn] = sum;
+   638	                }
+   639	
+   640	            }
+   641	
+   642	        }
+   643	    }
+   644	};
+   645	
+   646	enum { SKIP_SCALING = 0, APPLY_SCALING = 1 };
+   647	#include "box_filter_2d.simd.hpp"
+   648	
+   649	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   650	struct ColumnSumVx
+   651	{
+   652	    typedef v_int32 vi;
+   653	    typedef v_float32 vf;
+   654	    typedef v_uint16 vu16;
+   655	    typedef v_uint32 vu32;
+   656	    static inline vi ld( const int* p ) { return vx_load(p); }
+   657	    static inline vu16 ld( const ushort* p ) { return vx_load(p); }
+   658	    static inline vf setf( float v ) { return vx_setall_f32(v); }
+   659	    static inline vu16 setu16( ushort v ) { return vx_setall_u16(v); }
+   660	    static inline vu32 setu32( unsigned v ) { return vx_setall_u32(v); }
+   661	};
+   662	
+   663	#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+   664	struct ColumnSumV4
+   665	{
+   666	    typedef v_int32x4 vi;
+   667	    typedef v_float32x4 vf;
+   668	    typedef v_uint16x8 vu16;
+   669	    typedef v_uint32x4 vu32;
+   670	    static inline vi ld( const int* p ) { return v_load(p); }
+   671	    static inline vu16 ld( const ushort* p ) { return v_load(p); }
+   672	    static inline vf setf( float v ) { return v_setall_f32(v); }
+   673	    static inline vu16 setu16( ushort v ) { return v_setall_u16(v); }
+   674	    static inline vu32 setu32( unsigned v ) { return v_setall_u32(v); }
+   675	};
+   676	#endif
+   677	
+   678	// Converts a window sum (int32 lanes) into the value written to D.
+   679	struct ColumnSumNoScale
+   680	{
+   681	    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& ) { return s; }
+   682	};
+   683	struct ColumnSumMulRound
+   684	{
+   685	    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& vs ) { return v_round(v_mul(v_cvt_f32(s), vs)); }
+   686	};
+   687	struct ColumnSumCvtF
+   688	{
+   689	    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& ) { return v_cvt_f32(s); }
+   690	};
+   691	struct ColumnSumMulF
+   692	{
+   693	    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& vs ) { return v_mul(v_cvt_f32(s), vs); }
+   694	};
+   695	
+   696	template<int SCALE_T, typename T> struct ColumnSumScale { typedef ColumnSumMulRound type; };
+   697	template<typename T> struct ColumnSumScale<SKIP_SCALING, T> { typedef ColumnSumNoScale type; };
+   698	template<> struct ColumnSumScale<APPLY_SCALING, float> { typedef ColumnSumMulF type; };
+   699	template<> struct ColumnSumScale<SKIP_SCALING, float> { typedef ColumnSumCvtF type; };
+   700	
+   701	// How converted vectors are stored to D: narrowing types consume two int32 vectors per store.
+   702	template<typename T> struct ColumnSumPack
+   703	{
+   704	    enum { nvec = 1 };
+   705	    template<typename V> static inline void store( T* D, const V& a ) { v_store(D, a); }
+   706	};
+   707	template<> struct ColumnSumPack<uchar>
+   708	{
+   709	    enum { nvec = 2 };
+   710	    template<typename VI> static inline void store( uchar* D, const VI& a, const VI& b )
+   711	    { v_pack_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+   712	};
+   713	template<> struct ColumnSumPack<ushort>
+   714	{
+   715	    enum { nvec = 2 };
+   716	    template<typename VI> static inline void store( ushort* D, const VI& a, const VI& b )
+   717	    { v_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+   718	};
+   719	template<> struct ColumnSumPack<short>
+   720	{
+   721	    enum { nvec = 2 };
+   722	    template<typename VI> static inline void store( short* D, const VI& a, const VI& b )
+   723	    { v_store(D, v_pack(a, b)); }
+   724	};
+   725	
+   726	template<class W>
+   727	inline int columnAccumulateLoop( int* SUM, const int* Sp, int i, int width )
+   728	{
+   729	    const int vl = VTraits<typename W::vi>::vlanes();
+   730	    for( ; i <= width - vl; i += vl )
+   731	        v_store(SUM + i, v_add(W::ld(SUM + i), W::ld(Sp + i)));
+   732	    return i;
+   733	}
+   734	
+   735	template<class W>
+   736	inline int columnAccumulateLoop( ushort* SUM, const ushort* Sp, int i, int width )
+   737	{
+   738	    const int vl = VTraits<typename W::vu16>::vlanes();
+   739	    for( ; i <= width - vl; i += vl )
+   740	        v_store(SUM + i, v_add(W::ld(SUM + i), W::ld(Sp + i)));
+   741	    return i;
+   742	}
+   743	
+   744	template<typename ST>
+   745	inline int columnAccumulate( ST* SUM, const ST* Sp, int width )
+   746	{
+   747	    int i = columnAccumulateLoop<ColumnSumVx>(SUM, Sp, 0, width);
+   748	#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+   749	    i = columnAccumulateLoop<ColumnSumV4>(SUM, Sp, i, width);
+   750	#endif
+   751	    return i;
+   752	}
+   753	
+   754	template<class W, class Scale, typename T>
+   755	inline int columnSumRowLoop( const int* Sp, const int* Sm, int* SUM, T* D, int i, int width,
+   756	                             float scale, std::integral_constant<int, 1> )
+   757	{
+   758	    typedef typename W::vi VI;
+   759	    const int vl = VTraits<VI>::vlanes();
+   760	    const typename W::vf vs = W::setf(scale);
+   761	    for( ; i <= width - vl; i += vl )
+   762	    {
+   763	        VI s0 = v_add(W::ld(SUM + i), W::ld(Sp + i));
+   764	        ColumnSumPack<T>::store(D + i, Scale::apply(s0, vs));
+   765	        v_store(SUM + i, v_sub(s0, W::ld(Sm + i)));
+   766	    }
+   767	    return i;
+   768	}
+   769	
+   770	template<class W, class Scale, typename T>
+   771	inline int columnSumRowLoop( const int* Sp, const int* Sm, int* SUM, T* D, int i, int width,
+   772	                             float scale, std::integral_constant<int, 2> )
+   773	{
+   774	    typedef typename W::vi VI;
+   775	    const int vl = VTraits<VI>::vlanes();
+   776	    const typename W::vf vs = W::setf(scale);
+   777	    for( ; i <= width - 2*vl; i += 2*vl )
+   778	    {
+   779	        VI s0 = v_add(W::ld(SUM + i), W::ld(Sp + i));
+   780	        VI s1 = v_add(W::ld(SUM + i + vl), W::ld(Sp + i + vl));
+   781	        ColumnSumPack<T>::store(D + i, Scale::apply(s0, vs), Scale::apply(s1, vs));
+   782	        v_store(SUM + i, v_sub(s0, W::ld(Sm + i)));
+   783	        v_store(SUM + i + vl, v_sub(s1, W::ld(Sm + i + vl)));
+   784	    }
+   785	    return i;
+   786	}
+   787	
+   788	template<class Scale, typename T>
+   789	inline int columnSumRow( const int* Sp, const int* Sm, int* SUM, T* D, int width, float scale )
+   790	{
+   791	    std::integral_constant<int, ColumnSumPack<T>::nvec> nvec;
+   792	    int i = columnSumRowLoop<ColumnSumVx, Scale>(Sp, Sm, SUM, D, 0, width, scale, nvec);
+   793	#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+   794	    i = columnSumRowLoop<ColumnSumV4, Scale>(Sp, Sm, SUM, D, i, width, scale, nvec);
+   795	#endif
+   796	    return i;
+   797	}
+   798	
+   799	// ushort sums of 8u rows, divided with the fixed-point (s + delta)*divScale >> SHIFT.
+   800	template<class W, int SHIFT>
+   801	inline int columnSumRowLoopU16( const ushort* Sp, const ushort* Sm, ushort* SUM, uchar* D, int i, int width,
+   802	                                int ds, int dd )
+   803	{
+   804	    typedef typename W::vu16 VU16;
+   805	    typedef typename W::vu32 VU32;
+   806	    const int vl = VTraits<VU16>::vlanes();
+   807	    const VU32 _ds4 = W::setu32((unsigned)ds);
+   808	    const VU16 _dd8 = W::setu16((ushort)dd);
+   809	    for( ; i <= width - 2*vl; i += 2*vl )
+   810	    {
+   811	        VU16 _sm0 = W::ld(Sm + i);
+   812	        VU16 _sm1 = W::ld(Sm + i + vl);
+   813	
+   814	        VU16 _s0 = v_add_wrap(W::ld(SUM + i), W::ld(Sp + i));
+   815	        VU16 _s1 = v_add_wrap(W::ld(SUM + i + vl), W::ld(Sp + i + vl));
+   816	
+   817	        VU32 _s00, _s01, _s10, _s11;
+   818	
+   819	        v_expand(v_add(_s0, _dd8), _s00, _s01);
+   820	        v_expand(v_add(_s1, _dd8), _s10, _s11);
+   821	
+   822	        _s00 = v_shr<SHIFT>(v_mul(_s00, _ds4));
+   823	        _s01 = v_shr<SHIFT>(v_mul(_s01, _ds4));
+   824	        _s10 = v_shr<SHIFT>(v_mul(_s10, _ds4));
+   825	        _s11 = v_shr<SHIFT>(v_mul(_s11, _ds4));
+   826	
+   827	        _s0 = v_sub_wrap(_s0, _sm0);
+   828	        _s1 = v_sub_wrap(_s1, _sm1);
+   829	
+   830	        v_store(D + i, v_pack_u(v_pack(v_reinterpret_as_s32(_s00), v_reinterpret_as_s32(_s01)),
+   831	                                v_pack(v_reinterpret_as_s32(_s10), v_reinterpret_as_s32(_s11))));
+   832	        v_store(SUM + i, _s0);
+   833	        v_store(SUM + i + vl, _s1);
+   834	    }
+   835	    return i;
+   836	}
+   837	#endif // CV_SIMD || CV_SIMD_SCALABLE
+   838	
+   839	// Per (ST, T) pieces of ColumnSum: the vector part of the initial accumulation and of each
+   840	// output row (both return the first unprocessed index), and the scalar remainder of a row.
+   841	template<int SCALE_T, typename ST, typename T>
+   842	struct ColumnSumOps
+   843	{
+   844	    explicit ColumnSumOps( double _scale ) : scale(_scale) {}
+   845	
+   846	    int accumulate( ST*, const ST*, int ) const { return 0; }
+   847	    int vecRow( const ST*, const ST*, ST*, T*, int ) const { return 0; }
+   848	
+   849	    void scalarRow( const ST* Sp, const ST* Sm, ST* SUM, T* D, int i, int width ) const
+   850	    {
+   851	        double _scale = scale;
+   852	        if( SCALE_T == APPLY_SCALING )
+   853	        {
+   854	            for( ; i <= width - 2; i += 2 )
+   855	            {
+   856	                ST s0 = SUM[i] + Sp[i], s1 = SUM[i+1] + Sp[i+1];
+   857	                D[i] = saturate_cast<T>(s0*_scale);
+   858	                D[i+1] = saturate_cast<T>(s1*_scale);
+   859	                s0 -= Sm[i]; s1 -= Sm[i+1];
+   860	                SUM[i] = s0; SUM[i+1] = s1;

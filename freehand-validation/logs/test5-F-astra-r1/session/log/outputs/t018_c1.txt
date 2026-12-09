@@ -1,0 +1,91 @@
+$ cd repo && sed -n '980,1024p' modules/imgproc/test/test_filter.cpp; rg -n 'uint16x8 v_pack_u\(' modules/core/include/opencv2/core/hal/intrin_sse.hpp; rg -n 'void blur|void boxFilter' modules/imgproc/include/opencv2/imgproc.hpp -B18; ls -la ../output; git rev-parse 5.x HEAD
+
+    EXPECT_LE(cvtest::norm(filtered, expected, cv::NORM_INF), 2);
+}
+
+TEST(Imgproc_MedianBlur, hires_regression_13409)
+{
+    Mat src(2048, 2048, CV_8UC1), dst_hires, dst_ref;
+    randu(src, 0, 256);
+
+    medianBlur(src, dst_hires, 9);
+    medianBlur(src(Rect(512, 512, 1024, 1024)), dst_ref, 9);
+
+    ASSERT_EQ(0.0, cvtest::norm(dst_hires(Rect(516, 516, 1016, 1016)), dst_ref(Rect(4, 4, 1016, 1016)), NORM_INF));
+}
+
+TEST(Imgproc_MedianBlur, regression_28385)
+{
+    applyTestTag(CV_TEST_TAG_MEMORY_6GB);
+
+    Mat out;
+    // create a matrix larger than 2^31 to check for signed 32 bit integer overflow
+    Mat img(50000, 50000, CV_8U);
+    Mat sub = img(Rect(0, 0, 100, 50000));
+    // this crashes in case of overflow because of out-of-bounds memory access
+    medianBlur(sub, out, 3);
+    ASSERT_EQ(out.size(), Size(100, 50000));
+}
+
+TEST(Imgproc_Sobel, s16_regression_13506)
+{
+    Mat src = Mat_<short>({8, 16}, {
+            127, 138, 130, 102, 118,  97,  76,  84, 124,  90, 146,  63, 130,  87, 212,  85,
+            164,   3,  51, 124, 151,  89, 154, 117,  36,  88, 116, 117, 180, 112, 147, 124,
+            63,  50, 115, 103,  83, 148, 106,  79, 213, 106, 135,  53,  79, 106, 122, 112,
+            218, 107,  81, 126,  78, 138,  85, 142, 151, 108, 104, 158, 155,  81, 112, 178,
+            184,  96, 187, 148, 150, 112, 138, 162, 222, 146, 128,  49, 124,  46, 165, 104,
+            119, 164,  77, 144, 186,  98, 106, 148, 155, 157, 160, 151, 156, 149,  43, 122,
+            106, 155, 120, 132, 159, 115, 126, 188,  44,  79, 164, 201, 153,  97, 139, 133,
+            133,  98, 111, 165,  66, 106, 131,  85, 176, 156,  67, 108, 142,  91,  74, 137
+    });
+    Mat ref = Mat_<short>({8, 16}, {
+            0,    0,    0,    0,     0,    0,    0,     0,     0,     0,     0,    0,    0,     0,     0,     0,
+            -1020, -796, -489, -469,  -247,  317,  760,  1429,  1983,  1384,   254, -459, -899, -1197, -1172, -1058,
+            2552, 2340, 1617,  591,     9,   96,  722,  1985,  2746,  1916,   676,    9, -635, -1115,  -779,  -380,
+            3546, 3349, 2838, 2206,  1388,  669,  938,  1880,  2252,  1785,  1083,  606,  180,  -298,  -464,  -418,
+525:inline v_uint16x8 v_pack_u(const v_int32x4& a, const v_int32x4& b)
+1353-where
+1354-
+1355-\f[\alpha = \begin{cases} \frac{1}{\texttt{ksize.width*ksize.height}} & \texttt{when } \texttt{normalize=true}  \\1 & \texttt{otherwise}\end{cases}\f]
+1356-
+1357-Unnormalized box filter is useful for computing various integral characteristics over each pixel
+1358-neighborhood, such as covariance matrices of image derivatives (used in dense optical flow
+1359-algorithms, and so on). If you need to compute pixel sums over variable-size windows, use #integral.
+1360-
+1361-@param src input image.
+1362-@param dst output image of the same size and type as src.
+1363-@param ddepth the output image depth (-1 to use src.depth()).
+1364-@param ksize blurring kernel size.
+1365-@param anchor anchor point; default value Point(-1,-1) means that the anchor is at the kernel
+1366-center.
+1367-@param normalize flag, specifying whether the kernel is normalized by its area or not.
+1368-@param borderType border mode used to extrapolate pixels outside of the image, see #BorderTypes. #BORDER_WRAP is not supported.
+1369-@sa  blur, bilateralFilter, GaussianBlur, medianBlur, integral
+1370- */
+1371:CV_EXPORTS_W void boxFilter( InputArray src, OutputArray dst, int ddepth,
+--
+1399-/** @brief Blurs an image using the normalized box filter.
+1400-
+1401-The function smooths an image using the kernel:
+1402-
+1403-\f[\texttt{K} =  \frac{1}{\texttt{ksize.width*ksize.height}} \begin{bmatrix} 1 & 1 & 1 &  \cdots & 1 & 1  \\ 1 & 1 & 1 &  \cdots & 1 & 1  \\ \hdotsfor{6} \\ 1 & 1 & 1 &  \cdots & 1 & 1  \\ \end{bmatrix}\f]
+1404-
+1405-The call `blur(src, dst, ksize, anchor, borderType)` is equivalent to `boxFilter(src, dst, src.type(), ksize,
+1406-anchor, true, borderType)`.
+1407-
+1408-@param src input image; it can have any number of channels, which are processed independently, but
+1409-the depth should be CV_8U, CV_16U, CV_16S, CV_32F or CV_64F.
+1410-@param dst output image of the same size and type as src.
+1411-@param ksize blurring kernel size.
+1412-@param anchor anchor point; default value Point(-1,-1) means that the anchor is at the kernel
+1413-center.
+1414-@param borderType border mode used to extrapolate pixels outside of the image, see #BorderTypes. #BORDER_WRAP is not supported.
+1415-@sa  boxFilter, bilateralFilter, GaussianBlur, medianBlur
+1416- */
+1417:CV_EXPORTS_W void blur( InputArray src, OutputArray dst,
+total 8
+drwxr-xr-x 2 lsyp lsyp 4096 Dec  7 12:40 .
+drwxr-xr-x 5 lsyp lsyp 4096 Dec  7 12:40 ..
+2ca6076273abca62f78946d532598507964a3052
+5962c30c2442700ff3eff4a6c1dbdd8b7b355f4a

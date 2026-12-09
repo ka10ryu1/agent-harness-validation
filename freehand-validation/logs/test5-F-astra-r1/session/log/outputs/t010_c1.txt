@@ -1,0 +1,254 @@
+$ cd repo && sed -n '98,158p;1096,1162p' modules/core/include/opencv2/core/utility.hpp; git diff -U4 5.x -- modules/imgproc/src/box_filter.simd.hpp | sed -n '/inline int BlockSumBorder(/,/int\* borderTab/p' | tail -150; rg -n 'CV_MALLOC_ALIGN' modules/core/include | head; git show 5.x:modules/imgproc/src/box_filter.simd.hpp | sed -n '411,431p;745,766p;898,911p'; rg -n 'v_get0\(' modules/core/include/opencv2/core/hal/intrin* | head -12; python3 - <<'PY'
+print(next((s,(s+12)*5244//131072,(s+12)//25) for s in range(6376) if (s+12)*5244//131072 != (s+12)//25))
+PY
+template<typename _Tp, size_t fixed_size = 0> class AutoBuffer
+#else
+template<typename _Tp, size_t fixed_size = 1024/sizeof(_Tp)+8> class AutoBuffer
+#endif
+{
+public:
+    typedef _Tp value_type;
+    typedef  std::size_t size_type;
+    typedef  std::ptrdiff_t difference_type;
+    typedef const _Tp* const_iterator;
+    typedef _Tp* iterator;
+    typedef const _Tp& const_reference;
+    typedef _Tp& reference;
+
+    //! the default constructor
+    AutoBuffer();
+    //! constructor taking the real buffer size
+    explicit AutoBuffer(size_t _size);
+    AutoBuffer(size_t _size, const _Tp& value);
+
+    //! the copy constructor
+    AutoBuffer(const AutoBuffer<_Tp, fixed_size>& buf);
+    //! the assignment operator
+    AutoBuffer<_Tp, fixed_size>& operator = (const AutoBuffer<_Tp, fixed_size>& buf);
+
+    //! destructor. calls deallocate()
+    ~AutoBuffer();
+
+    //! allocates the new buffer of size _size. if the _size is small enough, stack-allocated buffer is used
+    void allocate(size_t _size);
+    //! deallocates the buffer if it was dynamically allocated
+    void deallocate();
+    //! resizes the buffer and preserves the content. A grown tail is left as `new _Tp[]` leaves it:
+    //! default-constructed for class types, UNINITIALIZED (raw) for trivial types. Use the two-arg
+    //! overload if you need every new slot set to a value.
+    void resize(size_t _size);
+    //! resizes the buffer, preserving the content and setting every newly exposed slot to `value`
+    void resize(size_t _size, const _Tp& value);
+    //! grows the capacity to at least _cap (preserving the content); never shrinks
+    void reserve(size_t _cap);
+    //! returns the current buffer size
+    size_t size() const;
+    //! returns the current capacity (allocated element count; always >= size())
+    size_t capacity() const;
+    //! returns pointer to the real buffer, stack-allocated or heap-allocated
+    inline _Tp* data() { return ptr; }
+    //! returns read-only pointer to the real buffer, stack-allocated or heap-allocated
+    inline const _Tp* data() const { return ptr; }
+
+#if !defined(OPENCV_DISABLE_DEPRECATED_COMPATIBILITY) // use to .data() calls instead
+    //! returns pointer to the real buffer, stack-allocated or heap-allocated
+    operator _Tp* () { return ptr; }
+    //! returns read-only pointer to the real buffer, stack-allocated or heap-allocated
+    operator const _Tp* () const { return ptr; }
+#else
+    //! returns a reference to the element at specified location. No bounds checking is performed in Release builds.
+    inline _Tp& operator[] (size_t i) { CV_DbgCheckLT(i, sz, "out of range"); return ptr[i]; }
+    //! returns a reference to the element at specified location. No bounds checking is performed in Release builds.
+    inline const _Tp& operator[] (size_t i) const { CV_DbgCheckLT(i, sz, "out of range"); return ptr[i]; }
+#endif
+public:
+template<typename _Tp, size_t fixed_size> inline
+AutoBuffer<_Tp, fixed_size>::AutoBuffer(size_t _size)
+{
+    ptr = buf;
+    sz = 0;
+    cap = fixed_size;
+    allocate(_size);
+}
+
+template<typename _Tp, size_t fixed_size> inline
+AutoBuffer<_Tp, fixed_size>::AutoBuffer(size_t _size, const _Tp& value)
+                            :AutoBuffer<_Tp, fixed_size>(_size)
+{
+    std::fill(begin(), end(), value);
+}
+
+template<typename _Tp, size_t fixed_size> inline
+AutoBuffer<_Tp, fixed_size>::AutoBuffer(const AutoBuffer<_Tp, fixed_size>& abuf )
+{
+    ptr = buf;
+    sz = 0;
+    cap = fixed_size;
+    allocate(abuf.size());
+    for( size_t i = 0; i < sz; i++ )
+        ptr[i] = abuf.ptr[i];
+}
+
+template<typename _Tp, size_t fixed_size> inline AutoBuffer<_Tp, fixed_size>&
+AutoBuffer<_Tp, fixed_size>::operator = (const AutoBuffer<_Tp, fixed_size>& abuf)
+{
+    if( this != &abuf )
+    {
+        deallocate();
+        allocate(abuf.size());
+        for( size_t i = 0; i < sz; i++ )
+            ptr[i] = abuf.ptr[i];
+    }
+    return *this;
+}
+
+template<typename _Tp, size_t fixed_size> inline
+AutoBuffer<_Tp, fixed_size>::~AutoBuffer()
+{ deallocate(); }
+
+template<typename _Tp, size_t fixed_size> inline void
+AutoBuffer<_Tp, fixed_size>::allocate(size_t _size)
+{
+    resize(_size);      // set the size (resize grows capacity as needed, preserves content); the new
+                        // tail is raw for trivial types - AutoBuffer is a scratch buffer, callers fill it
+}
+
+template<typename _Tp, size_t fixed_size> inline void
+AutoBuffer<_Tp, fixed_size>::deallocate()
+{
+    if( ptr != buf )
+    {
+        delete[] ptr;
+        ptr = buf;
+    }
+    sz = 0;
+    cap = fixed_size;
+}
+
+template<typename _Tp, size_t fixed_size> inline void
+AutoBuffer<_Tp, fixed_size>::reserve(size_t _cap)
+{
+    if( _cap <= cap )       // never shrink; _cap > cap implies _cap > fixed_size, so always heap
+ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** buf_ptr,
+     const int *btab, int width, int i, int cn, int dx1, int dx2, int kheight, int kwidth,
+     bool leftBorder, int borderLen, int borderType, double scale)
+@@ -1289,11 +1121,9 @@ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** bu
+         {
+             if( borderType != BORDER_CONSTANT )
+                 R[j] = ref[btab[dx1*cn+k]];
+             else
+-            {
+                 R[j] = 0;
+-            }
+         }
+     }
+ 
+     for( j=0; j < borderLen; j++, i++ )
+@@ -1330,11 +1160,9 @@ inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+     {
+         if( borderType != BORDER_CONSTANT )
+             R[j] = ref[btab[dx1*cn+k]];
+         else
+-        {
+             R[j] = 0;
+-        }
+     }
+ }
+ 
+ template<typename ST, typename T>
+@@ -1442,23 +1270,16 @@ inline int BlockSumCore(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     }
+     return i;
+ }
+ 
+-uchar* alignCore(uchar* ptr, int borderBytes, bool inplace) // align core region to VEC_ALIGN
++uchar* alignCore(uchar* ptr, int borderBytes) // align core region to VEC_ALIGN
+ {
+-    if( inplace ) // borders handled in core
+-        return alignPtr((uchar*)ptr, VEC_ALIGN);
+-    else // borders handled separately
+-    {
+-        ptr += borderBytes;
+-        uchar* aligned = alignPtr((uchar*)ptr, VEC_ALIGN);
+-        return aligned - borderBytes;
+-    }
++    return alignPtr(ptr + borderBytes, VEC_ALIGN) - borderBytes;
+ }
+ 
+ template<typename ST, typename T>
+-void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+-     const Point &ofs, double scale, int borderType, int sumType, bool inplace)
++void blockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
++     const Point &ofs, double scale, int borderType, int sumType)
+ {
+     int i, j;
+     cv::utils::BufferArea area, area2;
+     int* borderTab = 0;
+modules/core/include/opencv2/core/private.hpp:120:#define  CV_MALLOC_ALIGN    64
+        for( ; count--; src++ )
+        {
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            uchar* D = (uchar*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width - VTraits<v_uint16>::vlanes(); i += VTraits<v_uint16>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+
+                    v_uint32 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), _v_scale)));
+                    v_uint32 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), _v_scale)));
+
+                    v_uint16 v_dst = v_pack(v_s0d, v_s01d);
+                    v_pack_store(D + i, v_dst);
+
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            short* D = (short*)dst;
+            if( haveScale )
+            {
+                i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_int16>::vlanes(); i+=VTraits<v_int16>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+
+                    v_int32 v_s0d =  v_round(v_mul(v_cvt_f32(v_s0), _v_scale));
+                    v_int32 v_s01d = v_round(v_mul(v_cvt_f32(v_s01), _v_scale));
+                    v_store(D + i, v_pack(v_s0d, v_s01d));
+
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_uint16>::vlanes(); i+=VTraits<v_uint16>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+
+                    v_uint32 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), _v_scale)));
+                    v_uint32 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), _v_scale)));
+                    v_store(D + i, v_pack(v_s0d, v_s01d));
+
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:151:inline typename VTraits<T>::lane_type v_get0(const T& v) \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:147:inline _Tp v_get0(const v_##_Tpvec& v) \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:162:inline hfloat v_get0(const v_float16& v) \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:167:inline float v_get0(const v_float32& v) \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:172:inline double v_get0(const v_float64& v) \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1197:    return (scalartype)v_get0(res); \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1215:    return (scalartype)v_get0(res); \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1226:    return (scalartype)v_get0(res); \
+modules/core/include/opencv2/core/hal/intrin.hpp:804:    inline typename VTraits<_Tpvec>::lane_type v_get0(const _Tpvec& v) \
+(4687, 188, 187)

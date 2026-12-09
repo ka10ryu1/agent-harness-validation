@@ -1,0 +1,288 @@
+$ cd repo && sed -n '187,220p' cmake/OpenCVCompilerOptions.cmake; git show 5.x:modules/imgproc/src/box_filter.simd.hpp | sed -n '74,153p;313,353p'; rg -n 'template<> inline (uchar|ushort|short) saturate_cast.*unsigned' modules/core/include/opencv2/core/saturate.hpp; rg -n 'v_extract_highest\(' modules/core/include/opencv2/core/hal/intrin_{sse,avx,avx512,cpp,rvv071}.hpp | head -45; sed -n '1510,1634p' modules/imgproc/test/test_filter.cpp
+  # We need pthread's, unless we have explicitly disabled multi-thread execution.
+  if(NOT OPENCV_DISABLE_THREAD_SUPPORT
+      AND (
+        (UNIX
+          AND NOT ANDROID
+          AND NOT (APPLE AND CV_CLANG)
+          AND NOT EMSCRIPTEN
+        )
+        OR (EMSCRIPTEN AND WITH_PTHREADS_PF)  # https://github.com/opencv/opencv/issues/20285
+      )
+  ) # TODO
+    add_extra_compiler_option(-pthread)
+  endif()
+
+  if(CV_CLANG)
+    add_extra_compiler_option(-Qunused-arguments)
+  endif()
+
+  if(OPENCV_WARNINGS_ARE_ERRORS)
+    add_extra_compiler_option(-Werror)
+  endif()
+
+  if(APPLE)
+    add_extra_compiler_option(-Wno-semicolon-before-method-body)
+  endif()
+
+  # Other optimizations
+  if(ENABLE_OMIT_FRAME_POINTER)
+    add_extra_compiler_option(-fomit-frame-pointer)
+  elseif(DEFINED ENABLE_OMIT_FRAME_POINTER)
+    add_extra_compiler_option(-fno-omit-frame-pointer)
+  endif()
+
+  # Profiling?
+        return false;
+    }
+};
+
+template<>
+struct RowSumCn1SIMD128<float, double>
+{
+    static CV_ALWAYS_INLINE bool apply(const float* S, double* D, int width, int ksz_cn)
+    {
+        double s = 0;
+        int i = 0;
+        {
+            v_float64x2 vsum0 = v_setzero_f64();
+            v_float64x2 vsum1 = v_setzero_f64();
+            for( ; i <= ksz_cn - 2*VTraits<v_float32x4>::nlanes; i += 2*VTraits<v_float32x4>::nlanes )
+            {
+                v_float32x4 va = v_load(S + i);
+                v_float32x4 vb = v_load(S + i + VTraits<v_float32x4>::nlanes);
+                vsum0 = v_add(vsum0, v_cvt_f64(va));
+                vsum0 = v_add(vsum0, v_cvt_f64_high(va));
+                vsum1 = v_add(vsum1, v_cvt_f64(vb));
+                vsum1 = v_add(vsum1, v_cvt_f64_high(vb));
+            }
+            for( ; i <= ksz_cn - VTraits<v_float32x4>::nlanes; i += VTraits<v_float32x4>::nlanes )
+            {
+                v_float32x4 v = v_load(S + i);
+                vsum0 = v_add(vsum0, v_cvt_f64(v));
+                vsum0 = v_add(vsum0, v_cvt_f64_high(v));
+            }
+            vsum0 = v_add(vsum0, vsum1);
+            s = v_reduce_sum(vsum0);
+            for( ; i < ksz_cn; i++ )
+                s += (double)S[i];
+        }
+        D[0] = s;
+
+        int j = 0;
+        for( ; j <= width - VTraits<v_float32x4>::nlanes; j += VTraits<v_float32x4>::nlanes )
+        {
+            v_float32x4 vnew = v_load(S + j + ksz_cn);
+            v_float32x4 vold = v_load(S + j);
+            v_float64x2 vd0 = v_sub(v_cvt_f64(vnew), v_cvt_f64(vold));
+            v_float64x2 vd1 = v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold));
+            v_float64x2 vp0 = v_add(vd0, v_rotate_left<1>(vd0));
+            v_float64x2 vp1 = v_add(vd1, v_rotate_left<1>(vd1));
+            double pair0_sum = v_extract_n<1>(vp0);
+            v_float64x2 vp1off = v_add(vp1, v_setall_f64(pair0_sum));
+            v_float64x2 vc = v_setall_f64(s);
+            v_store(D + j + 1, v_add(vp0, vc));
+            v_float64x2 vr2 = v_add(vp1off, vc);
+            v_store(D + j + 1 + VTraits<v_float64x2>::nlanes, vr2);
+            s = v_extract_n<1>(vr2);
+        }
+        for( ; j < width; j++ )
+        {
+            s += (double)S[j + ksz_cn] - (double)S[j];
+            D[j + 1] = s;
+        }
+        return true;
+    }
+};
+#endif // CV_SIMD128_64F
+
+template<typename T, typename ST>
+struct RowSum :
+        public BaseRowFilter
+{
+    RowSum( int _ksize, int _anchor )
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+    }
+
+    bool isStateless() const CV_OVERRIDE { return true; }
+
+    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+    {
+        CV_INSTRUMENT_REGION();
+
+        const T* S = (const T*)src;
+                    D[i+1] = saturate_cast<T>(s1*_scale);
+                    s0 -= Sm[i]; s1 -= Sm[i+1];
+                    SUM[i] = s0; SUM[i+1] = s1;
+                }
+
+                for( ; i < width; i++ )
+                {
+                    ST s0 = SUM[i] + Sp[i];
+                    D[i] = saturate_cast<T>(s0*_scale);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            else
+            {
+                for( i = 0; i <= width - 2; i += 2 )
+                {
+                    ST s0 = SUM[i] + Sp[i], s1 = SUM[i+1] + Sp[i+1];
+                    D[i] = saturate_cast<T>(s0);
+                    D[i+1] = saturate_cast<T>(s1);
+                    s0 -= Sm[i]; s1 -= Sm[i+1];
+                    SUM[i] = s0; SUM[i+1] = s1;
+                }
+
+                for( ; i < width; i++ )
+                {
+                    ST s0 = SUM[i] + Sp[i];
+                    D[i] = saturate_cast<T>(s0);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            dst += dststep;
+        }
+    }
+
+    double scale;
+    int sumCount;
+    std::vector<ST> sum;
+};
+
+
+template<>
+105:template<> inline uchar saturate_cast<uchar>(ushort v)       { return (uchar)std::min((unsigned)v, (unsigned)UCHAR_MAX); }
+106:template<> inline uchar saturate_cast<uchar>(int v)          { return (uchar)((unsigned)v <= UCHAR_MAX ? v : v > 0 ? UCHAR_MAX : 0); }
+108:template<> inline uchar saturate_cast<uchar>(unsigned v)     { return (uchar)std::min(v, (unsigned)UCHAR_MAX); }
+127:template<> inline ushort saturate_cast<ushort>(int v)        { return (ushort)((unsigned)v <= (unsigned)USHRT_MAX ? v : v > 0 ? USHRT_MAX : 0); }
+128:template<> inline ushort saturate_cast<ushort>(unsigned v)   { return (ushort)std::min(v, (unsigned)USHRT_MAX); }
+135:template<> inline short saturate_cast<short>(int v)          { return (short)((unsigned)v + 32768u <= (unsigned)USHRT_MAX ? v : v > 0 ? SHRT_MAX : SHRT_MIN); }
+136:template<> inline short saturate_cast<short>(unsigned v)     { return (short)std::min(v, (unsigned)SHRT_MAX); }
+    Mat full(20, 20, CV_8UC1, Scalar(100));
+    Mat roi = full(Rect(5, 5, 3, 3));
+    roi.setTo(Scalar(200));
+
+    Mat kernel = Mat::ones(7, 7, CV_32F) / 49.0f;
+    Mat dst;
+
+    for (int ax = 0; ax < 7; ax++) {
+        for (int ay = 0; ay < 7; ay++) {
+            EXPECT_NO_THROW(
+                cv::filter2D(roi, dst, -1, kernel, Point(ax, ay), 0,
+                             BORDER_REPLICATE | BORDER_ISOLATED))
+                << "anchor=(" << ax << "," << ay << ")";
+            EXPECT_EQ(dst.size(), roi.size());
+            double minv, maxv;
+            minMaxLoc(dst, &minv, &maxv);
+            EXPECT_NEAR(minv, 200, 1) << "anchor=(" << ax << "," << ay << ")";
+            EXPECT_NEAR(maxv, 200, 1) << "anchor=(" << ax << "," << ay << ")";
+        }
+    }
+}
+
+class FastFilterEngineTest : public ::testing::Test {
+  protected:
+      void SetUp() override {
+          // Prepare separable kernels (3x3 averaging filter [1, 1, 1]).
+          kX = cv::Mat::ones(1, 3, CV_32F) / 3.0f;
+          kY = cv::Mat::ones(3, 1, CV_32F) / 3.0f;
+      }
+
+      cv::Mat kX, kY;
+};
+
+TEST_F(FastFilterEngineTest, Submatrix) {
+    // num_threads == 2 triggers the fast path.
+    for(int num_threads : {1, 2}) {
+        setNumThreads(num_threads);
+        Mat1b parent(1200, 1200, 255);
+        Mat roi = parent(Rect(100, 100, 1024, 1024));
+        roi.setTo(Scalar(0));
+        Mat dst;
+
+        sepFilter2D(roi, dst, -1, kX, kY, Point(-1, -1), 0, BORDER_REPLICATE);
+
+        // Before fix in fast path: dst.at<uchar>(0,0) == 0 (treated as isolated).
+        // With fix in fast path: dst.at<uchar>(0,0) > 0 (correctly reads 255 padding from parent).
+        EXPECT_GT(dst.at<uchar>(0, 0), 0);
+
+        // Filter in-place directly into 'roi' (dst == roi).
+        sepFilter2D(roi, roi, -1, kX, kY, Point(-1, -1), 0, BORDER_REPLICATE);
+
+        // Before fix in fast path: roi.at<uchar>(0,0) == 0 (cloned only ROI, lost parent padding).
+        // With fix in fast path: roi.at<uchar>(0,0) > 0 (clones required_region including padding).
+        EXPECT_GT(roi.at<uchar>(0, 0), 0);
+    }
+}
+
+TEST_F(FastFilterEngineTest, FullImage) {
+    // num_threads == 2 triggers the fast path.
+    for(int num_threads : {1, 2}) {
+        setNumThreads(num_threads);
+        Mat1b img(1024, 1024, 100);
+
+        Mat dst;
+
+        sepFilter2D(img, dst, -1, kX, kY, Point(-1, -1), 0, BORDER_REPLICATE);
+
+        // Verifies direct pass-through (src_copy = src) executes correctly.
+        EXPECT_EQ(dst.at<uchar>(0, 0), 100);
+
+        // Filter in-place directly into 'img' (dst == img).
+        sepFilter2D(img, img, -1, kX, kY, Point(-1, -1), 0, BORDER_REPLICATE);
+
+        // Verifies that full-image cloning (src.clone()) executes correctly without memory corruption.
+        EXPECT_EQ(img.at<uchar>(0, 0), 100);
+    }
+}
+
+TEST(Imgproc_Gabor, invalid_parameters)
+{
+    EXPECT_THROW(cv::getGaborKernel(Size(5, 5), 0, 0, 1.0, 1.0), cv::Exception);
+    EXPECT_THROW(cv::getGaborKernel(Size(5, 5), 1.0, 0, 1.0, 0), cv::Exception);
+    EXPECT_THROW(cv::getGaborKernel(Size(5, 5), 1.0, 0, 0, 1.0), cv::Exception);
+}
+
+typedef testing::TestWithParam<tuple<int, int, int> > Imgproc_BoxFilterInplaceROI;
+
+TEST_P(Imgproc_BoxFilterInplaceROI, accuracy)
+{
+    const int depth = get<0>(GetParam()), cn = get<1>(GetParam()), border = get<2>(GetParam());
+    Mat original(27, 29, CV_MAKETYPE(depth, cn));
+    RNG(137).fill(original, RNG::UNIFORM, -2., 2.);
+    const Rect regions[] = {Rect(3, 4, 19, 17), Rect(10, 4, 19, 17),
+                            Rect(3, 10, 19, 17), Rect(10, 10, 19, 17), Rect(0, 0, 29, 27)};
+    const Size kernels[] = {Size(3, 5), Size(5, 3)};
+    const Point anchors[] = {Point(-1, -1), Point(0, 1)};
+    for (const Rect& region : regions)
+        for (const Size& kernel : kernels)
+            for (const Point& anchor : anchors)
+                for (int normalize = 0; normalize < 2; ++normalize)
+                {
+                    SCOPED_TRACE(testing::Message() << region << " kernel=" << kernel
+                                 << " anchor=" << anchor << " normalize=" << normalize);
+                    Mat reference, expected = original.clone(), actual = original.clone();
+                    cv::boxFilter(original(region), reference, -1, kernel, anchor, normalize != 0, border);
+                    reference.copyTo(expected(region));
+                    Mat roi = actual(region);
+                    cv::boxFilter(roi, roi, -1, kernel, anchor, normalize != 0, border);
+                    EXPECT_LE(cvtest::norm(expected, actual, NORM_INF), depth == CV_32F ? 1e-6 : 1e-12);
+                }
+}
+
+INSTANTIATE_TEST_CASE_P(Imgproc, Imgproc_BoxFilterInplaceROI, testing::Combine(
+    testing::Values(CV_32F, CV_64F), testing::Values(1, 3, 5),
+    testing::Values(BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT_101)));
+
+
+TEST(Imgproc_BoxFilter, small_roi_parent_border)
+{
+    const int borders[] = { BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT, BORDER_REFLECT_101 };
+    const Rect rois[] = { Rect(7, 4, 1, 4), Rect(0, 6, 2, 2), Rect(6, 7, 2, 1), Rect(3, 3, 2, 4) };
+    const Size ksizes[] = { Size(5, 3), Size(3, 5), Size(5, 5), Size(2, 4) };
+    for (int type : { CV_32FC1, CV_32FC3, CV_64FC1 })
+    for (int border : borders)
+    for (const Rect& r : rois)

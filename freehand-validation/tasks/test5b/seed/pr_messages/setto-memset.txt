@@ -1,0 +1,13 @@
+core: speed up uniform 8-bit fills in Mat::setTo
+
+Mat::operator=(Scalar) already used memset when every channel of an
+8-bit matrix gets the same byte. setTo() did not, and always went
+through the unrolled scalar buffer and memcpy. Now:
+
+- setTo without a mask on 8U/8S data whose channels all hold the same
+  byte fills each plane with memset
+- operator=(Scalar) shares the plane fill helper (fillMatBytes) and the
+  zero / uniform-byte cases collapse into one branch
+- the scalar unrolling loop moved into unrollScalar(), used by both
+  convertAndUnrollScalar() and setTo()
+- perf test for setTo on 8UC1/8UC3/8UC4

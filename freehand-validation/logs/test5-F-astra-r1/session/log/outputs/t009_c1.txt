@@ -1,0 +1,341 @@
+$ cd repo && sed -n '721,805p' modules/imgproc/src/filter.simd.hpp; sed -n '195,242p' modules/imgproc/src/filter.dispatch.cpp; git show 5.x:modules/imgproc/src/box_filter.simd.hpp | sed -n '1005,1110p;1174,1236p'; rg -n 'class AutoBuffer|AutoBuffer<_Tp, fixed_size>::allocate' modules/core/include/opencv2/core/utility.hpp; rg -n 'v_broadcast_element' modules/core/include/opencv2/core/hal/intrin* | cut -c1-160 | head -100; git branch
+    }
+
+private:
+    FilterEngine& fe;
+    const Mat& src;
+    Mat& dst;
+    int tileSize;
+    int tilesX;
+    mutable TLSData<TiledFilterBuffers> tlsData;
+};
+
+void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_DbgAssert(src.type() == this_.srcType && dst.type() == this_.dstType);
+
+    // Tiled Fast Path for stateless parallel filters on large images.
+    int nthreads = cv::getNumThreads();
+    if (this_.isStateless() && nthreads > 1 &&
+        (size_t)src.total() >= std::max((size_t)1024 * 1024, (size_t)nthreads * 64 * 1024) &&
+        this_.rowBorderType == this_.columnBorderType)
+    {
+        // Robust cloning for in-place/overlapping operations with ROI support.
+        Size resolved_wsz = wsz;
+        Point resolved_ofs = ofs;
+        if (resolved_wsz.width < 0) {
+            src.locateROI(resolved_wsz, resolved_ofs);
+        }
+
+        bool overlap = (src.data <= dst.dataend && dst.data <= src.dataend);
+        Mat src_copy;
+        if (resolved_wsz == src.size()) {
+            src_copy = overlap ? src.clone() : src;
+        } else {
+            // In case of ROI.
+            Mat parent(resolved_wsz, src.type(),
+                       (void*)(src.data - resolved_ofs.y * src.step -
+                               resolved_ofs.x * src.elemSize()),
+                       src.step);
+            if (overlap) {
+                int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
+                int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
+
+                int p_x1 = std::max(0, resolved_ofs.x - dx1);
+                int p_y1 = std::max(0, resolved_ofs.y - dy1);
+
+                // Clone the required region only.
+                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+
+                src_copy = required_region(Rect(resolved_ofs - Point(p_x1, p_y1), src.size()));
+            } else {
+                // Actually src_copy = src but makes sure src_copy is seen as a sub-matrix
+                // because sepFilter2D creates a submatrix on the fly without having it be
+                // an official sub-matrix (which would make locateROI fail in TiledFilterInvoker)
+                src_copy = parent(Rect(resolved_ofs, src.size()));
+            }
+        }
+
+        // Heuristic: Balance L2 cache locality (128) vs parallel load balancing (64).
+        int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+        int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+
+        // Tiles must reach a thread in contiguous runs, not scattered across the image.
+        TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+        parallel_for_(Range(0, totalTiles), invoker, nthreads);
+        return;
+    }
+
+    FilterEngine__start(this_, wsz, src.size(), ofs);
+    int y = this_.startY - ofs.y;
+    FilterEngine__proceed(this_,
+            src.ptr() + y * (ptrdiff_t)src.step,
+            (int)src.step,
+            this_.endY - this_.startY,
+            dst.ptr(),
+            (int)dst.step );
+}
+
+struct RowNoVec
+{
+    RowNoVec() {}
+    RowNoVec(const Mat&) {}
+    int operator()(const uchar*, uchar*, int, int) const { return 0; }
+};
+    CV_Assert(!src.empty());
+    CV_Assert(!wsz.empty());
+
+    start( wsz, src.size(), ofs);
+    return startY - ofs.y;
+}
+
+int FilterEngine::remainingInputRows() const
+{
+    return endY - startY - rowCount;
+}
+
+int FilterEngine::remainingOutputRows() const
+{
+    return roi.height - dstY;
+}
+
+int FilterEngine::proceed(const uchar* src, int srcstep, int count,
+                          uchar* dst, int dststep)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_Assert( wholeSize.width > 0 && wholeSize.height > 0 );
+
+    CV_CPU_DISPATCH(FilterEngine__proceed, (*this, src, srcstep, count, dst, dststep),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+bool FilterEngine::isStateless() const
+{
+    bool s2d = !filter2D    || filter2D->isStateless();
+    bool sr  = !rowFilter   || rowFilter->isStateless();
+    bool sc  = !columnFilter || columnFilter->isStateless();
+    return s2d && sr && sc;
+}
+
+void FilterEngine::apply(const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_CheckTypeEQ(src.type(), srcType, "");
+    CV_CheckTypeEQ(dst.type(), dstType, "");
+
+    CV_CPU_DISPATCH(FilterEngine__apply, (*this, src, dst, wsz, ofs),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+/****************************************************************************************\
+        }
+
+        SUM = &sum[0];
+        if( sumCount == 0 )
+        {
+            memset((void*)SUM, 0, width*sizeof(int));
+            for( ; sumCount < ksize - 1; sumCount++, src++ )
+            {
+                const int* Sp = (const int*)src[0];
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                for( ; i <= width - VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_store(SUM + i, v_add(vx_load(SUM + i), vx_load(Sp + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                for( ; i <= width - VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_store(SUM + i, v_add(v_load(SUM + i), v_load(Sp + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                    SUM[i] += Sp[i];
+            }
+        }
+        else
+        {
+            CV_Assert( sumCount == ksize-1 );
+            src += ksize-1;
+        }
+
+        for( ; count--; src++ )
+        {
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            int* D = (int*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s0d = v_round(v_mul(v_cvt_f32(v_s0), _v_scale));
+
+                    v_store(D + i, v_s0d);
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_int32x4 v_s0d = v_round(v_mul(v_cvt_f32(v_s0), v_scale));
+
+                    v_store(D + i, v_s0d);
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = saturate_cast<int>(s0*_scale);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            else
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                for( ; i <= width-VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+
+                    v_store(D + i, v_s0);
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                for( ; i <= width-VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+
+                    v_store(D + i, v_s0);
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = s0;
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            dst += dststep;
+        }
+    }
+
+    double scale;
+    int sumCount;
+    std::vector<int> sum;
+};
+
+            const int * Sm = (const int*)src[1-ksize];
+            float* D = (float*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for (; i <= width - VTraits<v_int32>::vlanes(); i += VTraits<v_int32>::vlanes())
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_store(D + i, v_mul(v_cvt_f32(v_s0), _v_scale));
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                for (; i <= width - VTraits<v_int32x4>::vlanes(); i += VTraits<v_int32x4>::vlanes())
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_store(D + i, v_mul(v_cvt_f32(v_s0), v_scale));
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = (float)(s0*_scale);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            else
+            {
+                int i = 0;
+
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                for( ; i <= width-VTraits<v_int32>::vlanes(); i+=VTraits<v_int32>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_store(D + i, v_cvt_f32(v_s0));
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                for( ; i <= width-VTraits<v_int32x4>::vlanes(); i+=VTraits<v_int32x4>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_store(D + i, v_cvt_f32(v_s0));
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = (float)(s0);
+                    SUM[i] = s0 - Sm[i];
+                }
+            }
+            dst += dststep;
+        }
+    }
+
+    double scale;
+98:template<typename _Tp, size_t fixed_size = 0> class AutoBuffer
+100:template<typename _Tp, size_t fixed_size = 1024/sizeof(_Tp)+8> class AutoBuffer
+1141:AutoBuffer<_Tp, fixed_size>::allocate(size_t _size)
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2214:template<int i> inline _Tpvec v_broadcast_element(_Tpvec v) { _Tp t = v_extract_n<i>(v); return v_set
+modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2762:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2767:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2772:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:1839:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:1844:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:1849:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp:1609:inline Tvec v_broadcast_element(const Tvec& v)
+modules/core/include/opencv2/core/hal/intrin_cpp.hpp:2484:inline v_reg<_Tp, n> v_broadcast_element(const v_reg<_Tp, n>& a)
+modules/core/include/opencv2/core/hal/intrin_avx512.hpp:2416:inline v_uint32x16 v_broadcast_element(v_uint32x16 a)
+modules/core/include/opencv2/core/hal/intrin_avx512.hpp:2423:inline v_int32x16 v_broadcast_element(const v_int32x16 &a)
+modules/core/include/opencv2/core/hal/intrin_avx512.hpp:2424:{ return v_reinterpret_as_s32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+modules/core/include/opencv2/core/hal/intrin_avx512.hpp:2427:inline v_float32x16 v_broadcast_element(const v_float32x16 &a)
+modules/core/include/opencv2/core/hal/intrin_avx512.hpp:2428:{ return v_reinterpret_as_f32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+modules/core/include/opencv2/core/hal/intrin_sse.hpp:3415:inline v_int32x4 v_broadcast_element(const v_int32x4& v)
+modules/core/include/opencv2/core/hal/intrin_sse.hpp:3421:inline v_uint32x4 v_broadcast_element(const v_uint32x4& v)
+modules/core/include/opencv2/core/hal/intrin_sse.hpp:3427:inline v_float32x4 v_broadcast_element(const v_float32x4& v)
+modules/core/include/opencv2/core/hal/intrin_avx.hpp:2387:inline v_uint32x8 v_broadcast_element(v_uint32x8 a)
+modules/core/include/opencv2/core/hal/intrin_avx.hpp:2394:inline v_int32x8 v_broadcast_element(const v_int32x8 &a)
+modules/core/include/opencv2/core/hal/intrin_avx.hpp:2395:{ return v_reinterpret_as_s32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+modules/core/include/opencv2/core/hal/intrin_avx.hpp:2398:inline v_float32x8 v_broadcast_element(const v_float32x8 &a)
+modules/core/include/opencv2/core/hal/intrin_avx.hpp:2399:{ return v_reinterpret_as_f32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2074:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2078:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2082:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+modules/core/include/opencv2/core/hal/intrin.hpp:999:        return v_broadcast_element<VTraits<_Tpvec>::nlanes-1>(v); \
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1660:template<int s = 0> inline _Tpvec v_broadcast_element(_Tpvec v, int i = s) \
+modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2510:template<int i> inline _Tpvec v_broadcast_element(_Tpvec v) { return _Tpvec(vrgather_vx_##_Tp##m1(v
+modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2409:inline v_uint32x8 v_broadcast_element(v_uint32x8 a)
+modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2416:inline v_int32x8 v_broadcast_element(const v_int32x8 &a)
+modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2417:{ return v_reinterpret_as_s32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2420:inline v_float32x8 v_broadcast_element(const v_float32x8 &a)
+modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2421:{ return v_reinterpret_as_f32(v_broadcast_element<i>(v_reinterpret_as_u32(a))); }
+  5.x
+* fused-box-filter
