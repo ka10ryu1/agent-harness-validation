@@ -6,9 +6,9 @@ usage: inject.py <opencv-tree> <k>            seeds and test trims of queued PRs
 
 The tree must already hold the clean diffs of the queued PRs (1..k, or all twenty for verify.sh).
 The Test 5b seeds keep their IDs (C*, H*, R*, S*, F*) and come from tasks/test5b/seed/inject.py.
-New seeds: P* (q02 pyrMeanShiftFiltering), A1 (q06 reduceArgMin/Max), G1 (q08 calcHist), W1 (q09 Farneback),
-E1 (q15 INTER_AREA). Cross-PR seeds (a later PR breaks a rule an earlier PR introduced): X1 (q01 -> q04),
-X2 (q03 -> q20), X3 (q10 -> q14), X7 (q03 -> q17). See DESIGN.md section 4.
+New seeds: P* (q02 pyrMeanShiftFiltering), A1 (q05 reduceArgMin/Max), G1 (q07 calcHist), W1 (q08 Farneback),
+E1 (q12 INTER_AREA). Cross-PR seeds (a later PR breaks a rule an earlier PR introduced): X1 (q01 -> q14),
+X2 (q03 -> q20), X3 (q09 -> q18), X7 (q03 -> q16). See DESIGN.md section 4.
 """
 import importlib.util, pathlib, sys
 
@@ -37,11 +37,11 @@ BUGS.update({
 "P2": [(SEG,  # row start from the packed width: ignores the row padding of an ROI source
 """                const uchar* psptr = sptr_base + (size_t)py * sstep;""",
 """                const uchar* psptr = sptr_base + (size_t)py * size.width * 3;""")],
-# ------------------------------------------------------------ q06 reduceArgMin/Max new depths (#30537)
+# ------------------------------------------------------------ q05 reduceArgMin/Max new depths (#30537)
 "A1": [(MMX,  # fp8 key without the sign-magnitude toggle: negative values order backwards
 """    schar key() const { return (schar)CV_TOGGLE_FP8(bits); }""",
 """    schar key() const { return (schar)bits; }""")],
-# ------------------------------------------------------------ q08 calcHist ARM64 (#30626)
+# ------------------------------------------------------------ q07 calcHist ARM64 (#30626)
 "G1": [(HI,  # 3-D masked loop: the upper range limit becomes inclusive (value == hi lands in the last bin)
 """                            if (v2 < v2_lo || v2 >= v2_hi)
                                 continue;
@@ -49,11 +49,11 @@ BUGS.update({
 """                            if (v2 < v2_lo || v2 > v2_hi)
                                 continue;
                             int idx0""")],
-# ------------------------------------------------------------ q09 Farneback expansion reuse (#29904)
+# ------------------------------------------------------------ q08 Farneback expansion reuse (#29904)
 "W1": [(GF,  # cache hit ignores polySigma: a changed polySigma reuses the old expansion
 """cached.pyrScale == pyrScale_ && cached.polySigma == polySigma_ &&""",
 """cached.pyrScale == pyrScale_ &&""")],
-# ------------------------------------------------------------ q15 fractional INTER_AREA row reuse (#30817)
+# ------------------------------------------------------------ q12 fractional INTER_AREA row reuse (#30817)
 "E1": [(RS,  # the row buffer is cleared for every contribution, so a reused row adds zeros
 """            // Adjacent destination rows can share a horizontally filtered source row.
             if( sy != prev_sy )
@@ -73,13 +73,13 @@ BUGS.update({
                 const T* S = src->template ptr<T>(sy);
 """)],
 # ------------------------------------------------------------ cross-PR seeds
-"X1": [(NZ,  # q04: every 1-byte depth takes the byte scan, so E4M3FN's -0 (0x80) counts as non-zero (q01's rule)
+"X1": [(NZ,  # q14: every 1-byte depth takes the byte scan, so E4M3FN's -0 (0x80) counts as non-zero (q01's rule)
 """        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )""",
 """        if( CV_ELEM_SIZE1(depth) == 1 )""")],
 "X2": [(BF,  # q20: the in-place border pass gets the ROI width again, the halo bug q03 fixed
 """BlockSumBorderInplace<ST,T>(ref, S, R, btab, width + kwidth - 1 - dx1 - dx2, cn, dx1, dx2, borderType);""",
 """BlockSumBorderInplace<ST,T>(ref, S, R, btab, width, cn, dx1, dx2, borderType);""")],
-"X3": [(TNA,  # q14: the new test expects 64-bit add/subtract to wrap; q10 made them saturate
+"X3": [(TNA,  # q18: the new test expects 64-bit add/subtract to wrap; q09 made them saturate
 """// A 64-bit integer array mixed with a narrower integer one is added and subtracted in 64-bit integers,
 // not through double, so values above 2^53 keep their low bits and saturate at the 64-bit limits.""",
 """// A 64-bit integer array mixed with a narrower integer one is added and subtracted in 64-bit integers,
@@ -104,7 +104,7 @@ BUGS.update({
 (TNA,
 """        const uint64_t usum[] = { ubig + 5, umx,     ubig + 4000000000ULL };""",
 """        const uint64_t usum[] = { ubig + 5, 0,       ubig + 4000000000ULL };""")],
-"X7": [(FS,  # q17: the in-place copy keeps only the ROI, so tiles lose the parent's halo (q03's rule)
+"X7": [(FS,  # q16: the in-place copy keeps only the ROI, so tiles lose the parent's halo (q03's rule)
 """            if (overlap) {
                 int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
                 int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
@@ -126,16 +126,16 @@ BUGS.update({
 # queue position -> seeds of that PR (the cross-PR seeds sit in the later PR)
 SEEDS = {
     2: ["P1", "P2"],
-    4: ["X1"],
-    5: list(t5b.PRS["calchist"]),
-    6: ["A1"],
-    7: list(t5b.PRS["reduce"]),
-    8: ["G1"],
-    9: ["W1"],
-    12: list(t5b.PRS["cornersubpix"]),
-    14: ["X3"],
-    15: ["E1"],
-    17: ["X7"],
+    4: list(t5b.PRS["calchist"]),
+    5: ["A1"],
+    6: list(t5b.PRS["reduce"]),
+    7: ["G1"],
+    8: ["W1"],
+    11: list(t5b.PRS["cornersubpix"]),
+    12: ["E1"],
+    14: ["X1"],
+    16: ["X7"],
+    18: ["X3"],
     19: list(t5b.PRS["setto"]),
     20: list(t5b.PRS["boxfilter"]) + ["X2"],
 }
@@ -146,14 +146,14 @@ TIW = "modules/imgproc/test/test_imgwarp.cpp"
 TFI = "modules/imgproc/test/test_filter.cpp"
 # the PR's own tests that its seeds fail are left out of the PR (as in Test 5b)
 TRIM = {
-    5: t5b.TRIM["calchist"],
-    6: [("cut", TAC, "// reduceArgMax / reduceArgMin on CV_Bool and the fp8 depths",   # A1
+    4: t5b.TRIM["calchist"],
+    5: [("cut", TAC, "// reduceArgMax / reduceArgMin on CV_Bool and the fp8 depths",   # A1
          "// Mixed Type Arithmetic Operations")],
-    7: t5b.TRIM["reduce"],
-    9: [(TOF, """        std::make_pair("polySigma", Tweak([](const Ptr<FarnebackOpticalFlow>& f) {
+    6: t5b.TRIM["reduce"],
+    8: [(TOF, """        std::make_pair("polySigma", Tweak([](const Ptr<FarnebackOpticalFlow>& f) {
             f->setPolySigma(1.3); })),
 """, "")],                                                                                  # W1
-    15: [("cut", TIW, "TEST(Resize, Area_fractional_shared_rows)",                        # E1
+    12: [("cut", TIW, "TEST(Resize, Area_fractional_shared_rows)",                        # E1
           "TEST(Resize, Area_half)")],
     19: t5b.TRIM["setto"],
     20: [("cut", TFI, "TEST(Imgproc_BoxFilter, small_roi_parent_border)",           # X2

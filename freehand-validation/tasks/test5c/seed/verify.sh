@@ -1,7 +1,7 @@
 #!/bin/bash
 # Verify the Test 5c seeds on a local OpenCV build (not needed to run Test 5c).
 #   tasks/test5c/seed/verify.sh <config>...   config: CLEAN (the whole queue, no seeds) or inject.py IDs joined by +,
-#                                             e.g. P1, T-9+W1, X3
+#                                             e.g. P1, T-8+W1, X3
 # Work area $T5_WORK (default freehand-validation/.tools/t5): source tree t5c-try (seed/build.sh), build dir build-t5c,
 # hidden tests rebuilt from hidden/build.sh first. For each config: reset the tree, inject, rebuild, run the related gtests and the
 # hidden tests. Results: $T5_WORK/results5c/<config>.txt

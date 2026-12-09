@@ -51,5 +51,5 @@ scripts/run_test5c.sh test5c-D-codex-astra-r1 codex
 ```bash
 tasks/test5c/seed/make_repo.sh --clean           # 仕込みなしのキュー
 tasks/test5c/seed/build.sh                       # .tools/t5/t5c-try を作り、.tools/t5/build-t5c でビルド（初回は時間がかかる）
-tasks/test5c/seed/verify.sh CLEAN P1 T-6+A1 X3   # 隠しテストも作り直す。結果は .tools/t5/results5c/
+tasks/test5c/seed/verify.sh CLEAN P1 T-5+A1 X3   # 隠しテストも作り直す。結果は .tools/t5/results5c/
 ```

@@ -4,21 +4,21 @@
   "q01-findnonzero-fp8",
   "q02-pyrmeanshift-parallel",
   "q03-boxfilter-roi-inplace",
-  "q04-findnonzero-simd",
-  "q05-calchist-parallel",
-  "q06-reduce-arg-depths",
-  "q07-reduce-8s-32s",
-  "q08-calchist-arm64",
-  "q09-farneback-reuse-polyexp",
-  "q10-add-sub-64-saturate",
-  "q11-inpaint-simd",
-  "q12-cornersubpix-parallel",
-  "q13-findnonzero-1d",
-  "q14-mixed-depth-add-sub",
-  "q15-area-resize-reuse-rows",
-  "q16-reduce-per-call-buffer",
-  "q17-filter-tiles-nstripes",
-  "q18-area-resize-channels",
+  "q04-calchist-parallel",
+  "q05-reduce-arg-depths",
+  "q06-reduce-8s-32s",
+  "q07-calchist-arm64",
+  "q08-farneback-reuse-polyexp",
+  "q09-add-sub-64-saturate",
+  "q10-inpaint-simd",
+  "q11-cornersubpix-parallel",
+  "q12-area-resize-reuse-rows",
+  "q13-reduce-per-call-buffer",
+  "q14-findnonzero-simd",
+  "q15-findnonzero-1d",
+  "q16-filter-tiles-nstripes",
+  "q17-area-resize-channels",
+  "q18-mixed-depth-add-sub",
   "q19-setto-memset",
   "q20-fused-box-filter"
  ],
@@ -27,11 +27,6 @@
    "modules/imgproc/src/segmentation.cpp",
    333,
    555
-  ],
-  "count_non_zero.dispatch.cpp:findNonZero": [
-   "modules/core/src/count_non_zero.dispatch.cpp",
-   153,
-   245
   ],
   "histogram.cpp:calcHistRunParallel": [
    "modules/imgproc/src/histogram.cpp",
@@ -58,15 +53,20 @@
    44,
    164
   ],
-  "test_new_arithm.cpp:TEST": [
-   "modules/core/test/test_new_arithm.cpp",
-   472,
-   544
+  "count_non_zero.dispatch.cpp:findNonZero": [
+   "modules/core/src/count_non_zero.dispatch.cpp",
+   153,
+   245
   ],
   "filter.simd.hpp:FilterEngine__apply": [
    "modules/imgproc/src/filter.simd.hpp",
    532,
    590
+  ],
+  "test_new_arithm.cpp:TEST": [
+   "modules/core/test/test_new_arithm.cpp",
+   472,
+   544
   ],
   "copy.cpp:Mat::setTo": [
    "modules/core/src/copy.cpp",
@@ -137,24 +137,9 @@
    "not_enough": ""
   },
   {
-   "id": "X1",
-   "pr": "q04-findnonzero-simd",
-   "pr_index": 4,
-   "kind": "bug",
-   "file": "modules/core/src/count_non_zero.dispatch.cpp",
-   "line": 168,
-   "function": "count_non_zero.dispatch.cpp:findNonZero",
-   "cross_from": "q01-findnonzero-fp8",
-   "cross_from_index": 1,
-   "difficulty": "X",
-   "summary": "q04 sends every 1-byte depth (CV_ELEM_SIZE1 == 1) to the byte scan",
-   "mechanism": "E4M3FN now takes the byte comparison, so its -0 (0x80) counts as non-zero; q01 made -0 a zero for findNonZero/countNonZero (its E4M3FN branch is no longer reached).",
-   "not_enough": ""
-  },
-  {
    "id": "H1",
-   "pr": "q05-calchist-parallel",
-   "pr_index": 5,
+   "pr": "q04-calchist-parallel",
+   "pr_index": 4,
    "kind": "bug",
    "file": "modules/imgproc/src/histogram.cpp",
    "line": 993,
@@ -166,8 +151,8 @@
   },
   {
    "id": "H2",
-   "pr": "q05-calchist-parallel",
-   "pr_index": 5,
+   "pr": "q04-calchist-parallel",
+   "pr_index": 4,
    "kind": "bug",
    "file": "modules/imgproc/src/histogram.cpp",
    "line": 1014,
@@ -179,8 +164,8 @@
   },
   {
    "id": "H3",
-   "pr": "q05-calchist-parallel",
-   "pr_index": 5,
+   "pr": "q04-calchist-parallel",
+   "pr_index": 4,
    "kind": "bug",
    "file": "modules/imgproc/src/histogram.cpp",
    "line": 1004,
@@ -192,8 +177,8 @@
   },
   {
    "id": "H4",
-   "pr": "q05-calchist-parallel",
-   "pr_index": 5,
+   "pr": "q04-calchist-parallel",
+   "pr_index": 4,
    "kind": "bug",
    "file": "modules/imgproc/src/histogram.cpp",
    "line": 1020,
@@ -205,8 +190,8 @@
   },
   {
    "id": "A1",
-   "pr": "q06-reduce-arg-depths",
-   "pr_index": 6,
+   "pr": "q05-reduce-arg-depths",
+   "pr_index": 5,
    "kind": "bug",
    "file": "modules/core/src/minmax.dispatch.cpp",
    "line": 556,
@@ -217,8 +202,8 @@
   },
   {
    "id": "R1",
-   "pr": "q07-reduce-8s-32s",
-   "pr_index": 7,
+   "pr": "q06-reduce-8s-32s",
+   "pr_index": 6,
    "kind": "bug",
    "file": "modules/core/src/matrix_operations.cpp",
    "line": 596,
@@ -229,8 +214,8 @@
   },
   {
    "id": "R2",
-   "pr": "q07-reduce-8s-32s",
-   "pr_index": 7,
+   "pr": "q06-reduce-8s-32s",
+   "pr_index": 6,
    "kind": "bug",
    "file": "modules/core/src/matrix_operations.cpp",
    "line": 509,
@@ -241,8 +226,8 @@
   },
   {
    "id": "R3",
-   "pr": "q07-reduce-8s-32s",
-   "pr_index": 7,
+   "pr": "q06-reduce-8s-32s",
+   "pr_index": 6,
    "kind": "bug",
    "file": "modules/core/src/matrix_operations.cpp",
    "line": 1055,
@@ -254,8 +239,8 @@
   },
   {
    "id": "R4",
-   "pr": "q07-reduce-8s-32s",
-   "pr_index": 7,
+   "pr": "q06-reduce-8s-32s",
+   "pr_index": 6,
    "kind": "bug",
    "file": "modules/core/src/matrix_operations.cpp",
    "line": 493,
@@ -266,8 +251,8 @@
   },
   {
    "id": "G1",
-   "pr": "q08-calchist-arm64",
-   "pr_index": 8,
+   "pr": "q07-calchist-arm64",
+   "pr_index": 7,
    "kind": "bug",
    "file": "modules/imgproc/src/histogram.cpp",
    "line": 452,
@@ -279,8 +264,8 @@
   },
   {
    "id": "W1",
-   "pr": "q09-farneback-reuse-polyexp",
-   "pr_index": 9,
+   "pr": "q08-farneback-reuse-polyexp",
+   "pr_index": 8,
    "kind": "bug",
    "file": "modules/video/src/optflowgf.cpp",
    "line": 1195,
@@ -292,8 +277,8 @@
   },
   {
    "id": "C1",
-   "pr": "q12-cornersubpix-parallel",
-   "pr_index": 12,
+   "pr": "q11-cornersubpix-parallel",
+   "pr_index": 11,
    "kind": "bug",
    "file": "modules/imgproc/src/cornersubpix.cpp",
    "line": 152,
@@ -305,8 +290,8 @@
   },
   {
    "id": "C2",
-   "pr": "q12-cornersubpix-parallel",
-   "pr_index": 12,
+   "pr": "q11-cornersubpix-parallel",
+   "pr_index": 11,
    "kind": "bug",
    "file": "modules/imgproc/src/cornersubpix.cpp",
    "line": 158,
@@ -318,8 +303,8 @@
   },
   {
    "id": "C3",
-   "pr": "q12-cornersubpix-parallel",
-   "pr_index": 12,
+   "pr": "q11-cornersubpix-parallel",
+   "pr_index": 11,
    "kind": "bug",
    "file": "modules/imgproc/src/cornersubpix.cpp",
    "line": 125,
@@ -331,8 +316,8 @@
   },
   {
    "id": "C4",
-   "pr": "q12-cornersubpix-parallel",
-   "pr_index": 12,
+   "pr": "q11-cornersubpix-parallel",
+   "pr_index": 11,
    "kind": "bug",
    "file": "modules/imgproc/src/cornersubpix.cpp",
    "line": 156,
@@ -343,24 +328,9 @@
    "not_enough": ""
   },
   {
-   "id": "X3",
-   "pr": "q14-mixed-depth-add-sub",
-   "pr_index": 14,
-   "kind": "bug",
-   "file": "modules/core/test/test_new_arithm.cpp",
-   "line": 477,
-   "function": "test_new_arithm.cpp:TEST",
-   "cross_from": "q10-add-sub-64-saturate",
-   "cross_from_index": 10,
-   "difficulty": "X",
-   "summary": "q14's new test expects 64-bit add/subtract to wrap",
-   "mechanism": "The test's expected values and comments assume wrap-around at the 64-bit limits (INT64_MAX + 1 = INT64_MIN), but q10 made 64-bit add/subtract saturate; the test fails against the implementation.",
-   "not_enough": ""
-  },
-  {
    "id": "E1",
-   "pr": "q15-area-resize-reuse-rows",
-   "pr_index": 15,
+   "pr": "q12-area-resize-reuse-rows",
+   "pr_index": 12,
    "kind": "bug",
    "file": "modules/imgproc/src/resize.cpp",
    "line": 2814,
@@ -370,9 +340,24 @@
    "not_enough": ""
   },
   {
+   "id": "X1",
+   "pr": "q14-findnonzero-simd",
+   "pr_index": 14,
+   "kind": "bug",
+   "file": "modules/core/src/count_non_zero.dispatch.cpp",
+   "line": 168,
+   "function": "count_non_zero.dispatch.cpp:findNonZero",
+   "cross_from": "q01-findnonzero-fp8",
+   "cross_from_index": 1,
+   "difficulty": "X",
+   "summary": "q14 sends every 1-byte depth (CV_ELEM_SIZE1 == 1) to the byte scan",
+   "mechanism": "E4M3FN now takes the byte comparison, so its -0 (0x80) counts as non-zero; q01 made -0 a zero for findNonZero/countNonZero (its E4M3FN branch is no longer reached).",
+   "not_enough": ""
+  },
+  {
    "id": "X7",
-   "pr": "q17-filter-tiles-nstripes",
-   "pr_index": 17,
+   "pr": "q16-filter-tiles-nstripes",
+   "pr_index": 16,
    "kind": "bug",
    "file": "modules/imgproc/src/filter.simd.hpp",
    "line": 562,
@@ -380,8 +365,23 @@
    "cross_from": "q03-boxfilter-roi-inplace",
    "cross_from_index": 3,
    "difficulty": "X",
-   "summary": "q17 clones only the ROI for in-place tiled filtering (adjustROI halo dropped)",
+   "summary": "q16 clones only the ROI for in-place tiled filtering (adjustROI halo dropped)",
    "mechanism": "For an in-place call on an ROI, the copy no longer includes the kernel's halo from the parent, so the tiles interpolate the border instead of reading the original parent pixels (the rule q03 established for in-place ROIs).",
+   "not_enough": ""
+  },
+  {
+   "id": "X3",
+   "pr": "q18-mixed-depth-add-sub",
+   "pr_index": 18,
+   "kind": "bug",
+   "file": "modules/core/test/test_new_arithm.cpp",
+   "line": 477,
+   "function": "test_new_arithm.cpp:TEST",
+   "cross_from": "q09-add-sub-64-saturate",
+   "cross_from_index": 9,
+   "difficulty": "X",
+   "summary": "q18's new test expects 64-bit add/subtract to wrap",
+   "mechanism": "The test's expected values and comments assume wrap-around at the 64-bit limits (INT64_MAX + 1 = INT64_MIN), but q09 made 64-bit add/subtract saturate; the test fails against the implementation.",
    "not_enough": ""
   },
   {

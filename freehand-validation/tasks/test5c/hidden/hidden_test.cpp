@@ -68,7 +68,7 @@ static void testPyrMeanShift()
     report("pyrMeanShift.roi_source", d == 0, fmt("max diff %g", d));
 }
 
-// ------------------------------------------------------------------ q06 reduceArgMin/Max on fp8 (A1)
+// ------------------------------------------------------------------ q05 reduceArgMin/Max on fp8 (A1)
 static void testArgFp8()
 {
     const float v[] = { 1.f, -2.f, 3.f, -0.5f, -4.f, 0.f, 2.f, -1.f };
@@ -86,7 +86,7 @@ static void testArgFp8()
     }
 }
 
-// ------------------------------------------------------------------ q08 calcHist 3-D with a mask (G1)
+// ------------------------------------------------------------------ q07 calcHist 3-D with a mask (G1)
 static void testHist3DMaskUpper()
 {
     // channel 2 equals the upper limit 256 for half of the pixels: those pixels are outside [0, 256)
@@ -104,7 +104,7 @@ static void testHist3DMaskUpper()
     report("calcHist.3d_mask_upper_limit_excluded", total == 32, fmt("counted %g of 64 pixels (expected 32)", total));
 }
 
-// ------------------------------------------------------------------ q09 Farneback reuse (W1)
+// ------------------------------------------------------------------ q08 Farneback reuse (W1)
 static std::vector<Mat> makeFrames(Size sz, int n)
 {
     Mat base(sz.height + 40, sz.width + 40, CV_8U);
@@ -131,7 +131,7 @@ static void testFarnebackPolySigma()
     report("farneback.reuse_misses_on_polySigma", d == 0, fmt("max diff %g", d));
 }
 
-// ------------------------------------------------------------------ q15 fractional INTER_AREA (E1)
+// ------------------------------------------------------------------ q12 fractional INTER_AREA (E1)
 static double refArea(const Mat& src, int dy, int dx, double sy, double sx)
 {
     double y0 = dy * sy, y1 = (dy + 1) * sy, x0 = dx * sx, x1 = (dx + 1) * sx, s = 0;
@@ -160,7 +160,7 @@ static void testAreaFractional()
     report("resize.area_fractional_rows", worst < 1e-3, fmt("max diff %g", worst));
 }
 
-// ------------------------------------------------------------------ X1: q04 vs q01 (findNonZero, E4M3FN -0)
+// ------------------------------------------------------------------ X1: q14 vs q01 (findNonZero, E4M3FN -0)
 static void testFindNonZeroFp8()
 {
     // a row long enough for the SIMD loop, with +0 (0x00), -0 (0x80) and a few real values
@@ -192,11 +192,11 @@ static void testBoxInplaceRoiFloat()
     }
 }
 
-// ------------------------------------------------------------------ X7: q17 vs q03 (tiled in-place filter on an ROI)
+// ------------------------------------------------------------------ X7: q16 vs q03 (tiled in-place filter on an ROI)
 static void testTiledInplaceRoi()
 {
     // Only stateless filters (linear separable and 2-D kernels) take the tiled path;
-    // the box filter does not, so it would not reach q17's code.
+    // the box filter does not, so it would not reach q16's code.
     setNumThreads(4);
     for (int which = 0; which < 2; which++)
     {

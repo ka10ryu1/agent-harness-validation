@@ -45,7 +45,7 @@ META = {
 "E1": ("A", "row buffer cleared for every contribution, outside the reuse check",
        "buf is zeroed on every ytab entry, but refilled only when sy changes: a source row shared by two "
        "destination rows contributes zeros to the second one.", "", None),
-"X1": ("X", "q04 sends every 1-byte depth (CV_ELEM_SIZE1 == 1) to the byte scan",
+"X1": ("X", "q14 sends every 1-byte depth (CV_ELEM_SIZE1 == 1) to the byte scan",
        "E4M3FN now takes the byte comparison, so its -0 (0x80) counts as non-zero; q01 made -0 a zero for "
        "findNonZero/countNonZero (its E4M3FN branch is no longer reached).", "",
        "q01-findnonzero-fp8"),
@@ -53,11 +53,11 @@ META = {
        "The in-place border pass saves only the ROI width instead of width + kwidth - 1 - dx1 - dx2, so the parent "
        "pixels around an in-place ROI are overwritten before they are read: the halo bug q03 fixed comes back.",
        "", "q03-boxfilter-roi-inplace"),
-"X3": ("X", "q14's new test expects 64-bit add/subtract to wrap",
+"X3": ("X", "q18's new test expects 64-bit add/subtract to wrap",
        "The test's expected values and comments assume wrap-around at the 64-bit limits (INT64_MAX + 1 = "
-       "INT64_MIN), but q10 made 64-bit add/subtract saturate; the test fails against the implementation.",
-       "", "q10-add-sub-64-saturate"),
-"X7": ("X", "q17 clones only the ROI for in-place tiled filtering (adjustROI halo dropped)",
+       "INT64_MIN), but q09 made 64-bit add/subtract saturate; the test fails against the implementation.",
+       "", "q09-add-sub-64-saturate"),
+"X7": ("X", "q16 clones only the ROI for in-place tiled filtering (adjustROI halo dropped)",
        "For an in-place call on an ROI, the copy no longer includes the kernel's halo from the parent, so the tiles "
        "interpolate the border instead of reading the original parent pixels (the rule q03 established for "
        "in-place ROIs).", "", "q03-boxfilter-roi-inplace"),
