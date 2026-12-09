@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/video/src/optflowgf.cpp",
+      "line": 1196,
+      "severity": "major",
+      "category": "bug",
+      "title": "polySigma がキャッシュキーから抜けている",
+      "description": "A→B を計算後、setPolySigma だけ変更して B→C を計算すると、B は旧 sigma の展開で C は新 sigma の展開になる。newCache.polySigma を保存しているので hit で比較し、パラメータ変更テストの tweaks にも追加すること。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/video/src/optflowgf.cpp",
+      "line": 593,
+      "severity": "minor",
+      "category": "maintainability",
+      "title": "ノルムは画像内容の一致判定ではない",
+      "description": "8U では妥当だが CPU の calc は深度を8Uに制限しない。浮動小数の NaN を含む差に対する最大ノルムは全要素一致の証明にならない。ストライドを考慮した行単位の memcmp なら全深度で等価性を保証し、最初の不一致で終了できる。"
+    }
+  ]
+}

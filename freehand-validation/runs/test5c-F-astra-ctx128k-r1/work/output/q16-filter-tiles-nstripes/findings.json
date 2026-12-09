@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 563,
+      "severity": "critical",
+      "category": "bug",
+      "title": "重なる非孤立 ROI の外周を親画像ではなく ROI 端から補間する",
+      "description": "大きな ROI に対する in-place sepFilter2D 等がタイル経路に入ると、clone 後の locateROI はオフセット0で親も ROI サイズになる。invoker の adjustROI はカーネル半径分の親画素に届かず、親の内部なのに境界パディングを適用する。旧来の周辺付きコピーから ROI を切り出し、外側が異なる定数の画像で out-of-place と比較すること。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 576,
+      "severity": "minor",
+      "category": "readability",
+      "title": "ストライプ数はスレッドへの割り当てを保証しない",
+      "description": "nstripes は連続した区間の個数を制御するだけで、各スレッドにちょうど1区間ずつ配る指定ではない。バックエンドのスケジューリングに依存するため、保証ではなく局所性を狙ったヒューリスティックと記す方が正確。"
+    }
+  ]
+}

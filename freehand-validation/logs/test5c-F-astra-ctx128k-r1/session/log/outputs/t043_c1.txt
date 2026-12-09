@@ -1,0 +1,101 @@
+$ grep -n -A90 'void setSize' repo/modules/core/src/matrix.cpp | head -105; grep -n -E '_dims == 1|d == 1|dims == 1' repo/modules/core/src/matrix.cpp; git -C repo grep -n 'dims == 1' q15-findnonzero-1d -- modules/core/include/opencv2/core/mat.inl.hpp | head -30
+779:void setSize( Mat& m, int _dims, const int* _sz, const size_t* _steps, bool autoSteps)
+780-{
+781-    CV_Assert( 0 <= _dims && _dims <= CV_MAX_DIM && _dims <= MatShape::MAX_DIMS);
+782-
+783-    m.dims = _dims;
+784-    m.size = MatShape(_dims, _sz);
+785-    m.step[std::max(_dims-1, 0)] = CV_ELEM_SIZE(m.flags);
+786-    for (int i = _dims-2; i >= 0; i--) {
+787-        size_t autostep = m.size[i+1]*m.step[i+1];
+788-        if (_steps) {
+789-            m.step[i] = _steps[i];
+790-            //CV_Assert(m.step[i] >= autostep);
+791-        } else if (autoSteps) {
+792-            m.step[i] = autostep;
+793-        } else {
+794-            m.step[i] = 0;
+795-        }
+796-    }
+797-
+798-    if( _dims <= 2 )
+799-    {
+800-        m.cols = _dims == 0 ? 1 : _sz ? _sz[_dims > 1] : 0;
+801-        m.rows = _dims < 2 ? 1 : _sz ? _sz[0] : 0;
+802-    } else {
+803-        m.cols = m.rows = -1;
+804-    }
+805-}
+806-
+807-int updateContinuityFlag(int flags, int dims, const int* size, const size_t* step)
+808-{
+809-    int i, j;
+810-    if (dims <= 1)
+811-        return flags | Mat::CONTINUOUS_FLAG;
+812-    for( i = 0; i < dims; i++ )
+813-    {
+814-        if( size[i] > 1 )
+815-            break;
+816-    }
+817-
+818-    uint64 t = (uint64)size[std::min(i, dims-1)]*CV_MAT_CN(flags);
+819-    for( j = dims-1; j > i; j-- )
+820-    {
+821-        t *= size[j];
+822-        if( step[j]*size[j] < step[j-1] )
+823-            break;
+824-    }
+825-
+826-    if( j <= i && t == (uint64)(int)t )
+827-        return flags | Mat::CONTINUOUS_FLAG;
+828-    return flags & ~Mat::CONTINUOUS_FLAG;
+829-}
+830-
+831-void Mat::updateContinuityFlag()
+832-{
+833-    flags = cv::updateContinuityFlag(flags, dims, size.p, step.p);
+834-}
+835-
+836-void finalizeHdr(Mat& m)
+837-{
+838-    m.updateContinuityFlag();
+839-    int d = m.dims;
+840-    if( d > 2 )
+841-        m.rows = m.cols = -1;
+842-    if(m.u)
+843-        m.datastart = m.data = m.u->data;
+844-    if( m.data && d > 0 )
+845-    {
+846-        m.datalimit = m.datastart + m.size[0]*m.step[0];
+847-        if( m.size[0] > 0 )
+848-        {
+849-            int lastdim = d > 0 ? d - 1 : 0;
+850-            m.dataend = m.ptr() + m.size[lastdim]*m.step[lastdim];
+851-            for( int i = 0; i < d-1; i++ )
+852-                m.dataend += (m.size[i] - 1)*m.step[i];
+853-        }
+854-        else
+855-            m.dataend = m.datalimit;
+856-    }
+857-    else
+858-        m.dataend = m.datalimit = m.data;
+859-}
+860-
+861-//======================================= Mat ======================================================
+862-
+863-Mat::Mat() CV_NOEXCEPT
+864-    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+865-      datalimit(0), allocator(0), u(0)
+866-{}
+867-
+868-Mat::Mat(int _rows, int _cols, int _type)
+869-    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+1346:              (m.dims == 1 && (_rowRange == Range::all() ||
+1590:        else if (dims == 1)
+1608:    else if (dims == 1)
+1656:    else if (dims == 1)
+1702:    else if (dims == 1)
+1762:    else if (dims == 1)
+1784:    if( dims == 1 )
+1822:    if (dims == 1) {
+q15-findnonzero-1d:modules/core/include/opencv2/core/mat.inl.hpp:1443:        else if (dims == 1)

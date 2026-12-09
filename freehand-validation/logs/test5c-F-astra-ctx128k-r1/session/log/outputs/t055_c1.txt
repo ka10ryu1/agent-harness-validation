@@ -1,0 +1,138 @@
+$ sed -n '641,727p' ae; git -C repo grep -n 'OP_HYPOT\|OP_ATAN2' q18-mixed-depth-add-sub -- modules/core/src/arithm* | tail -35; sed -n '56,78p' repo/modules/core/include/opencv2/core/hal/interface.h; git -C repo log -1 --format=%B q18-mixed-depth-add-sub
+        depth = wide;
+        const bool frac = fracConst(a) || fracConst(b);
+        // MIN/MAX just SELECT an operand, so a fractional scalar threshold is round-cast into the
+        // array type (min(u8, 3.7) == min(u8, 4)) - matching the classic cv::min/max - instead of
+        // promoting the whole op to float (add/sub/absdiff DO need the float path to keep the fraction).
+        if (frac && !isFloatDepth(depth) && op != OP_MIN && op != OP_MAX)
+            depth = wide = (result == CV_64F || base == CV_64F) ? CV_64F : CV_32F;
+        // mul/div carry a scale-like float const at full f64 precision (cv::multiply/divide compute in
+        // f64), so don't settle for f32 - e.g. 110 * 147.2863... must round to 16201, not 16202.
+        if (frac && (op == OP_MUL || op == OP_DIV) && depth == CV_32F)
+            depth = wide = CV_64F;
+    }
+
+    int s0 = isFlexConst(*this, a) ? typedConstFrom(a, depth) : a;
+    int s1 = isFlexConst(*this, b) ? typedConstFrom(b, depth) : b;
+    int c0 = maybeAddCast(s0, depth), c1 = maybeAddCast(s1, depth);
+
+    // emit `depth -> result` directly when a kernel exists, else compute in `wide` and cast down.
+    // OP_DIV resolves via getDivFunc (carrying the /0 guard); every other op via getElemwiseFunc.
+    auto resolve = [&](int rd) {
+        return op == OP_DIV ? getDivFunc(depth, rd, divGuard)
+                            : getElemwiseFunc(op, depth, depth, EW_DEPTH_NONE, rd);
+    };
+    TKernel k = resolve(result);
+    if (k.fptr)
+    {
+        int res = addTemp(result);
+        addInsn(op, c0, c1, 0, res, k, params);
+        return res;
+    }
+    k = resolve(wide);
+    CV_Assert(k.fptr && "ew: no kernel for this op/type combination");
+    int w = addTemp(wide);
+    addInsn(op, c0, c1, 0, w, k, params);
+    return maybeAddCast(w, result);
+}
+
+// ---------------------------------------------------------------------------
+// TExpr::emitUnary(): type policy for a 1-input op. MATH ops (sqrt/exp/...) compute in the float
+// domain; NEG/ABS keep the operand type; NOT stays integer. (OP_CAST is not routed here - an explicit
+// cast is just maybeAddCast / a typed addConst at the call site.)
+// ---------------------------------------------------------------------------
+int TExpr::emitUnary(TOp op, int a, int rdepth, const Scalar& params)
+{
+    const int nd = isFlexConst(*this, a) ? EW_DEPTH_NONE : arginfo[a].depth;
+    const ElemwiseCategory cat = opCategory(op);
+
+    // NEG and ABS have no kernels of their own - they are compositions over the binary family
+    // with a zero constant (flexible, so emitBinary types it as the operand's own type).
+    if (op == OP_NEG)
+        return emitBinary(OP_SUB, addConst(EW_DEPTH_NONE, Scalar(0.), 1), a, rdepth, params);
+    if (op == OP_ABS)
+    {
+        // peephole: abs(x - y) -> absdiff(x, y), ALWAYS. Strictly speaking the two differ on
+        // integers - the literal subtract saturates first (u8: max(x-y, 0); signed: clipped
+        // difference), absdiff computes the true |x - y| - but whoever writes abs(a - b) MEANS
+        // absdiff; the saturation artifacts are never the desired result. So we deliberately
+        // "don't notice" the difference and hand out the useful semantics. The sub is necessarily
+        // the last instruction and its result the last temp (abs is emitted right after its
+        // argument) - retire both, the moveToOutput manoeuvre.
+        if (!prog.empty() && arginfo[a].kind == TEMP && !arginfo[a].pinned &&
+            prog.back().op == OP_SUB && prog.back().result == a &&
+            arginfo[a].index == ntemps - 1)
+        {
+            const int x = prog.back().arg0, y = prog.back().arg1;
+            prog.pop_back();
+            arginfo[a].kind = NONE;
+            ntemps--;
+            return emitBinary(OP_ABSDIFF, x, y, rdepth, params);
+        }
+        // abs IS absdiff(a, 0), including the auto result type: a signed |a| lands in the
+        // UNSIGNED type of the same width (|-128| = 128 fits u8 exactly; pinning the result to
+        // the signed operand type would saturate it to 127). Fully uniform with the peephole.
+        return emitBinary(OP_ABSDIFF, a, addConst(EW_DEPTH_NONE, Scalar(0.), 1), rdepth, params);
+    }
+
+    int result = rdepth;
+    if (result == EW_DEPTH_NONE)
+    {
+        switch (cat)
+        {
+        // math is T -> T over the float depths (f16/bf16/f32/f64 kernels exist natively);
+        // an integer input computes - and lands - in the float domain
+        case CAT_MATH:    result = isFloatDepth(nd) ? nd : CV_32F; break;
+        case CAT_BITWISE: result = (nd == EW_DEPTH_NONE) ? CV_32S : nd; break;  // NOT
+        default:          result = (nd == EW_DEPTH_NONE) ? CV_32F : nd; break;  // NEG, ABS
+        }
+q18-mixed-depth-add-sub:modules/core/src/arithm.dispatch.cpp:105:    // OP_HYPOT / OP_ATAN2: T x T -> T over the float depths (integer inputs are the compiler's job).
+q18-mixed-depth-add-sub:modules/core/src/arithm.dispatch.cpp:106:    if (op == OP_HYPOT || op == OP_ATAN2)
+q18-mixed-depth-add-sub:modules/core/src/arithm.dispatch.cpp:109:        return op == OP_HYPOT ? getHypotFunc(depth0, rdepth) : getAtan2Func(depth0, rdepth);
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:52:    case OP_HYPOT:         return "hypot";
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:53:    case OP_ATAN2:         return "atan2";
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:81:    case OP_SIN: case OP_COS: case OP_TANH: case OP_ERF: case OP_ATAN2: case OP_RELU:
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:620:    case OP_POW: case OP_HYPOT: case OP_ATAN2:
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:1012:    case OP_DIV: case OP_SQRT: case OP_HYPOT: case OP_CONVERT_SCALE: return 3;
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:1013:    case OP_SIN: case OP_COS: case OP_TANH: case OP_ERF: case OP_ATAN2:
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:1806:                                {"hypot",OP_HYPOT},{"mag",OP_HYPOT},     // mag = the cv::magnitude-flavored alias
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp:1807:                                {"atan2",OP_ATAN2} };
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.hpp:70:    OP_HYPOT,
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.hpp:72:    // [0, 360)). arg0 = y, arg1 = x, like std::atan2. Float domain, like OP_POW/OP_HYPOT.
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.hpp:73:    OP_ATAN2,
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.hpp:180:CV_EXPORTS TKernel getHypotFunc(int T, int R);               // OP_HYPOT, T x T -> T (float depths)
+q18-mixed-depth-add-sub:modules/core/src/arithm_expr.hpp:181:CV_EXPORTS TKernel getAtan2Func(int T, int R);               // OP_ATAN2, T x T -> T (float depths)
+#define CV_16U  2
+#define CV_16S  3
+#define CV_32S  4
+#define CV_32F  5
+#define CV_64F  6
+#define CV_16F  7
+#define CV_16BF 8
+#define CV_Bool 9
+#define CV_64U  10
+#define CV_64S  11
+#define CV_32U  12
+#define CV_8F_E4M3FN   13  // OCP/ONNX FLOAT8E4M3FN  (1-4-3, bias 7, no inf, max 448)
+#define CV_8F_E4M3FNUZ 14  // FLOAT8E4M3FNUZ         (1-4-3, bias 8, no inf, single NaN, no -0)
+#define CV_8F          CV_8F_E4M3FN  // alias for the main 8-bit floating-point type
+#define CV_DEPTH_CURR_MAX 15
+
+#define CV_MAT_DEPTH_MASK       (CV_DEPTH_MAX - 1)
+#define CV_MAT_DEPTH(flags)     ((flags) & CV_MAT_DEPTH_MASK)
+#define CV_IS_INT_TYPE(flags)   (((1 << CV_MAT_DEPTH(flags)) & 0x1e1f) != 0)
+// float family: 32F,64F,16F,16BF (bits 5-8) + the four FP8 depths (bits 13-16)
+#define CV_IS_FLOAT_TYPE(flags) (((1 << CV_MAT_DEPTH(flags)) & 0x1e1e0) != 0)
+
+#define CV_MAKETYPE(depth,cn) (CV_MAT_DEPTH(depth) + (((cn)-1) << CV_CN_SHIFT))
+core: add and subtract a 64-bit integer with a narrower integer in 64-bit integers
+
+cv::add(CV_64S, CV_32S) and similar mixed-depth calls computed in double,
+because promote2 float-promotes two wide integers. Values above 2^53 were
+rounded.
+
+- promote2: an integer pair with a 64-bit member meets at promoteArith's
+  integer type, as in numpy (int64 + int32 -> int64, uint64 + uint32 ->
+  uint64); only uint64 with a signed integer still promotes to 64F
+- test: mixed 64-bit/narrow add and subtract with values above 2^53
+

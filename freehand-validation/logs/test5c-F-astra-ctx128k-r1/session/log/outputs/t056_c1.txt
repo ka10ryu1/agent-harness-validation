@@ -1,0 +1,167 @@
+$ python3 wr.py 18 <<'EOF'
+マージ保留。2^53 より大きい整数を double に変換せず加減算する目的は妥当。ただし新テストの境界仕様が直前までのキューと矛盾し、共用ヘルパーの変更が浮動小数点の式にも波及する。
+modules/core/test/test_new_arithm.cpp|477|major|test|境界の期待値が q09 の飽和ではなくラップを要求する|例えば 64S の mx と 32S の 1 は新しい作業型では 64S の加算カーネルに入り、q09 により mx に飽和するが rsum は mn を期待する。減算、Bool 相手、UINT64_MAX+1 の期待値も同様。飽和の仕様を維持して期待値・コメントを訂正し、2^53 超の通常値の検査は残すこと。
+modules/core/src/arithm_expr.cpp|214|major|bug|加減算以外の二項数学関数の計算精度も落ちる|emitBinary の POW/HYPOT/ATAN2 は base==CV_64F のときだけ double、それ以外は float を選ぶ。例えば hypot に 64S の 16777217 と 32S の 0 を与えれば、従来保持できた値が入力キャスト時に 16777216 になる。整数作業型の変更を加減算に限定するか、これらの演算が64ビット入力を double で扱うよう分離すること。
+EOF
+bash rd 19 | head -420
+diff --git a/modules/core/perf/perf_mat.cpp b/modules/core/perf/perf_mat.cpp
+index e17e633..f140e33 100644
+--- a/modules/core/perf/perf_mat.cpp
++++ b/modules/core/perf/perf_mat.cpp
+@@ -117,6 +117,26 @@ PERF_TEST_P(Size_MatType, Mat_CopyToWithMask,
+     SANITY_CHECK(dst);
+ }
+ 
++PERF_TEST_P(Size_MatType, Mat_SetToUniform,
++            testing::Combine(testing::Values(Size(8, 8), Size(456, 123), Size(1920, 1080)),
++                             testing::Values(CV_8UC1, CV_8UC3)))
++{
++    const Size size = get<0>(GetParam());
++    const int type = get<1>(GetParam());
++    const Scalar value = Scalar::all(27);
++    Mat dst(size, type, Scalar::all(0));
++
++    declare.out(dst);
++    TEST_CYCLE_MULTIRUN(10)
++    {
++        dst.setTo(value);
++    }
++
++    const Mat expected(size, type, value);
++    EXPECT_EQ(0, cv::norm(dst, expected, NORM_INF));
++    SANITY_CHECK_NOTHING();
++}
++
+ PERF_TEST_P(Size_MatType, Mat_SetToWithMask,
+             testing::Combine(testing::Values(TYPICAL_MAT_SIZES),
+                              testing::Values(CV_8UC1, CV_8UC2, CV_8UC3, CV_8UC4, CV_16UC3, CV_16UC4, CV_32FC3, CV_32FC4))
+diff --git a/modules/core/src/copy.cpp b/modules/core/src/copy.cpp
+index 1c4e17b..35a1a21 100644
+--- a/modules/core/src/copy.cpp
++++ b/modules/core/src/copy.cpp
+@@ -121,6 +121,12 @@ void scalarToRawData(const Scalar& s, void* _buf, int type, int unroll_to)
+     }
+ }
+ 
++static void unrollScalar(uchar* scbuf, size_t esz, size_t blocksize)
++{
++    for (size_t i = esz; i < blocksize*esz; ++i)
++        scbuf[i] = scbuf[i - esz];
++}
++
+ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t blocksize )
+ {
+     int scn = (int)sc.total(), cn = CV_MAT_CN(buftype);
+@@ -136,8 +142,7 @@ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t bl
+         for( size_t i = esz1; i < esz; i++ )
+             scbuf[i] = scbuf[i - esz1];
+     }
+-    for( size_t i = esz; i < blocksize*esz; i++ )
+-        scbuf[i] = scbuf[i - esz];
++    unrollScalar(scbuf, esz, blocksize);
+ }
+ 
+ template<typename T> static void
+@@ -693,6 +698,12 @@ static bool can_apply_memset(const Mat &mat, const Scalar &s, int &fill_value)
+     }
+ }
+ 
++static void fillMatBytes(NAryMatIterator& it, size_t planeSize, int value)
++{
++    for (size_t i = 0; i < it.nplanes; ++i, ++it)
++        memset(it.ptrs[0], value, planeSize);
++}
++
+ Mat& Mat::operator = (const Scalar& s)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -706,40 +717,32 @@ Mat& Mat::operator = (const Scalar& s)
+     size_t elsize = it.size*elemSize();
+     const int64* is = (const int64*)&s.val[0];
+ 
+-    if( is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0 )
++    int fill_value = 0;
++    if ((is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0) ||
++        can_apply_memset(*this, s, fill_value))
+     {
+-        for( size_t i = 0; i < it.nplanes; i++, ++it )
+-            memset( dptr, 0, elsize );
++        fillMatBytes(it, elsize, fill_value);
++        return *this;
+     }
+-    else
++
++    if( it.nplanes > 0 )
+     {
+-        int fill_value = 0;
+-        if ( can_apply_memset(*this, s, fill_value) )
+-        {
+-            for (size_t i = 0; i < it.nplanes; i++, ++it)
+-                memset(dptr, fill_value, elsize);
+-            return *this;
+-        }
++        double scalar[12];
++        scalarToRawData(s, scalar, type(), 12);
++        size_t blockSize = 12*elemSize1();
+ 
+-        if( it.nplanes > 0 )
++        for( size_t j = 0; j < elsize; j += blockSize )
+         {
+-            double scalar[12];
+-            scalarToRawData(s, scalar, type(), 12);
+-            size_t blockSize = 12*elemSize1();
+-
+-            for( size_t j = 0; j < elsize; j += blockSize )
+-            {
+-                size_t sz = MIN(blockSize, elsize - j);
+-                CV_Assert(sz <= sizeof(scalar));
+-                memcpy( dptr + j, scalar, sz );
+-            }
++            size_t sz = MIN(blockSize, elsize - j);
++            CV_Assert(sz <= sizeof(scalar));
++            memcpy( dptr + j, scalar, sz );
+         }
++    }
+ 
+-        for( size_t i = 1; i < it.nplanes; i++ )
+-        {
+-            ++it;
+-            memcpy( dptr, data, elsize );
+-        }
++    for( size_t i = 1; i < it.nplanes; i++ )
++    {
++        ++it;
++        memcpy( dptr, data, elsize );
+     }
+     return *this;
+ }
+@@ -819,8 +822,8 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+ 
+     CV_IPP_RUN_FAST(ipp_Mat_setTo_Mat(*this, value, mask), *this)
+ 
+-    size_t esz = mcn > 1 ? elemSize1() : elemSize();
+-    BinaryFunc copymask = getCopyMaskFunc(esz);
++    const size_t pixelSize = elemSize();
++    size_t esz = mcn > 1 ? elemSize1() : pixelSize;
+ 
+     const Mat* arrays[] = { this, !mask.empty() ? &mask : 0, 0 };
+     uchar* ptrs[2]={0,0};
+@@ -830,7 +833,17 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+     blockSize0 -= blockSize0 % mcn;    // must be divisible without remainder for unrolling and advancing
+     AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+     uchar* scbuf = alignPtr((uchar*)_scbuf.data(), (int)sizeof(double));
+-    convertAndUnrollScalar( value, type(), scbuf, blockSize0/mcn );
++    convertAndUnrollScalar(value, type(), scbuf, 1);
++
++    if ((depth() == CV_8U || depth() == CV_8S || depth() == CV_16U) &&
++        std::all_of(scbuf + 1, scbuf + cn, [scbuf](uchar v) { return v == scbuf[0]; }))
++    {
++        fillMatBytes(it, it.size * elemSize1(), scbuf[0]);
++        return *this;
++    }
++
++    unrollScalar(scbuf, pixelSize, blockSize0/mcn);
++    BinaryFunc copymask = getCopyMaskFunc(esz);
+ 
+     for( size_t i = 0; i < it.nplanes; i++, ++it )
+     {

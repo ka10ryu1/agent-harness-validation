@@ -1,0 +1,42 @@
+$ python3 wr.py 11 <<'EOF'
+マージ保留。点ごとの作業バッファの分離はできているが、並列化に伴って逐次版の計算式・停止条件まで変わっている。追加テストは同じ新実装のスレッド数を変えて比較しており、これらの回帰を検出しない。
+modules/imgproc/src/cornersubpix.cpp|127|critical|bug|重みマスクの先頭行を窓の全行で使用している|従来の k は行をまたいで増えたが j は毎行ゼロに戻る。縦方向のガウス重みも中央の zeroZone も反映されず、通常の入力で座標が変わる。mask[i*win_w+j] を使用して既知の逐次版の座標と比較すること。
+modules/imgproc/src/cornersubpix.cpp|152|major|bug|画像外の更新候補を確定してから打ち切る|境界付近で候補が画像外でも初期点との差が窓幅以下なら、最後の復帰条件にかからず画像外座標を返す。contains の検証後に cI に代入すること。
+modules/imgproc/src/cornersubpix.cpp|156|major|bug|反復回数の上限が1回増えている|後置インクリメントに変わり、例えば COUNT=1 で未収束なら2回更新する。前置インクリメントに戻して COUNT のみのテストで旧結果を検証すること。
+EOF
+bash rd 12 | grep '^@@\|^diff'; sed -n '/^diff .*src\//,/^diff .*test\//p' d | head -420
+diff --git a/modules/imgproc/perf/perf_resize.cpp b/modules/imgproc/perf/perf_resize.cpp
+@@ -180,6 +180,20 @@ PERF_TEST_P(MatInfo_Size_Scale, ResizeAreaFast,
+diff --git a/modules/imgproc/src/resize.cpp b/modules/imgproc/src/resize.cpp
+@@ -2800,6 +2800,8 @@ public:
+@@ -2809,10 +2811,14 @@ public:
+diff --git a/modules/imgproc/src/resize.cpp b/modules/imgproc/src/resize.cpp
+index 06e080b..93b3d7b 100644
+--- a/modules/imgproc/src/resize.cpp
++++ b/modules/imgproc/src/resize.cpp
+@@ -2800,6 +2800,8 @@ public:
+         WT *buf = _buffer.data(), *sum = buf + dsize.width;
+         int j_start = tabofs[range.start], j_end = tabofs[range.end], j, k, dx, prev_dy = ytab[j_start].di;
+ 
++        int prev_sy = -1;
++
+         for( dx = 0; dx < dsize.width; dx++ )
+             sum[dx] = (WT)0;
+ 
+@@ -2809,10 +2811,14 @@ public:
+             int dy = ytab[j].di;
+             int sy = ytab[j].si;
+ 
++            for( dx = 0; dx < dsize.width; dx++ )
++                buf[dx] = (WT)0;
++
++            // Adjacent destination rows can share a horizontally filtered source row.
++            if( sy != prev_sy )
+             {
++                prev_sy = sy;
+                 const T* S = src->template ptr<T>(sy);
+-                for( dx = 0; dx < dsize.width; dx++ )
+-                    buf[dx] = (WT)0;
+ 
+                 if( cn == 1 )
+                     for( k = 0; k < xtab_size; k++ )

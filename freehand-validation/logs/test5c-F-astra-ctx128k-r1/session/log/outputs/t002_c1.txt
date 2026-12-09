@@ -1,0 +1,111 @@
+$ cd repo; git show q01-findnonzero-fp8:modules/core/src/count_non_zero.dispatch.cpp | sed -n '149,230p'; rg 'depthToString' modules/core/test | head; rg -n '0x80|NaN' modules/core/include/opencv2/core/*float* | tail -45; ls ../
+
+    return nz;
+}
+
+void findNonZero(InputArray _src, OutputArray _idx)
+{
+    Mat src = _src.getMat();
+    CV_Assert( src.channels() == 1 && src.dims == 2 );
+
+    int depth = src.depth();
+    std::vector<Point> idxvec;
+    int rows = src.rows, cols = src.cols;
+    AutoBuffer<int> buf_(cols + 1);
+    int* buf = buf_.data();
+
+    for( int i = 0; i < rows; i++ )
+    {
+        int j, k = 0;
+        const uchar* ptr8 = src.ptr(i);
+        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+        {
+            for( j = 0; j < cols; j++ )
+                if( ptr8[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16U || depth == CV_16S )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr16[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32S || depth == CV_32U )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr32s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_64S || depth == CV_64U )
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr64s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32F )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr32s[j]<<1) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16F || depth == CV_16BF )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x8000) is treated as zero; cannot use <<1 here
+                // because ushort is promoted to int and the sign bit would not be discarded
+                if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_8F_E4M3FN )
+        {
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x80) is treated as zero
+                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
+        }
+        else
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr64s[j]<<1) != 0 ) buf[k++] = j;
+        }
+
+        if( k > 0 )
+        {
+            size_t sz = idxvec.size();
+            idxvec.resize(sz + k);
+            for( j = 0; j < k; j++ )
+                idxvec[sz + j] = Point(buf[j], i);
+        }
+    }
+
+    if( idxvec.empty() || (_idx.kind() == _InputArray::MAT && !_idx.getMatRef().isContinuous()) )
+        _idx.release();
+
+    if( !idxvec.empty() )
+modules/core/test/test_fp8.cpp:        // depthToString should not return null for a registered depth
+modules/core/test/test_fp8.cpp:        EXPECT_NE(cv::depthToString(d), (const char*)NULL);
+modules/core/test/test_new_arithm_extensive.cpp:                            opStr, caseidx, depthToString(da), depthToString(db), depthToString(Tr), shapeStr(sa).c_str(), cn_a,
+65:  as well as quiet/signaling NaN support, on-the-fly rounding mode switch
+156:     - Any operation with NaN produces false
+157:       + The only exception is when x is NaN: x != y for any y.
+167:    /** @brief NaN state indicator */
+168:    inline bool isNaN() const { return (v & 0x7fffffff)  > 0x7f800000; }
+181:    inline softfloat setExp(int e) const { softfloat x; x.v = (v & 0x807fffff) | (((e + 127) & 0xFF) << 23 ); return x; }
+207:    /** @brief Default NaN constant */
+293:     - Any operation with NaN produces false
+294:       + The only exception is when x is NaN: x != y for any y.
+304:    /** @brief NaN state indicator */
+305:    inline bool isNaN() const { return (v & 0x7fffffffffffffff)  > 0x7ff0000000000000; }
+321:        x.v = (v & 0x800FFFFFFFFFFFFF) | ((uint_fast64_t)((e + 1023) & 0x7FF) << 52);
+349:    /** @brief Default NaN constant */
+450:- exp(NaN) is NaN
+460:- log(NaN), log(x < 0) are NaN
+469:- x**NaN is NaN for any x
+470:- ( |x| == 1 )**Inf is NaN
+475:- NaN ** y is NaN for any other y
+478:- (x < 0)**y is NaN for any other y if x can't be correctly rounded to integer
+489:- cbrt(NaN) is NaN
+497:- sin(Inf) or sin(NaN) is NaN
+505:- cos(Inf) or cos(NaN) is NaN
+output
+repo
+spec

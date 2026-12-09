@@ -1,0 +1,6 @@
+$ git -C repo grep -n 'struct ReduceR_SIMD' q13-reduce-per-call-buffer | head -40; git -C repo show q13-reduce-per-call-buffer:modules/core/src/matrix_operations.cpp | grep -n 'ReduceR_SIMD\|getReduceRSumFunc'
+q13-reduce-per-call-buffer:modules/core/src/matrix_operations.cpp:333:struct ReduceR_SIMD
+329:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+333:struct ReduceR_SIMD
+369:        ReduceR_SIMD<T, WT, Op> simd_op;
+862:            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);

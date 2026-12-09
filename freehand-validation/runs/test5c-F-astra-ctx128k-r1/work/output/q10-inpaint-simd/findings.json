@@ -1,0 +1,31 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 269,
+      "severity": "major",
+      "category": "bug",
+      "title": "選択しない候補でも負数の平方根を評価する",
+      "description": "未知画素の t は 1e6 で初期化され、既知の隣接画素との距離差は容易に sqrt(2) を超える。v_select の前に全レーンで sqrt(2-diff*diff) を計算するため通常の入力でも FE_INVALID が立ち、例外トラップ有効時には停止し得る。被開平数をゼロ以上にするか安全なレーンだけで計算すること。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 473,
+      "severity": "major",
+      "category": "bug",
+      "title": "高さ1の画像で境界補正した行ポインタが範囲外になる",
+      "description": "1×N に穴があり補間されると k=1 が先頭かつ末尾になり km=1、kp=-1。近傍画素が採用されるかに関係なく out.ptr(km), out.ptr(kp) を作るのでデバッグアサート／無効な行参照になる。幅1の lm/lp も同様。C1/C3、NS/Telea を通じ単一行・列用にインデックスをクランプすること。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 149,
+      "severity": "major",
+      "category": "bug",
+      "title": "自前のキュー拡張でバイト数のオーバーフローを検査しない",
+      "description": "32ビット size_t で容量の倍増後に (newCapacity+3)*sizeof(Node) がラップし得る。小さい確保先に旧 count 個のノードを memcpy する。標準コンテナの容量検査を利用するか乗算・倍増前に上限チェックが必要。"
+    }
+  ]
+}

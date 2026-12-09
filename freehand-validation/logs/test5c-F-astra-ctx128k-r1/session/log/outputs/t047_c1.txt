@@ -1,0 +1,42 @@
+$ python3 wr.py 15 <<'EOF'
+この差分はマージ可。5.x の setSize が1次元を rows=1, cols=size[0] と表現するため、既存の走査で (x,0) が得られる。q14 の FP8 問題とは独立。
+modules/core/src/count_non_zero.dispatch.cpp|156|minor|test|1次元だけでなく0次元の扱いも変更される|デフォルト構築の空 Mat は従来アサートだったが、今は空の結果を返し、格納済みの出力も release する。また値を持つ0次元スカラーは1×1として処理される。1次元だけが目的なら下限も検査し、両方を許可するならこの二つの挙動もテスト・文書化するとよい。
+EOF
+bash rd 16 | grep '^diff\|^@@'; cat d | head -280
+diff --git a/modules/imgproc/src/filter.simd.hpp b/modules/imgproc/src/filter.simd.hpp
+@@ -559,16 +559,8 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+@@ -581,8 +573,9 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+diff --git a/modules/imgproc/src/filter.simd.hpp b/modules/imgproc/src/filter.simd.hpp
+index 3976a4c..751abbd 100644
+--- a/modules/imgproc/src/filter.simd.hpp
++++ b/modules/imgproc/src/filter.simd.hpp
+@@ -559,16 +559,8 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+                                resolved_ofs.x * src.elemSize()),
+                        src.step);
+             if (overlap) {
+-                int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
+-                int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
+-
+-                int p_x1 = std::max(0, resolved_ofs.x - dx1);
+-                int p_y1 = std::max(0, resolved_ofs.y - dy1);
+-
+-                // Clone the required region only.
+-                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+-
+-                src_copy = required_region(Rect(resolved_ofs - Point(p_x1, p_y1), src.size()));
++                // Clone the ROI only: the tiles read nothing else.
++                src_copy = parent(Rect(resolved_ofs, src.size())).clone();
+             } else {
+                 // Actually src_copy = src but makes sure src_copy is seen as a sub-matrix
+                 // because sepFilter2D creates a submatrix on the fly without having it be
+@@ -581,8 +573,9 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+         int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+         int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+ 
++        // Tiles must reach a thread in contiguous runs, not scattered across the image.
+         TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+-        parallel_for_(Range(0, totalTiles), invoker);
++        parallel_for_(Range(0, totalTiles), invoker, nthreads);
+         return;
+     }
+ 

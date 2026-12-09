@@ -1,0 +1,97 @@
+$ cd repo; rg -n 'r\.x|r\.y|COPY_MASK' modules/photo/src/inpaint.cpp |tail -26; sed -n '230,271p' modules/core/include/opencv2/core/hal/intrin.hpp; git show q10-inpaint-simd:modules/photo/test/test_inpaint.cpp|head -90|tail -35; cd ..; python3 - <<'PY'
+import json,glob
+x=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]));print(type(x),len(x));print(list(x[0]) if type(x)==list else list(x))
+PY
+307:                              r.y     = (float)(i-k);
+308:                              r.x     = (float)(j-l);
+344:                              Jx[color] -= (float)w * (float)(gradI.x*r.x);
+345:                              Jy[color] -= (float)w * (float)(gradI.y*r.y);
+419:                              r.y     = (float)(i-k);
+420:                              r.x     = (float)(j-l);
+456:                              Jx -= (float)w * (float)(gradI.x*r.x);
+457:                              Jy -= (float)w * (float)(gradI.y*r.y);
+516:                              r.y=(float)(k-i);
+517:                              r.x=(float)(l-j);
+606:                              r.y=(float)(i-k);
+607:                              r.x=(float)(j-l);
+680:#define COPY_MASK_BORDER1_C1(src,dst,type) {\
+729:    COPY_MASK_BORDER1_C1(inpaint_mask,mask,uchar);
+
+#if CV_SSE2 && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_sse_em.hpp"
+#include "opencv2/core/hal/intrin_sse.hpp"
+
+#elif CV_NEON && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_neon.hpp"
+
+#elif CV_RVV071 && !defined(CV_FORCE_SIMD128_CPP)
+#define CV_SIMD128_CPP 0
+#include "opencv2/core/hal/intrin_rvv071.hpp"
+
+#elif CV_VSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_vsx.hpp"
+
+#elif CV_MSA && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_msa.hpp"
+
+#elif CV_WASM_SIMD && !defined(CV_FORCE_SIMD128_CPP)
+#include "opencv2/core/hal/intrin_wasm.hpp"
+
+#elif CV_RVV && !defined(CV_FORCE_SIMD128_CPP)
+#include "opencv2/core/hal/intrin_rvv_scalable.hpp"
+
+#elif CV_LSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_lsx.hpp"
+
+#else
+
+#include "opencv2/core/hal/intrin_cpp.hpp"
+
+#endif
+
+// AVX2 can be used together with SSE2, so
+// we define those two sets of intrinsics at once.
+// Most of the intrinsics do not conflict (the proper overloaded variant is
+// resolved by the argument types, e.g. v_float32x4 ~ SSE2, v_float32x8 ~ AVX2),
+CV_InpaintTest::CV_InpaintTest()
+{
+}
+CV_InpaintTest::~CV_InpaintTest() {}
+
+void CV_InpaintTest::run( int )
+{
+    string folder = string(ts->get_data_path()) + "inpaint/";
+    Mat orig = imread(folder + "orig.png");
+    Mat exp1 = imread(folder + "exp1.png");
+    Mat exp2 = imread(folder + "exp2.png");
+    Mat mask = imread(folder + "mask.png");
+
+    if (orig.empty() || exp1.empty() || exp2.empty() || mask.empty())
+    {
+        ts->set_failed_test_info( cvtest::TS::FAIL_INVALID_TEST_DATA );
+        return;
+    }
+
+    Mat inv_mask;
+    mask.convertTo(inv_mask, CV_8UC3, -1.0, 255.0);
+
+    Mat mask1ch;
+    cv::cvtColor(mask, mask1ch, COLOR_BGR2GRAY);
+
+    Mat test = orig.clone();
+    test.setTo(Scalar::all(255), mask1ch);
+
+    Mat res1, res2;
+    inpaint( test, mask1ch, res1, 5, INPAINT_NS );
+    inpaint( test, mask1ch, res2, 5, INPAINT_TELEA );
+
+    Mat diff1, diff2;
+    absdiff( orig, res1, diff1 );
+    absdiff( orig, res2, diff2 );
+<class 'dict'> 1
+['items']

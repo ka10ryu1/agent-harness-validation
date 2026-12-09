@@ -1,0 +1,258 @@
+$ python3 wr.py 9 <<'EOF'
+マージ可。同深度の 64S/64U は scalarBinaryKernel に入り、64 ビット作業型のオーバーロードが選ばれる。符号付き版では b の符号で分岐するので比較用の境界計算自体は範囲内であり、範囲外になる加減算を評価しない。符号なし加算の桁あふれ検出も妥当。新テストは上限・下限と通常の演算をともに検査している。
+EOF
+bash rd 10 > /dev/null; grep -E '^diff|^@@' d; grep '^+' d | head -240
+diff --git a/modules/photo/src/inpaint.cpp b/modules/photo/src/inpaint.cpp
+@@ -45,10 +45,10 @@
+@@ -79,23 +79,16 @@ min4( float a, float b, float c, float d )
+@@ -103,17 +96,42 @@ private:
+@@ -121,34 +139,90 @@ public:
+@@ -165,6 +239,7 @@ static inline float VectorLength(const cv::Point2f& v1)
+@@ -187,6 +262,33 @@ static float FastMarching_solve(int i1,int j1,int i2,int j2, const Mat &f, const
+@@ -210,10 +312,7 @@ icvCalcFMM(Mat &f, Mat &t, CvPriorityQueueFloat *Heap, bool negate) {
+@@ -223,444 +322,638 @@ icvCalcFMM(Mat &f, Mat &t, CvPriorityQueueFloat *Heap, bool negate) {
+@@ -677,26 +970,17 @@ icvNSInpaintFMM(Mat &f, Mat &t, Mat &out, int range, CvPriorityQueueFloat *Heap)
+@@ -718,7 +1002,6 @@ icvInpaint( const Mat &input_img, const Mat &inpaint_mask, Mat &output_img,
+@@ -726,31 +1009,48 @@ icvInpaint( const Mat &input_img, const Mat &inpaint_mask, Mat &output_img,
+diff --git a/modules/photo/test/test_inpaint.cpp b/modules/photo/test/test_inpaint.cpp
+@@ -215,4 +215,125 @@ TEST_P(Photo_InpaintBoolMask, accepts_bool_mask)
++++ b/modules/photo/src/inpaint.cpp
++#include "opencv2/core/hal/intrin.hpp"
++static inline int inpaintSkipBlocksBelow(const uchar* p, int j, int n, uchar t)
++#if (CV_SIMD || CV_SIMD_SCALABLE)
++    const int nlanes = VTraits<v_uint8>::vlanes();
++    for (; j <= n - nlanes && v_reduce_max(vx_load(p + j)) < t; j += nlanes) {}
++#else
++    CV_UNUSED(p); CV_UNUSED(n); CV_UNUSED(t);
++#endif
++    return j;
++    struct Node
++    {
++        uint64 key;
++        int i, j;
++    };
++    Node* storage;
++    Node* nodes;
++    size_t count, capacity;
++    static inline uint64 makeKey(float T, int order)
++    {
++        uint32_t bits;
++        memcpy(&bits, &T, sizeof(bits));
++        if ((bits << 1) == 0)
++            bits = 0;
++        bits = (bits & 0x80000000u) ? ~bits : (bits | 0x80000000u);
++        return ((uint64)bits << 32) | (uint32_t)order;
++    }
++    static inline float keyToT(uint64 key)
++    {
++        uint32_t bits = (uint32_t)(key >> 32);
++        bits = (bits & 0x80000000u) ? (bits & 0x7fffffffu) : ~bits;
++        float T;
++        memcpy(&T, &bits, sizeof(T));
++        return T;
++    }
++
++        for (int i = 0; i < f.rows; i++) {
++            const uchar* fRow = f.ptr<uchar>(i);
++            for (int j = inpaintSkipBlocksBelow(fRow, 0, f.cols, 1); j < f.cols; j = inpaintSkipBlocksBelow(fRow, j, f.cols, 1)) {
++                for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
++                    if (fRow[j] != 0 && !Push(i, j, 0))
++                        return false;
++        Node node;
++        node.key = makeKey(T, next_order);
++        node.i = i;
++        node.j = j;
++        if (count == capacity) {
++            size_t newCapacity = capacity ? capacity * 2 : 256;
++            Node* newStorage = (Node*)cv::fastMalloc((newCapacity + 3) * sizeof(Node));
++            if (count)
++                memcpy(newStorage + 3, nodes, count * sizeof(Node));
++            cv::fastFree(storage);
++            storage = newStorage;
++            nodes = newStorage + 3;
++            capacity = newCapacity;
++        }
++        size_t pos = count++;
++        while (pos > 0) {
++            size_t parent = (pos - 1) >> 2;
++            if (nodes[parent].key < node.key)
++                break;
++            nodes[pos] = nodes[parent];
++            pos = parent;
++        }
++        nodes[pos] = node;
++        if (count == 0) {
++        *i = nodes[0].i;
++        *j = nodes[0].j;
++        const size_t size = --count;
++        const Node last = nodes[size];
++        if (size == 0)
++            return true;
++        size_t pos = 0;
++        for (;;) {
++            size_t child = 4 * pos + 1;
++            if (child + 3 < size) {
++                const uint64 key0 = nodes[child].key, key1 = nodes[child + 1].key, key2 = nodes[child + 2].key, key3 = nodes[child + 3].key;
++                const size_t best01 = key1 < key0 ? child + 1 : child;
++                const uint64 min01 = key1 < key0 ? key1 : key0;
++                const size_t best23 = key3 < key2 ? child + 3 : child + 2;
++                const uint64 min23 = key3 < key2 ? key3 : key2;
++                const size_t best = min23 < min01 ? best23 : best01;
++                const uint64 bestKey = min23 < min01 ? min23 : min01;
++                if (last.key < bestKey)
++                    break;
++                nodes[pos] = nodes[best];
++                pos = best;
++                continue;
++            }
++            if (child >= size)
++                break;
++            size_t best = child;
++            uint64 bestKey = nodes[child].key;
++            for (size_t q = child + 1; q < size; q++) {
++                if (nodes[q].key < bestKey) {
++                    bestKey = nodes[q].key;
++                    best = q;
++                }
++            }
++            if (last.key < bestKey)
++                break;
++            nodes[pos] = nodes[best];
++            pos = best;
++        }
++        nodes[pos] = last;
++        if (count == 0) {
++        *T = keyToT(nodes[0].key);
++        return Pop(i, j);
++    CvPriorityQueueFloat(void) : storage(), nodes(), count(), capacity(), next_order() {
++    ~CvPriorityQueueFloat() { cv::fastFree(storage); }
++#if !CV_SIMD128_64F
++#else
++static inline v_float64x2 inpaintFastMarchingSolve2(const v_float64x2& a11, const v_float64x2& a22, const v_float64x2& known11, const v_float64x2& known22)
++{
++    const v_float64x2 one = v_setall_f64(1.), diff = v_sub(a11, a22), onePlusMin = v_add(one, v_min(a11, a22));
++    const v_float64x2 sqrtSol = v_mul(v_add(v_add(a11, a22), v_sqrt(v_sub(v_setall_f64(2.), v_mul(diff, diff)))), v_setall_f64(0.5));
++    return v_select(known11, v_select(known22, v_select(v_ge(v_abs(diff), one), onePlusMin, sqrtSol), v_add(one, a11)), v_select(known22, v_add(one, a22), onePlusMin));
++}
++#endif
++
++static inline float inpaintFastMarchingMin4(const Mat &f, const Mat &t, int i, int j)
++{
++#if CV_SIMD128_64F
++    const uchar* fRow = f.ptr<uchar>(i);
++    const float* tRow = t.ptr<float>(i);
++    const v_float64x2 tVert((double)t.ptr<float>(i-1)[j], (double)t.ptr<float>(i+1)[j]);
++    const v_float64x2 knownVert = v_reinterpret_as_f64(v_uint64x2(f.ptr<uchar>(i-1)[j] != INSIDE ? ~(uint64)0 : 0, f.ptr<uchar>(i+1)[j] != INSIDE ? ~(uint64)0 : 0));
++    const v_float64x2 knownLeft = v_reinterpret_as_f64(v_setall_u64(fRow[j-1] != INSIDE ? ~(uint64)0 : 0));
++    const v_float64x2 knownRight = v_reinterpret_as_f64(v_setall_u64(fRow[j+1] != INSIDE ? ~(uint64)0 : 0));
++    return v_reduce_min(v_cvt_f32(inpaintFastMarchingSolve2(tVert, v_setall_f64((double)tRow[j-1]), knownVert, knownLeft),
++                                  inpaintFastMarchingSolve2(tVert, v_setall_f64((double)tRow[j+1]), knownVert, knownRight)));
++#else
++    return min4(FastMarching_solve(i-1,j,i,j-1,f,t),
++                FastMarching_solve(i+1,j,i,j-1,f,t),
++                FastMarching_solve(i-1,j,i,j+1,f,t),
++                FastMarching_solve(i+1,j,i,j+1,f,t));
++#endif
++}
++            dist = inpaintFastMarchingMin4(f, t, i, j);
++         uchar* fRow = f.ptr<uchar>(i);
++         float* tRow = t.ptr<float>(i);
++         for (j = inpaintSkipBlocksBelow(fRow, 0, f.cols, CHANGE); j < f.cols; j = inpaintSkipBlocksBelow(fRow, j, f.cols, CHANGE)) {
++            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
++               if (fRow[j] == CHANGE) {
++                  fRow[j] = KNOWN;
++                  tRow[j] = -tRow[j];
++               }
++#if CV_SIMD128
++static inline v_int32x4 inpaintLoadPixel3(const uchar* p, const uchar* pixelLoadEnd)
++{
++    return p < pixelLoadEnd ? v_reinterpret_as_s32(v_load_expand_q(p)) : v_int32x4(p[0], p[1], p[2], 0);
++}
++#endif
++struct InpaintDiskTable
++{
++    int range, side;
++    cv::AutoBuffer<int> halfWidth;
++    cv::AutoBuffer<float> dst;
++    explicit InpaintDiskTable(int r) : range(r), side(2 * r + 1), halfWidth(2 * r + 1), dst((2 * r + 1) * (2 * r + 1))
++    {
++        for (int dk = -r; dk <= r; dk++)
++        {
++            int rowHalfWidth = 0;
++            while ((rowHalfWidth + 1) * (rowHalfWidth + 1) + dk * dk <= r * r)
++                rowHalfWidth++;
++            halfWidth[dk + r] = rowHalfWidth;
++        }
++    }
++    float* dstRow(int dk) { return dst.data() + (dk + range) * side + range; }
++    const float* dstRow(int dk) const { return dst.data() + (dk + range) * side + range; }
++};
++
++static float inpaintDirThreshold()
++{
++    float result = (float)0.01;
++    while ((double)result > 0.01)
++        result = std::nextafter(result, 0.f);
++    while ((double)std::nextafter(result, 1.f) <= 0.01)
++        result = std::nextafter(result, 1.f);
++    return result;
++}
++
++static inline cv::Point2f inpaintGradientT(const Mat &f, const Mat &t, int i, int j)
++{
++    cv::Point2f gradT;
++    if (f.at<uchar>(i,j+1)!=INSIDE) {
++        if (f.at<uchar>(i,j-1)!=INSIDE) {
++            gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j-1)))*0.5f;
++        } else {
++            gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j)));
++        }
++    } else {
++        if (f.at<uchar>(i,j-1)!=INSIDE) {
++            gradT.x=(float)((t.at<float>(i,j)-t.at<float>(i,j-1)));
++        } else {
++            gradT.x=0;
++        }
++    }
++    if (f.at<uchar>(i+1,j)!=INSIDE) {
++        if (f.at<uchar>(i-1,j)!=INSIDE) {
++            gradT.y=(float)((t.at<float>(i+1,j)-t.at<float>(i-1,j)))*0.5f;
++        } else {
++            gradT.y=(float)((t.at<float>(i+1,j)-t.at<float>(i,j)));
++        }
++    } else {
++        if (f.at<uchar>(i-1,j)!=INSIDE) {
++            gradT.y=(float)((t.at<float>(i,j)-t.at<float>(i-1,j)));
++        } else {
++            gradT.y=0;
++        }
++    }
++    return gradT;
++}
++
++static void inpaintTeleaRowWeights(const float* tRow, float tij, const float* dstRow, int j, int lbeg, int lend,
++                             float ry, const cv::Point2f& gradT, float dirThreshold, float* w)
++{
++    int l = lbeg;
++#if CV_SIMD128
++    const v_int32x4 laneIdx(0, 1, 2, 3);
++    const v_float32x4 vtij = v_setall_f32(tij), vone = v_setall_f32(1.f);
++    const v_float32x4 vRyGy = v_mul(v_setall_f32(ry), v_setall_f32(gradT.y));
++    const v_float32x4 vgx = v_setall_f32(gradT.x), vthr = v_setall_f32(dirThreshold), vsmall = v_setall_f32(0.000001f);
++#if CV_SIMD128_64F
++    const v_float64x2 vone64 = v_setall_f64(1.);
++#endif
++    const int nlanes = VTraits<v_float32x4>::vlanes();
++    for (; l <= lend - nlanes + 1; l += nlanes)
++    {
++        v_float32x4 rx = v_cvt_f32(v_sub(v_setall_s32(j - l), laneIdx));
++        v_float32x4 b = v_add(v_abs(v_sub(v_load(tRow + l), vtij)), vone);
++#if CV_SIMD128_64F
++        v_float32x4 lev = v_cvt_f32(v_div(vone64, v_cvt_f64(b)), v_div(vone64, v_cvt_f64_high(b)));
++#else
++        float bArr[4], levArr[4];
++        v_store(bArr, b);
++        for (int lane = 0; lane < 4; lane++)
++            levArr[lane] = (float)(1./(double)bArr[lane]);
++        v_float32x4 lev = v_load(levArr);
++#endif

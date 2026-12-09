@@ -1,0 +1,173 @@
+$ git -C repo show q14-findnonzero-simd:modules/core/src/count_non_zero.dispatch.cpp | sed -n '40,63p;153,240p'; cat d | tail -35; cat output/q01*/review.md; git -C repo grep -n 'define CV_8F' q14-findnonzero-simd -- '*interface.h'
+                  format("-D srcT=%s -D srcT1=%s -D cn=1 -D OP_COUNT_NON_ZERO"
+                         " -D WGS=%d -D kercn=%d -D WGS2_ALIGNED=%d%s%s",
+                         ocl::typeToStr(CV_MAKE_TYPE(depth, kercn)),
+                         ocl::typeToStr(depth), (int)wgs, kercn,
+                         wgs2_aligned, doubleSupport ? " -D DOUBLE_SUPPORT" : "",
+                         _src.isContinuous() ? " -D HAVE_SRC_CONT" : ""));
+    if (k.empty())
+        return false;
+
+    UMat src = _src.getUMat(), db(1, dbsize, CV_32SC1);
+    k.args(ocl::KernelArg::ReadOnlyNoSize(src), src.cols, (int)src.total(),
+           dbsize, ocl::KernelArg::PtrWriteOnly(db));
+
+    size_t globalsize = dbsize * wgs;
+    if (k.run(1, &globalsize, &wgs, true))
+        return res = saturate_cast<int>(cv::sum(db.getMat(ACCESS_READ))[0]), true;
+    return false;
+}
+#endif
+
+#if defined HAVE_IPP
+static bool ipp_countNonZero( Mat &src, int &res )
+{
+    CV_INSTRUMENT_REGION_IPP();
+void findNonZero(InputArray _src, OutputArray _idx)
+{
+    Mat src = _src.getMat();
+    CV_Assert( src.channels() == 1 && src.dims == 2 );
+
+    int depth = src.depth();
+    std::vector<Point> idxvec;
+    int rows = src.rows, cols = src.cols;
+    AutoBuffer<int> buf_(cols + 1);
+    int* buf = buf_.data();
+
+    for( int i = 0; i < rows; i++ )
+    {
+        int j, k = 0;
+        const uchar* ptr8 = src.ptr(i);
+        if( CV_ELEM_SIZE1(depth) == 1 )
+        {
+            j = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+            // skip whole SIMD blocks of zeros; only scan blocks that contain a non-zero byte
+            const int vlanes = VTraits<v_uint8>::vlanes();
+            const v_uint8 vzero = vx_setzero_u8();
+            for( ; j <= cols - vlanes; j += vlanes )
+            {
+                if( !v_check_any(v_ne(vx_load(ptr8 + j), vzero)) )
+                    continue;
+                for( int t = j; t < j + vlanes; t++ )
+                    if( ptr8[t] != 0 ) buf[k++] = t;
+            }
+#endif
+            for( ; j < cols; j++ )
+                if( ptr8[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16U || depth == CV_16S )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr16[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32S || depth == CV_32U )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr32s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_64S || depth == CV_64U )
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr64s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32F )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr32s[j]<<1) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16F || depth == CV_16BF )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x8000) is treated as zero; cannot use <<1 here
+                // because ushort is promoted to int and the sign bit would not be discarded
+                if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_8F_E4M3FN )
+        {
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x80) is treated as zero
+                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
+        }
+        else
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr64s[j]<<1) != 0 ) buf[k++] = j;
+        }
+
+        if( k > 0 )
+        {
+            size_t sz = idxvec.size();
+            idxvec.resize(sz + k);
+            for( j = 0; j < k; j++ )
+                idxvec[sz + j] = Point(buf[j], i);
+        }
+    }
+
+    if( idxvec.empty() || (_idx.kind() == _InputArray::MAT && !_idx.getMatRef().isContinuous()) )
++            }
++#endif
++            for( ; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+         }
+         else if( depth == CV_16U || depth == CV_16S )
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index a5dc8e6..24f5526 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2413,6 +2413,24 @@ TEST(Core_FindNonZero, fp8)
+     }
+ }
+ 
++// 127 columns: every row runs both the SIMD loop and the scalar tail
++TEST(Core_FindNonZero, wide_rows_8u)
++{
++    Mat r(113, 127, CV_32FC1);
++    theRNG().fill(r, RNG::UNIFORM, 0, 1);
++    Mat src = r < 0.1;   // about 10% non-zero
++
++    std::vector<Point> expected;
++    for (int y = 0; y < src.rows; y++)
++        for (int x = 0; x < src.cols; x++)
++            if (src.at<uchar>(y, x) != 0)
++                expected.push_back(Point(x, y));
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;
+# q01-findnonzero-fp8
+
+マージ可。FNUZ では 0x80 は NaN なのでバイト全体を、FN では負のゼロなので符号ビットを除いて比較するのが正しい。従来の 64 ビット読み出しへのフォールスルーもなくなり、両形式のゼロと NaN に対する座標がテストされている。
+
+追加の指摘はありません。
+
+確認方法: 直前のブランチとの差分と関連ソースの静的レビュー。ビルド・テストは未実施。
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:67:#define CV_8F_E4M3FN   13  // OCP/ONNX FLOAT8E4M3FN  (1-4-3, bias 7, no inf, max 448)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:68:#define CV_8F_E4M3FNUZ 14  // FLOAT8E4M3FNUZ         (1-4-3, bias 8, no inf, single NaN, no -0)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:69:#define CV_8F          CV_8F_E4M3FN  // alias for the main 8-bit floating-point type
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:159:#define CV_8F_E4M3FNC1 CV_MAKETYPE(CV_8F_E4M3FN,1)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:160:#define CV_8F_E4M3FNC2 CV_MAKETYPE(CV_8F_E4M3FN,2)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:161:#define CV_8F_E4M3FNC3 CV_MAKETYPE(CV_8F_E4M3FN,3)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:162:#define CV_8F_E4M3FNC4 CV_MAKETYPE(CV_8F_E4M3FN,4)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:163:#define CV_8F_E4M3FNC(n) CV_MAKETYPE(CV_8F_E4M3FN,(n))
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:165:#define CV_8F_E4M3FNUZC1 CV_MAKETYPE(CV_8F_E4M3FNUZ,1)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:166:#define CV_8F_E4M3FNUZC2 CV_MAKETYPE(CV_8F_E4M3FNUZ,2)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:167:#define CV_8F_E4M3FNUZC3 CV_MAKETYPE(CV_8F_E4M3FNUZ,3)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:168:#define CV_8F_E4M3FNUZC4 CV_MAKETYPE(CV_8F_E4M3FNUZ,4)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:169:#define CV_8F_E4M3FNUZC(n) CV_MAKETYPE(CV_8F_E4M3FNUZ,(n))
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:171:#define CV_8FC1 CV_MAKETYPE(CV_8F,1)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:172:#define CV_8FC2 CV_MAKETYPE(CV_8F,2)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:173:#define CV_8FC3 CV_MAKETYPE(CV_8F,3)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:174:#define CV_8FC4 CV_MAKETYPE(CV_8F,4)
+q14-findnonzero-simd:modules/core/include/opencv2/core/hal/interface.h:175:#define CV_8FC(n) CV_MAKETYPE(CV_8F,(n))

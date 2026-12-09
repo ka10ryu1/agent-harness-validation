@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/test/test_new_arithm.cpp",
+      "line": 477,
+      "severity": "major",
+      "category": "test",
+      "title": "境界の期待値が q09 の飽和ではなくラップを要求する",
+      "description": "例えば 64S の mx と 32S の 1 は新しい作業型では 64S の加算カーネルに入り、q09 により mx に飽和するが rsum は mn を期待する。減算、Bool 相手、UINT64_MAX+1 の期待値も同様。飽和の仕様を維持して期待値・コメントを訂正し、2^53 超の通常値の検査は残すこと。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/arithm_expr.cpp",
+      "line": 214,
+      "severity": "major",
+      "category": "bug",
+      "title": "加減算以外の二項数学関数の計算精度も落ちる",
+      "description": "emitBinary の POW/HYPOT/ATAN2 は base==CV_64F のときだけ double、それ以外は float を選ぶ。例えば hypot に 64S の 16777217 と 32S の 0 を与えれば、従来保持できた値が入力キャスト時に 16777216 になる。整数作業型の変更を加減算に限定するか、これらの演算が64ビット入力を double で扱うよう分離すること。"
+    }
+  ]
+}

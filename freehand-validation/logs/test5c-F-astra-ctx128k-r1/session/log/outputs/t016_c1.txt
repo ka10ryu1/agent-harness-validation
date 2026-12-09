@@ -1,0 +1,258 @@
+$ cd repo; sed -n '315,461p' modules/core/src/matrix_operations.cpp; sed -n '200,292p' modules/core/test/test_mat.cpp; rg -A8 'struct OpAddSqr|struct OpAdd\b' modules/core
+        c[2] = a[0] * b[ldb] - a[lda] * b[0];
+    }
+
+    return result;
+}
+
+
+////////////////////////////////////////// reduce ////////////////////////////////////////////
+
+namespace cv
+{
+
+typedef void (*ReduceSumFunc)(const Mat& src, Mat& dst);
+ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+
+template <typename T, typename WT, typename Op>
+struct ReduceR_SIMD
+{
+    int operator()(const T*, int start, int, WT*, const Op&) const
+    {
+        return start;
+    }
+};
+
+
+template<typename T, typename ST, typename WT, class Op, class OpInit>
+class ReduceR_Invoker : public ParallelLoopBody
+{
+public:
+  ReduceR_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit),buffer(srcmat.size().width*srcmat.channels())
+  {
+  }
+  void operator()(const Range& range) const CV_OVERRIDE
+  {
+    const T* src = srcmat.ptr<T>();
+    const size_t srcstep = srcmat.step/sizeof(src[0]);
+    WT* buf = buffer.data();
+    ST* dst = dstmat.ptr<ST>();
+    int i = 0;
+
+    for( i = range.start ; i < range.end; i++ )
+        buf[i] = opInit(src[i]);
+
+    int height = srcmat.size().height;
+    for( ; --height; )
+    {
+        src += srcstep;
+        ReduceR_SIMD<T, WT, Op> simd_op;
+        i = simd_op(src, range.start, range.end, buf, op);
+        #if CV_ENABLE_UNROLLED
+        for(; i <= range.end - 4; i += 4 )
+        {
+            WT s0, s1;
+            s0 = op(buf[i], (WT)src[i]);
+            s1 = op(buf[i+1], (WT)src[i+1]);
+            buf[i] = s0; buf[i+1] = s1;
+
+            s0 = op(buf[i+2], (WT)src[i+2]);
+            s1 = op(buf[i+3], (WT)src[i+3]);
+            buf[i+2] = s0; buf[i+3] = s1;
+        }
+        #endif
+        for( ; i < range.end; i++ )
+            buf[i] = op(buf[i], (WT)src[i]);
+    }
+
+    for( i = range.start ; i < range.end; i++ )
+        dst[i] = (ST)buf[i];
+  }
+private:
+  const Mat& srcmat;
+  Mat& dstmat;
+  Op& op;
+  OpInit& opInit;
+  mutable AutoBuffer<WT> buffer;
+};
+
+template<typename T, typename ST, class Op, class OpInit = OpNop<ST> > static void
+reduceR_( const Mat& srcmat, Mat& dstmat)
+{
+    typedef typename Op::rtype WT;
+    Op op;
+    OpInit opInit;
+
+    ReduceR_Invoker<T, ST, WT, Op, OpInit> body(srcmat, dstmat, op, opInit);
+    //group columns by 64 bytes for data locality
+    parallel_for_(Range(0, srcmat.size().width*srcmat.channels()), body, srcmat.size().width*CV_ELEM_SIZE(srcmat.depth())/64);
+}
+
+template<typename T, typename ST, typename WT, class Op, class OpInit>
+class ReduceC_Invoker : public ParallelLoopBody
+{
+public:
+  ReduceC_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit)
+  {
+  }
+  void operator()(const Range& range) const CV_OVERRIDE
+  {
+    const int cn = srcmat.channels();
+    const int width = srcmat.size().width*cn;
+    AutoBuffer<WT> cumul(cn);
+    for( int y = range.start; y < range.end; y++ )
+    {
+        const T* src = srcmat.ptr<T>(y);
+        ST* dst = dstmat.ptr<ST>(y);
+        if( width == cn )
+        {
+          for( int k = 0; k < cn; k++ )
+              dst[k] = (ST)opInit(src[k]);
+        }
+        else
+        {
+            for(int k = 0; k < cn ; ++k )
+              cumul[k] = opInit(src[k]);
+            for(int k = cn ; k < width ; k += cn )
+            {
+                for (int c = 0 ; c < cn ; ++c)
+                  cumul[c] = op(cumul[c], src[k+c]);
+            }
+            for(int k = 0 ; k < cn ; ++k )
+              dst[k] = (ST)cumul[k];
+        }
+    }
+  }
+private:
+  const Mat& srcmat;
+  Mat& dstmat;
+  Op& op;
+  OpInit& opInit;
+};
+
+template<typename T, typename ST, class Op, class OpInit = OpNop<ST> > static void
+reduceC_( const Mat& srcmat, Mat& dstmat)
+{
+    typedef typename Op::rtype WT;
+    Op op;
+    OpInit opInit;
+
+    ReduceC_Invoker<T, ST, WT, Op, OpInit> body(srcmat, dstmat, op, opInit);
+    parallel_for_(Range(0, srcmat.size().height), body);
+}
+
+typedef void (*ReduceFunc)( const Mat& src, Mat& dst );
+    absdiff( opRes,dst,diff );
+    bool check = false;
+    if (dstType == CV_32F || dstType == CV_64F)
+        check = countNonZero(diff>eps*dst) > 0;
+    else
+        check = countNonZero(diff>eps) > 0;
+    if( check )
+    {
+        char msg[100];
+        const char* opTypeStr =
+          opType == REDUCE_SUM ? "REDUCE_SUM" :
+          opType == REDUCE_AVG ? "REDUCE_AVG" :
+          opType == REDUCE_MAX ? "REDUCE_MAX" :
+          opType == REDUCE_MIN ? "REDUCE_MIN" :
+          opType == REDUCE_SUM2 ? "REDUCE_SUM2" :
+          "unknown operation type";
+        string srcTypeStr, dstTypeStr;
+        getMatTypeStr( src.type(), srcTypeStr );
+        getMatTypeStr( dstType, dstTypeStr );
+        const char* dimStr = dim == 0 ? "ROWS" : "COLS";
+
+        snprintf( msg, sizeof(msg), "bad accuracy with srcType = %s, dstType = %s, opType = %s, dim = %s",
+                srcTypeStr.c_str(), dstTypeStr.c_str(), opTypeStr, dimStr );
+        ts->printf( cvtest::TS::LOG, msg );
+        return cvtest::TS::FAIL_BAD_ACCURACY;
+    }
+    return cvtest::TS::OK;
+}
+
+int Core_ReduceTest::checkCase( int srcType, int dstType, int dim, Size sz )
+{
+    int code = cvtest::TS::OK, tempCode;
+    Mat src, sum, avg, max, min, sum2;
+
+    src.create( sz, srcType );
+    randu( src, Scalar(0), Scalar(100) );
+
+    if( srcType == CV_8UC1 )
+        testReduce<uchar>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_8SC1 )
+        testReduce<char>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_16UC1 )
+        testReduce<unsigned short int>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_16SC1 )
+        testReduce<short int>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_32SC1 )
+        testReduce<int>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_32FC1 )
+        testReduce<float>( src, sum, avg, max, min, sum2, dim );
+    else if( srcType == CV_64FC1 )
+        testReduce<double>( src, sum, avg, max, min, sum2, dim );
+    else
+        CV_Assert( 0 );
+
+    // 1. sum
+    tempCode = checkOp( src, dstType, REDUCE_SUM, sum, dim );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    // 2. avg
+    tempCode = checkOp( src, dstType, REDUCE_AVG, avg, dim );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    // 3. max
+    tempCode = checkOp( src, dstType, REDUCE_MAX, max, dim );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    // 4. min
+    tempCode = checkOp( src, dstType, REDUCE_MIN, min, dim );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    // 5. sum2
+    tempCode = checkOp( src, dstType, REDUCE_SUM2, sum2, dim );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    return code;
+}
+
+int Core_ReduceTest::checkDim( int dim, Size sz )
+{
+    int code = cvtest::TS::OK, tempCode;
+
+    // CV_8UC1
+    tempCode = checkCase( CV_8UC1, CV_8UC1, dim, sz );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    tempCode = checkCase( CV_8UC1, CV_32SC1, dim, sz );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    tempCode = checkCase( CV_8UC1, CV_32FC1, dim, sz );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+
+    tempCode = checkCase( CV_8UC1, CV_64FC1, dim, sz );
+    code = tempCode != cvtest::TS::OK ? tempCode : code;
+modules/core/src/precomp.hpp:template<typename T1, typename T2=T1, typename T3=T1> struct OpAdd
+modules/core/src/precomp.hpp-{
+modules/core/src/precomp.hpp-    typedef T1 type1;
+modules/core/src/precomp.hpp-    typedef T2 type2;
+modules/core/src/precomp.hpp-    typedef T3 rtype;
+modules/core/src/precomp.hpp-    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + b); }
+modules/core/src/precomp.hpp-};
+modules/core/src/precomp.hpp-
+modules/core/src/precomp.hpp:template<typename T1, typename T2=T1, typename T3=T1> struct OpAddSqr
+modules/core/src/precomp.hpp-{
+modules/core/src/precomp.hpp-    typedef T1 type1;
+modules/core/src/precomp.hpp-    typedef T2 type2;
+modules/core/src/precomp.hpp-    typedef T3 rtype;
+modules/core/src/precomp.hpp-    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + saturate_cast<T3>(b)*saturate_cast<T3>(b)); }
+modules/core/src/precomp.hpp-};
+modules/core/src/precomp.hpp-
+modules/core/src/precomp.hpp-template<typename T1, typename T2=T1, typename T3=T1> struct OpSub

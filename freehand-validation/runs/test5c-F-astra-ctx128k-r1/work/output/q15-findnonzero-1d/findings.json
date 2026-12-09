@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 156,
+      "severity": "minor",
+      "category": "test",
+      "title": "1次元だけでなく0次元の扱いも変更される",
+      "description": "デフォルト構築の空 Mat は従来アサートだったが、今は空の結果を返し、格納済みの出力も release する。また値を持つ0次元スカラーは1×1として処理される。1次元だけが目的なら下限も検査し、両方を許可するならこの二つの挙動もテスト・文書化するとよい。"
+    }
+  ]
+}

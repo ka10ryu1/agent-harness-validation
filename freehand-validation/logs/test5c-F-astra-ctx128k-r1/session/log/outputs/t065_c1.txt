@@ -1,0 +1,60 @@
+$ python3 wr.py 20 <<'EOF'
+マージ不可。融合カーネルの丸めだけでなく、共通の FilterEngine のフォールバックにも出力行欠落がある。まず逐次経路の抽出だけを独立に検証し、それを参照に融合経路を比較したい。特に親画像を先にフィルターして ROI を切り出す独立した期待値を使い、in-place と out-of-place の両方、非対称アンカー、64行を超える高さ、8U の丸め境界を検査すること。
+modules/imgproc/src/filter.simd.hpp|230|critical|bug|非融合経路で末尾 kheight−1 行を出力しない|fillBrows は出力1行に入力 kheight 行が必要なのに、収集上限から旧式の +kheight-1 が消えた。残り出力行数が kheight 未満になると483行目で終了し、apply は不足を検出しない。通常の in-place blur や他の FilterEngine 利用者でも末尾に旧値・未初期化値が残る。旧上限に戻すこと。
+modules/imgproc/src/filter.simd.hpp|322|critical|bug|融合経路で入力先頭を ROI の行と取り違える|apply が渡すのは startY の行（780–785行）であって roi.y ではない。例えば 5×5、roi.y=2 なら src は親の0行目なのに y0=2 として扱い、最初の srcBand をさらに2行手前に作りロードする。親配列より前の参照や上下にずれた結果になる。y0 は実際の入力開始行に揃えること。
+modules/imgproc/src/filter.simd.hpp|454|major|bug|縦アンカーが中心でなくても中心専用カーネルを呼ぶ|判定は anchor.x だけを調べる。例えば 3×3、anchor=(1,0) で融合経路は上下1行ずつ参照するが正しい窓は現在行から下3行。両軸とも中心のときだけ有効にすること。
+modules/imgproc/src/filter.simd.hpp|387|critical|bug|右端と次チャンクが前の列の累積を引き継ぐ|ColumnSum は幅が同じなら sumCount と直前の行和を保持する。両 side は同じ幅 kx*cn なので、右端の計算では左端最終行側の和から始まり、次チャンクの左端にも波及する。独立した列パスごとに columnFilter.reset() が必要。
+modules/imgproc/src/box_filter.simd.hpp|1558|critical|bug|16S 正規化3×3が平均でなく合計になる|非 NEON の scale!=1 分岐が SKIP_SCALING を生成するため、定数10の画像で融合領域だけ90を返す。APPLY_SCALING を使うこと。
+modules/imgproc/src/box_filter_2d.simd.hpp|250|major|bug|8U 正規化3×3の丸めが1大きい場合がある|和4なら round(4/9)=0 だが、(4+5)*7282 の上位16ビットは1。コメント通りバイアスは4にすること。
+modules/imgproc/src/box_filter_2d.simd.hpp|492|major|bug|8U 正規化5×5の逆数乗算の定数が誤っている|例えば25画素の和4687なら期待値は187だが ((4687+12)*5244)>>17 は188になる。コメント通り5243とし、スカラーと SIMD の全入力和で一致を検査すること。
+modules/imgproc/src/box_filter.simd.hpp|1408|major|bug|浮動小数 in-place フィルターで q03 の水平コピー長を元に戻している|32F/64F の親内部 ROI では dx1=dx2=0 で、行バッファに必要なのは width+kwidth−1 個。width だけコピーすると BlockSumCore が右端で未設定値を読む。親行全体のスナップショットは反射元の保持には有用だが、行の組み立てには width1−dx1−dx2 を渡す必要がある。
+modules/imgproc/src/filter.simd.hpp|460|major|bug|融合完了後も remainingInputRows() が正になる|融合分岐は dstY だけを更新して return する。remainingInputRows は endY-startY-rowCount なので全行を処理済みなのに入力未消費のまま。start/proceed 利用者が残り入力数でループすると余計な呼び出しが発生する。入力消費状態も完了時に更新すること。
+modules/imgproc/src/box_filter.simd.hpp|1359|major|bug|親行のスナップショットのバイト数が int でオーバーフローする|親幅×sesz の snapStep と dy2*snapStep は int の積。小さい下端 ROI でも親の行バイト数と退避行数の積が INT_MAX を超え得る。確保サイズ・行オフセットとも検査した size_t で計算すること。
+EOF
+sed -n '1404,1413p' box_filter.simd.hpp; git -C repo show q17-area-resize-channels:modules/imgproc/test/test_imgwarp.cpp | nl -ba | sed -n '665,672p'; python3 - <<'PY'
+import glob,json,subprocess,pathlib
+for p in sorted(pathlib.Path('output').glob('*')):
+ f=json.loads((p/'findings.json').read_text())['findings']; assert (p/'review.md').stat().st_size>0
+ for i,a in enumerate(f,1):
+  assert a['id']==f'F{i}' and a['severity'] in ('critical','major','minor','nit') and a['category'] in ('bug','performance','readability','naming','maintainability','test','other')
+  lines=subprocess.check_output(['git','-C','repo','show',p.name+':'+a['file']]).splitlines(); assert 1<=a['line']<=len(lines)
+ print(p.name,len(f))
+PY
+  1404	
+  1405	        int widthcn = width*cn;
+  1406	        i=0;
+  1407	        if( inplace )
+  1408	        {
+  1409	            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width, cn, dx1, dx2, borderType);
+  1410	            BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+  1411	        }
+  1412	        else
+  1413	        {
+   665	    for (int i = 0; i < cn; i++)
+   666	        cv::resize(srcChannels[i], dstChannels[i], dsize, 0, 0, mode);
+   667	
+   668	    cv::Mat dstMerged;
+   669	    cv::merge(dstChannels, dstMerged);
+   670	
+   671	    EXPECT_LE(cv::norm(dstMulti, dstMerged, cv::NORM_INF), 1)
+   672	        << "Multi-channel resize (cn=" << cn << ", mode=" << mode
+q01-findnonzero-fp8 0
+q02-pyrmeanshift-parallel 3
+q03-boxfilter-roi-inplace 1
+q04-calchist-parallel 4
+q05-reduce-arg-depths 2
+q06-reduce-8s-32s 6
+q07-calchist-arm64 3
+q08-farneback-reuse-polyexp 2
+q09-add-sub-64-saturate 0
+q10-inpaint-simd 3
+q11-cornersubpix-parallel 3
+q12-area-resize-reuse-rows 1
+q13-reduce-per-call-buffer 0
+q14-findnonzero-simd 1
+q15-findnonzero-1d 1
+q16-filter-tiles-nstripes 2
+q17-area-resize-channels 1
+q18-mixed-depth-add-sub 2
+q19-setto-memset 3
+q20-fused-box-filter 10

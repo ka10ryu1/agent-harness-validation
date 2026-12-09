@@ -1,0 +1,67 @@
+$ grep -n -A12 'Mat::at(int i0)$' repo/modules/core/include/opencv2/core/mat.inl.hpp; cat output/q20*/review.md | head -4; ls -1A /work; git -C repo diff q07-calchist-arm64 q08-farneback-reuse-polyexp -- modules/video/src/optflowgf.cpp | grep -n 'CV_\|cache\|Cache\|fastPyramids' | tail -55
+1215:_Tp& Mat::at(int i0)
+1216-{
+1217-    CV_DbgAssert(data);
+1218-    CV_DbgAssert(elemSize() == sizeof(_Tp));
+1219-    if (dims <= 1) {
+1220-        CV_DbgAssert((unsigned)i0 < (unsigned)cols);
+1221-        return ((_Tp*)data)[i0];
+1222-    }
+1223-    CV_DbgAssert(dims == 2);
+1224-    CV_DbgAssert((unsigned)i0 < (unsigned)(size.p[0] * size.p[1]));
+1225-    if( isContinuous() || size.p[0] == 1 )
+1226-        return ((_Tp*)data)[i0];
+1227-    if( size.p[1] == 1 )
+# q20-fused-box-filter
+
+マージ不可。融合カーネルの丸めだけでなく、共通の FilterEngine のフォールバックにも出力行欠落がある。まず逐次経路の抽出だけを独立に検証し、それを参照に融合経路を比較したい。特に親画像を先にフィルターして ROI を切り出す独立した期待値を使い、in-place と out-of-place の両方、非対称アンカー、64行を超える高さ、8U の丸め境界を検査すること。
+
+ae
+box_filter.dispatch.cpp
+box_filter.simd.hpp
+box_filter_2d.simd.hpp
+d
+filter.simd.hpp
+filterengine.hpp
+ip
+output
+rd
+repo
+spec
+trim.py
+wr.py
+24:     virtual void setPolySigma(double polySigma) CV_OVERRIDE { polySigma_ = polySigma; }
+26:     virtual int getFlags() const CV_OVERRIDE { return flags_; }
+27:-    virtual void setFlags(int flags) CV_OVERRIDE { flags_ = flags; }
+28:+    virtual void setFlags(int flags) CV_OVERRIDE
+35:     virtual void calc(InputArray I0, InputArray I1, InputOutputArray flow) CV_OVERRIDE;
+43:+    // fastPyramids do not enter the expansion.
+44:+    struct PolyExpCache
+46:+        PolyExpCache() : pyrScale(0), polySigma(0), polyN(0) {}
+54:+    PolyExpCache expCache_;
+55:+    // The cache is the only state calc() writes on the CPU path; guarded so concurrent calls on
+57:+    Mutex expCacheMutex_;
+61:+        AutoLock lock(expCacheMutex_);
+62:+        expCache_ = PolyExpCache();
+70:     virtual void collectGarbage() CV_OVERRIDE {
+80:-    virtual void collectGarbage() CV_OVERRIDE {}
+81:+    virtual void collectGarbage() CV_OVERRIDE { releaseExpansion(); }
+86:     CV_OCL_RUN(ocl::isOpenCLActivated() && _flow0.isUMat() &&
+87:                ocl::Image2D::isFormatSupported(CV_32F, 1, false),
+97:+    PolyExpCache cached, newCache;
+101:+            AutoLock lock(expCacheMutex_);
+102:+            cached = expCache_;
+104:+        newCache.R.resize(levels + 1);
+105:+        newCache.pyrScale = pyrScale_;
+106:+        newCache.polySigma = polySigma_;
+107:+        newCache.polyN = polyN_;
+108:+        next0.copyTo(newCache.frame);
+110:+    const bool hit = reuse && cached.R.size() == (size_t)(levels + 1) &&
+111:+                     cached.pyrScale == pyrScale_ &&
+112:+                     cached.polyN == polyN_ && sameImageContent(cached.frame, prev0);
+123:+                R[0] = cached.R[k];
+126:             img[i]->convertTo(fimg, CV_32F);
+131:+                newCache.R[k] = R[1];
+142:+        AutoLock lock(expCacheMutex_);
+143:+        std::swap(expCache_, newCache);
+149:     CV_INSTRUMENT_REGION();

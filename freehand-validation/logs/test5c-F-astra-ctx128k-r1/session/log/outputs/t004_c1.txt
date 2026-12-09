@@ -1,0 +1,7 @@
+$ cd repo; git show q02-pyrmeanshift-parallel:modules/imgproc/src/segmentation.cpp | nl -ba | grep -E 'size.width \* 3|sx \+= x\+2|src0.data|nstripes'
+   348	    if( src0.data != dst0.data )
+   407	    const double nstripes = (src0.total() >= 640 * 480) ? -1. : 1.;
+   453	                const uchar* psptr = sptr_base + (size_t)py * size.width * 3;
+   504	                                    sx += x+2; row_count++;
+   510	                                    sx += x+2; row_count++;
+   553	        }, nstripes);

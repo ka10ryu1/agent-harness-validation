@@ -1,0 +1,70 @@
+$ grep -n -A45 'define CV_ENUM' repo/modules/ts/include/opencv2/ts/ts_gtest.h repo/modules/ts/include/opencv2/ts/*.hpp repo/modules/ts/include/opencv2/ts.hpp | head -70; git -C repo grep -n 'typedef .*TestWithParam<testing::tuple' q17-area-resize-channels -- modules/imgproc/test | head -10; grep -n -A8 'InputArray(const double' repo/modules/core/include/opencv2/core/{mat.hpp,mat.inl.hpp}
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp:105:#define CV_ENUM(class_name, ...)                                                        \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-106-    namespace {                                                                         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-107-    using namespace cv;using namespace cv::cuda; using namespace cv::ocl;               \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-108-    struct class_name {                                                                 \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-109-        class_name(int val = 0) : val_(val) {}                                          \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-110-        operator int() const { return val_; }                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-111-        void PrintTo(std::ostream* os) const {                                          \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-112-            const int vals[] = { __VA_ARGS__ };                                         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-113-            const char* svals = #__VA_ARGS__;                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-114-            for(int i = 0, pos = 0; i < (int)(sizeof(vals)/sizeof(int)); ++i) {         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-115-                while(isspace(svals[pos]) || svals[pos] == ',') ++pos;                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-116-                int start = pos;                                                        \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-117-                while(!(isspace(svals[pos]) || svals[pos] == ',' || svals[pos] == 0))   \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-118-                    ++pos;                                                              \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-119-                if (val_ == vals[i]) {                                                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-120-                    *os << std::string(svals + start, svals + pos);                     \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-121-                    return;                                                             \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-122-                }                                                                       \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-123-            }                                                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-124-            *os << "UNKNOWN";                                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-125-        }                                                                               \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-126-        static ::testing::internal::ParamGenerator<class_name> all() {                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-127-            const class_name vals[] = { __VA_ARGS__ };                                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-128-            return ::testing::ValuesIn(vals);                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-129-        }                                                                               \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-130-    private: int val_;                                                                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-131-    };                                                                                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-132-    static inline void PrintTo(const class_name& t, std::ostream* os) { t.PrintTo(os); } }
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-133-
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-134-#define CV_FLAGS(class_name, ...)                                                       \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-135-    namespace {                                                                         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-136-    struct class_name {                                                                 \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-137-        class_name(int val = 0) : val_(val) {}                                          \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-138-        operator int() const { return val_; }                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-139-        void PrintTo(std::ostream* os) const {                                          \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-140-            using namespace cv;using namespace cv::cuda; using namespace cv::ocl;        \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-141-            const int vals[] = { __VA_ARGS__ };                                         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-142-            const char* svals = #__VA_ARGS__;                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-143-            int value = val_;                                                           \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-144-            bool first = true;                                                          \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-145-            for(int i = 0, pos = 0; i < (int)(sizeof(vals)/sizeof(int)); ++i) {         \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-146-                while(isspace(svals[pos]) || svals[pos] == ',') ++pos;                  \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-147-                int start = pos;                                                        \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-148-                while(!(isspace(svals[pos]) || svals[pos] == ',' || svals[pos] == 0))   \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-149-                    ++pos;                                                              \
+repo/modules/ts/include/opencv2/ts/ts_perf.hpp-150-                if ((value & vals[i]) == vals[i]) {                                     \
+q17-area-resize-channels:modules/imgproc/test/test_canny.cpp:153:typedef testing::TestWithParam<testing::tuple<int, bool>> Canny_Modes;
+q17-area-resize-channels:modules/imgproc/test/test_imgwarp.cpp:644:typedef testing::TestWithParam<testing::tuple<MultiChannelResizeInter, int>> Imgproc_ResizeMultiChannel;
+q17-area-resize-channels:modules/imgproc/test/test_imgwarp.cpp:1619:typedef testing::TestWithParam<testing::tuple<int, int> > Imgproc_GetRectSubPix_Border;
+q17-area-resize-channels:modules/imgproc/test/test_templmatch.cpp:313:typedef testing::TestWithParam<testing::tuple<perf::MatDepth, int, MatchModes>> matchTemplate_Modes;
+repo/modules/core/include/opencv2/core/mat.hpp:325:    _InputArray(const double& val);
+repo/modules/core/include/opencv2/core/mat.hpp-326-    _InputArray(const cuda::GpuMat& d_mat);
+repo/modules/core/include/opencv2/core/mat.hpp-327-    _InputArray(const std::vector<cuda::GpuMat>& d_mat_array);
+repo/modules/core/include/opencv2/core/mat.hpp-328-    _InputArray(const cuda::GpuMatND& d_mat);
+repo/modules/core/include/opencv2/core/mat.hpp-329-    _InputArray(const std::vector<cuda::GpuMatND>& d_mat_array);
+repo/modules/core/include/opencv2/core/mat.hpp-330-    _InputArray(const ogl::Buffer& buf);
+repo/modules/core/include/opencv2/core/mat.hpp-331-    _InputArray(const cuda::HostMem& cuda_mem);
+repo/modules/core/include/opencv2/core/mat.hpp-332-    template<typename _Tp> _InputArray(const cudev::GpuMat_<_Tp>& m);
+repo/modules/core/include/opencv2/core/mat.hpp-333-    _InputArray(const UMat& um);
+--
+repo/modules/core/include/opencv2/core/mat.inl.hpp:213:inline _InputArray::_InputArray(const double& val)
+repo/modules/core/include/opencv2/core/mat.inl.hpp-214-{ init(FIXED_TYPE + FIXED_SIZE + MATX + CV_64F + ACCESS_READ, &val, Size(1,1)); }
+repo/modules/core/include/opencv2/core/mat.inl.hpp-215-
+repo/modules/core/include/opencv2/core/mat.inl.hpp-216-inline _InputArray::_InputArray(const cuda::GpuMat& d_mat)
+repo/modules/core/include/opencv2/core/mat.inl.hpp-217-{ init(+CUDA_GPU_MAT + ACCESS_READ, &d_mat); }
+repo/modules/core/include/opencv2/core/mat.inl.hpp-218-
+repo/modules/core/include/opencv2/core/mat.inl.hpp-219-inline _InputArray::_InputArray(const std::vector<cuda::GpuMat>& d_mat)
+repo/modules/core/include/opencv2/core/mat.inl.hpp-220-{ init(+STD_VECTOR_CUDA_GPU_MAT + ACCESS_READ, &d_mat);}
+repo/modules/core/include/opencv2/core/mat.inl.hpp-221-

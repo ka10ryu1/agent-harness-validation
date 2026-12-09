@@ -1,0 +1,285 @@
+$ cat d | tail -110; git -C repo show q18-mixed-depth-add-sub:modules/core/src/arithm_expr.cpp > ae; grep -n 'promote2\|promoteArith\|resolve.*Depth' ae; cat output/q09*/review.md; sed -n '103,255p' ae
++// (int64 + int32 -> int64, uint64 + uint32 -> uint64), so the op is not rounded through a double;
++// only uint64 with a signed integer, which no integer type holds, still promotes to 64F.
+ // This is cv::add's "wtype": the type both operands are brought to before the op runs.
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+index 941b1f6..946f46e 100644
+--- a/modules/core/test/test_new_arithm.cpp
++++ b/modules/core/test/test_new_arithm.cpp
+@@ -466,4 +466,81 @@ TEST(Core_EW_AddSub, saturation_s64_u64)
+     }
+ }
+ 
++// A 64-bit integer array mixed with a narrower integer one is added and subtracted in 64-bit integers,
++// not through double, so values above 2^53 keep their low bits and wrap at the 64-bit limits like
++// any 64-bit integer arithmetic.
++TEST(Core_EW_AddSub, mixed_depth_s64_u64_exact)
++{
++    const int64_t big = 3074457345618258602LL, mx = INT64_MAX, mn = INT64_MIN;
++    const int64_t a[]    = { big,     -big,     big + 1, mx,     mn,     mx,     mn };
++    const int32_t b[]    = { 5,       -7,       1,       1,      -1,     -1,     1 };
++    const int64_t rsum[] = { big + 5, -big - 7, big + 2, mn,     mx,     mx - 1, mn + 1 };
++    const int64_t rdif[] = { big - 5, -big + 7, big,     mx - 1, mn + 1, mn,     mx };
++    Mat A(1, 7, CV_64S, (void*)a), B32(1, 7, CV_32S, (void*)b);
++    for (int bdepth : { CV_32S, CV_16S, CV_8S })
++    {
++        Mat B; B32.convertTo(B, bdepth);
++        for (int dtype : { -1, (int)CV_64S })
++        {
++            Mat sum, dif;
++            cv::add(A, B, sum, noArray(), dtype);
++            cv::subtract(A, B, dif, noArray(), dtype);
++            ASSERT_EQ(CV_64S, sum.type());
++            ASSERT_EQ(CV_64S, dif.type());
++            for (int i = 0; i < 7; i++)
++            {
++                EXPECT_EQ(rsum[i], sum.at<int64_t>(i)) << "add s64 + depth " << bdepth << " dtype " << dtype << " case " << i;
++                EXPECT_EQ(rdif[i], dif.at<int64_t>(i)) << "sub s64 - depth " << bdepth << " dtype " << dtype << " case " << i;
++            }
++        }
++    }
++    {
++        // CV_32U fits in CV_64S, so the mixed-sign pair is exact too
++        const uint32_t ub[] = { 5, 4000000000u };
++        Mat As(1, 2, CV_64S, (void*)a), Bu(1, 2, CV_32U, (void*)ub), sum;
++        cv::add(As, Bu, sum, noArray(), CV_64S);
++        EXPECT_EQ(big + 5, sum.at<int64_t>(0));
++        EXPECT_EQ(-big + 4000000000LL, sum.at<int64_t>(1));
++    }
++    {
++        // CV_Bool is an integer depth too; the results wrap at the 64-bit limits
++        const bool one[] = { true, true, true, true };
++        const int64_t sa[]   = { big,     -big,     mx,     mn };
++        const int64_t ssum[] = { big + 1, -big + 1, mn,     mn + 1 };
++        const int64_t sdif[] = { big - 1, -big - 1, mx - 1, mx };
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     ubig + 1, umx,     0 };
++        const uint64_t usum[] = { ubig + 1, ubig + 2, 0,       1 };
++        const uint64_t udif[] = { ubig - 1, ubig,     umx - 1, 0 };
++        Mat M(1, 4, CV_Bool, (void*)one), As(1, 4, CV_64S, (void*)sa), Au(1, 4, CV_64U, (void*)ua);
++        Mat sum, dif, usum_, udif_;
++        cv::add(As, M, sum, noArray(), CV_64S);
++        cv::subtract(As, M, dif, noArray(), CV_64S);
++        cv::add(Au, M, usum_, noArray(), CV_64U);
++        cv::subtract(Au, M, udif_, noArray(), CV_64U);
++        for (int i = 0; i < 4; i++)
++        {
++            EXPECT_EQ(ssum[i], sum.at<int64_t>(i)) << "add s64 + bool case " << i;
++            EXPECT_EQ(sdif[i], dif.at<int64_t>(i)) << "sub s64 - bool case " << i;
++            EXPECT_EQ(usum[i], usum_.at<uint64_t>(i)) << "add u64 + bool case " << i;
++            EXPECT_EQ(udif[i], udif_.at<uint64_t>(i)) << "sub u64 - bool case " << i;
++        }
++    }
++    {
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     umx,     ubig };
++        const uint32_t ub[]   = { 5,        1,       4000000000u };
++        const uint64_t usum[] = { ubig + 5, 0,       ubig + 4000000000ULL };
++        const uint64_t udif[] = { ubig - 5, umx - 1, ubig - 4000000000ULL };
++        Mat Au(1, 3, CV_64U, (void*)ua), Bu(1, 3, CV_32U, (void*)ub), sum, dif;
++        cv::add(Au, Bu, sum, noArray(), CV_64U);
++        cv::subtract(Au, Bu, dif, noArray(), CV_64U);
++        for (int i = 0; i < 3; i++)
++        {
++            EXPECT_EQ(usum[i], sum.at<uint64_t>(i)) << "add u64 + u32 case " << i;
++            EXPECT_EQ(udif[i], dif.at<uint64_t>(i)) << "sub u64 - u32 case " << i;
++        }
++    }
++}
++
+ }} // namespace
+diff --git a/modules/core/test/test_new_arithm_extensive.cpp b/modules/core/test/test_new_arithm_extensive.cpp
+index e7d91bc..5e1cc79 100644
+--- a/modules/core/test/test_new_arithm_extensive.cpp
++++ b/modules/core/test/test_new_arithm_extensive.cpp
+@@ -40,6 +40,8 @@ static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==C
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+155:int promoteArith(int a, int b)
+206:// otherwise). Two integers of which one is 64-bit meet at promoteArith's integer type, as in numpy
+210:static int promote2(int a, int b)
+214:        return promoteArith(a, b);
+232:// Common type for a bit-pattern op (AND/OR/XOR). Unlike promoteArith there is NO numeric promotion:
+387:            Tt = promoteArith(arginfo[a].depth, arginfo[b].depth);
+476:    // result depth (auto unless forced): compare -> mask (u8); everything else -> promoteArith.
+482:               : promoteArith(nd0, nd1);
+491:    else base = promote2(nd0, nd1);
+586:                   : (nd1 == EW_DEPTH_NONE) ? nd0 : promoteArith(nd0, nd1);
+610:            // counts as integer iff its value is integral. promote2 can float two wide ints, so this
+778:        int result = rdepth != EW_DEPTH_NONE ? rdepth : promoteArith(dep(b), dep(c));
+793:                                         : promoteArith(promoteArith(dep(a), dep(b)), dep(c));
+1628:            rdepth = promoteArith(depth0, depth1);
+# q09-add-sub-64-saturate
+
+マージ可。同深度の 64S/64U は scalarBinaryKernel に入り、64 ビット作業型のオーバーロードが選ばれる。符号付き版では b の符号で分岐するので比較用の境界計算自体は範囲内であり、範囲外になる加減算を評価しない。符号なし加算の桁あふれ検出も妥当。新テストは上限・下限と通常の演算をともに検査している。
+
+追加の指摘はありません。
+
+確認方法: 直前のブランチとの差分と関連ソースの静的レビュー。ビルド・テストは未実施。
+// Can `depth` hold `v` exactly? Floats: yes (close enough for our promotion). Integers: only if v
+// is integral and in range. Used so a const operand (e.g. 2.5 in a*2.5) is NOT quantized into a
+// narrow-integer direct kernel - such an op must fall back to the float working type instead.
+static bool depthRepresents(double v, int depth)
+{
+    if (isFloatDepth(depth)) return true;
+    if (v != std::floor(v)) return false;
+    switch (depth)
+    {
+    case CV_8U:  return v >= 0            && v <= 255;
+    case CV_8S:  return v >= -128         && v <= 127;
+    case CV_16U: return v >= 0            && v <= 65535;
+    case CV_16S: return v >= -32768       && v <= 32767;
+    case CV_32U: return v >= 0            && v <= 4294967295.0;
+    case CV_32S: return v >= -2147483648.0 && v <= 2147483647.0;
+    case CV_64U: return v >= 0            && v <= 18446744073709551615.0;
+    case CV_64S: return v >= -9223372036854775808.0 && v <= 9223372036854775807.0;
+    default:     return false;
+    }
+}
+
+// [min, max] representable value of an integer depth, as doubles (exact for <=32-bit; the 64-bit
+// endpoints round to the nearest double). Used by the compare-with-const boundary rewrite.
+static void intRange(int depth, double& lo, double& hi)
+{
+    switch (depth)
+    {
+    case CV_8U:  lo = 0;                     hi = 255; break;
+    case CV_8S:  lo = -128;                  hi = 127; break;
+    case CV_16U: lo = 0;                     hi = 65535; break;
+    case CV_16S: lo = -32768;                hi = 32767; break;
+    case CV_32U: lo = 0;                     hi = 4294967295.0; break;
+    case CV_32S: lo = -2147483648.0;         hi = 2147483647.0; break;
+    case CV_64U: lo = 0;                     hi = 18446744073709551615.0; break;
+    case CV_64S: lo = -9223372036854775808.0; hi = 9223372036854775807.0; break;
+    default:     lo = 0;                     hi = 0; break;
+    }
+}
+
+// numpy-style arithmetic promotion - INTEGER-PRESERVING and COMMUTATIVE. Same signedness -> the wider
+// integer (keeps the sign). Mixed sign -> a SIGNED result wide enough to hold the unsigned operand's
+// range (8u+8s -> 16s, 16u+16s -> 32s, 32u+32s -> 64s; 64-bit mixed -> 64F, no 128-bit int exists).
+// Any float -> the smallest float covering both operands (8-bit int / 16F / 16BF -> a 16-bit float,
+// 16-bit int / 32F -> 32F, 32/64-bit int / 64F -> 64F; two DISTINCT 16-floats widen to 32F). A flexible
+// operand (EW_DEPTH_NONE == -1) lands in the reserved slot 0 of every LUT (size 0, unsigned, non-float),
+// so the integer path just returns the other operand - no explicit NONE guard needed. Declared in
+// ew_op.hpp.
+//
+// Packed lookup tables, one field per depth at slot (depth+1):
+//   leszlut - 3-bit size class: 8-bit -> 1, 16-bit -> 2, 32-bit -> 3, 64-bit -> 4 (NONE/Bool -> 0)
+//   signlut - 1 bit, set for signed integer depths
+//   fltlut  - 1 bit, set for float depths
+int promoteArith(int a, int b)
+{
+    constexpr uint64_t leszlut = 034412243322110ULL;
+    constexpr unsigned signlut = 0b1001111110100u;
+    constexpr unsigned fltlut  = 0b1111000000u;
+
+    if (a == b) return a;
+
+    int wa = int((leszlut >> (a+1)*3) & 7u), wb = int((leszlut >> (b+1)*3) & 7u);
+    int fa = int((fltlut >> (a+1)) & 1u),    fb = int((fltlut >> (b+1)) & 1u);
+
+    if (fa + fb == 0)                          // both integer
+    {
+        int sa = int((signlut >> (a+1)) & 1u), sb = int((signlut >> (b+1)) & 1u);
+        if (sa == sb)                          // same signedness -> the wider one (keeps the sign)
+            return wa >= wb ? a : b;
+        // mixed sign -> a SIGNED result holding the unsigned operand: the signed width if it is already
+        // wider, else one step past the unsigned width; past 64 bits there is no int -> f64.
+        int rw = std::max(wa + (1 - sa), wb + (1 - sb));
+        constexpr int ilut = (CV_64F << 5*5) | (CV_64S << 4*5) | (CV_32S << 3*5) |
+                             (CV_16S << 2*5) | (CV_8S << 1*5) | (CV_8S << 0*5);
+        return (ilut >> rw*5) & CV_MAT_DEPTH_MASK;
+    }
+
+    // at least one float -> the smallest float covering both operands. Lift each integer operand to the
+    // float size class that holds it (8-bit -> 16-float, 16-bit -> 32F, 32/64-bit -> 64F); a float
+    // operand keeps its own. Size 2 with exactly one float -> that float (a 8-bit int + 16-float pair);
+    // otherwise 32F, or 64F once the size class reaches 4.
+    wa += 1 - fa;
+    wb += 1 - fb;
+    int maxw = std::max(wa, wb);
+    if (maxw == 2 && fa + fb == 1)
+        return fa*a + (1 - fa)*b;
+    return CV_32F + (maxw >= 4);
+}
+
+// Declared in ew_op.hpp. A signed integer |a-b| reaches 2^width-1, so absdiff returns the unsigned
+// type of the same width; unsigned/float depths are unchanged.
+int absdiffResultDepth(int depth)
+{
+    switch (depth)
+    {
+    case CV_8S:  return CV_8U;
+    case CV_16S: return CV_16U;
+    case CV_32S: return CV_32U;
+    case CV_64S: return CV_64U;
+    default:     return depth;
+    }
+}
+
+// numpy-ish promotion of two KNOWN depths for the COMPUTE type (float dominates; the wider integer
+// otherwise). Two integers of which one is 64-bit meet at promoteArith's integer type, as in numpy
+// (int64 + int32 -> int64, uint64 + uint32 -> uint64), so the op is not rounded through a double;
+// only uint64 with a signed integer, which no integer type holds, still promotes to 64F.
+// This is cv::add's "wtype": the type both operands are brought to before the op runs.
+static int promote2(int a, int b)
+{
+    if (a == b) return a;
+    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
+        return promoteArith(a, b);
+
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_a = unsigned((typelut >> (a*lbits)) & lmask);
+    unsigned pr_b = unsigned((typelut >> (b*lbits)) & lmask);
+    unsigned max_pr = std::max(pr_a, pr_b);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+                            (CV_32F << 3*dbits) | (CV_64F << 4*dbits));
+    return int((ctypelut >> (max_pr*dbits)) & dmask);
+}
+
+// Common type for a bit-pattern op (AND/OR/XOR). Unlike promoteArith there is NO numeric promotion:
+// a bitwise op keeps the operand's own type, and a scalar operand simply takes the array's type and
+// is reinterpreted by its bits. A flexible CONST (EW_DEPTH_NONE) yields to the concrete operand; two
+// concrete depths must share the element WIDTH (cv::bitwise requires equal types) - if they differ we
+// keep the wider one (the kernel dispatches by element size). NONE x NONE stays NONE (caller defaults).
+static int promoteBitwise(int a, int b)
+{
+    if (a == EW_DEPTH_NONE) return b;
+    if (b == EW_DEPTH_NONE) return a;
+    if (a == b) return a;
+    return CV_ELEM_SIZE1(a) >= CV_ELEM_SIZE1(b) ? a : b;
+}
+
+// A wide type in which add(depth,depth->wide) exists and the sum is held without a premature clamp
+// (the signed-widening fallback for ADD/SUB, whose difference may go negative).
+static int safeWide(int depth)
+{
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));

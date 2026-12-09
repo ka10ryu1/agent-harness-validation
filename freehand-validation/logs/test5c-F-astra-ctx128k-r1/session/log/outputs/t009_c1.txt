@@ -1,0 +1,81 @@
+$ cd repo; rg -A15 '(_param1.size\(\) == Size\(1, 4\))' modules/core/src/rand.cpp | head -25; rg -A48 'void blockSum\(InputArray|void blockSum\(const Mat' modules/imgproc/src/box_filter.simd.hpp|tail -50; rg 'using .*tuple|using .*get;' modules/ts/include -n |head
+               (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4)));
+    CV_Assert( _param2.channels() == 1 &&
+               (((_param2.rows == 1 || _param2.cols == 1) &&
+                (_param2.rows + _param2.cols - 1 == cn || _param2.rows + _param2.cols - 1 == 1 ||
+                (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4))) ||
+                (_param2.rows == cn && _param2.cols == cn && disttype == NORMAL)));
+
+    const void* uni_param = 0;
+    uchar* mean = 0;
+    uchar* stddev = 0;
+    bool stdmtx = false;
+    int n1 = (int)_param1.total();
+    int n2 = (int)_param2.total();
+
+    if( disttype == UNIFORM )
+    {
+        _parambuf.allocate(cn*(sizeof(DivStruct)+sizeof(double)-1)/sizeof(double) + cn*4);
+        double* parambuf = _parambuf.data();
+        double* p1 = _param1.ptr<double>();
+        double* p2 = _param2.ptr<double>();
+--
+void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+    const Size &wsz, const Point &ofs, bool normalize, int borderType)
+{
+    CV_INSTRUMENT_REGION();
+
+    int cn = CV_MAT_CN(src.type()), sumType = CV_64F;
+    sumType = CV_MAKETYPE( sumType, cn );
+
+    CV_Assert( CV_MAT_CN(src.type()) == CV_MAT_CN(dst.type()) );
+    int sdepth = CV_MAT_DEPTH(sumType), ddepth = CV_MAT_DEPTH(dst.type());
+
+    if( anchor.x < 0 )
+        anchor.x = ksize.width/2;
+
+    if( anchor.y < 0 )
+        anchor.y = ksize.height/2;
+
+    double scale = normalize ? 1./(ksize.width*ksize.height) : 1;
+    bool inplace = src.data == dst.data;
+
+    if( ddepth == CV_32F && sdepth == CV_64F )
+        BlockSum<double, float> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else if( ddepth == CV_64F && sdepth == CV_64F )
+        BlockSum<double, double> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+    else
+        CV_Error_( cv::Error::StsNotImplemented,
+            ("Unsupported combination of sum format (=%d), and destination format (=%d)",
+            sumType, dst.type()));
+}
+
+/****************************************************************************************\
+                                    Squared Box Filter
+\****************************************************************************************/
+namespace {
+
+template<typename T, typename ST>
+struct SqrRowSum :
+        public BaseRowFilter
+{
+    SqrRowSum( int _ksize, int _anchor )
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+    }
+
+    bool isStateless() const CV_OVERRIDE { return true; }
+
+    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+    {
+modules/ts/include/opencv2/ts.hpp:182:using testing::get;
+modules/ts/include/opencv2/ts.hpp:183:using testing::make_tuple;
+modules/ts/include/opencv2/ts.hpp:184:using testing::tuple;
+modules/ts/include/opencv2/ts.hpp:185:using testing::tuple_size;
+modules/ts/include/opencv2/ts.hpp:186:using testing::tuple_element;
+modules/ts/include/opencv2/ts/ts_perf.hpp:35:using testing::get;
+modules/ts/include/opencv2/ts/ts_perf.hpp:36:using testing::make_tuple;
+modules/ts/include/opencv2/ts/ts_perf.hpp:37:using testing::tuple;
+modules/ts/include/opencv2/ts/ts_perf.hpp:38:using testing::tuple_size;
+modules/ts/include/opencv2/ts/ts_perf.hpp:39:using testing::tuple_element;

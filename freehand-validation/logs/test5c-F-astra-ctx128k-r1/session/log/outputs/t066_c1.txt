@@ -1,0 +1,130 @@
+$ head -3 ip; grep -n 'order\|priority\|dist\|v_.*mask\|v_select\|CvPriorityQueueFloat\|mask.at\|fabs\|v_load\|ptr(.*m)' ip | head -95; git -C repo diff q09-add-sub-64-saturate q10-inpaint-simd --stat; git -C repo diff 5.x q01-findnonzero-fp8 | head -80; grep -n 'i <.*ksize\|CV_SIMD' box_filter_2d.simd.hpp | tail -10
+     1	/*M///////////////////////////////////////////////////////////////////////////////////////
+     2	//
+     3	//  IMPORTANT: READ BEFORE DOWNLOADING, COPYING, INSTALLING OR USING.
+16:    16	// Redistribution and use in source and binary forms, with or without modification,
+19:    19	//   * Redistribution's of source code must retain the above copyright notice,
+22:    22	//   * Redistribution's in binary form must reproduce the above copyright notice,
+24:    24	//     and/or other materials provided with the distribution.
+93:    93	class CvPriorityQueueFloat
+96:    96	    CvPriorityQueueFloat(const CvPriorityQueueFloat & ); // copy disabled
+97:    97	    CvPriorityQueueFloat& operator=(const CvPriorityQueueFloat &); // assign disabled
+107:   107	    int next_order;
+109:   109	    static inline uint64 makeKey(float T, int order)
+116:   116	        return ((uint64)bits << 32) | (uint32_t)order;
+143:   143	        node.key = makeKey(T, next_order);
+146:   146	        ++next_order;
+223:   223	    CvPriorityQueueFloat(void) : storage(), nodes(), count(), capacity(), next_order() {
+225:   225	    ~CvPriorityQueueFloat() { cv::fastFree(storage); }
+252:   252	            if( fabs(a11-a22) >= 1.0 )
+270:   270	    return v_select(known11, v_select(known22, v_select(v_ge(v_abs(diff), one), onePlusMin, sqrtSol), v_add(one, a11)), v_select(known22, v_add(one, a22), onePlusMin));
+297:   297	icvCalcFMM(Mat &f, Mat &t, CvPriorityQueueFloat *Heap, bool negate) {
+299:   299	   float dist;
+315:   315	            dist = inpaintFastMarchingMin4(f, t, i, j);
+316:   316	            t.at<float>(i,j) = dist;
+318:   318	            Heap->Push(i,j,dist);
+342:   342	    return p < pixelLoadEnd ? v_reinterpret_as_s32(v_load_expand_q(p)) : v_int32x4(p[0], p[1], p[2], 0);
+424:   424	        v_float32x4 b = v_add(v_abs(v_sub(v_load(tRow + l), vtij)), vone);
+432:   432	        v_float32x4 lev = v_load(levArr);
+435:   435	        dir = v_select(v_le(v_abs(dir), vthr), vsmall, dir);
+436:   436	        v_float32x4 dst = v_load(dstRow + (l - j));
+449:   449	        if (fabs(dir)<=0.01) dir=0.000001f;
+450:   450	        w[l - lbeg] = (float)fabs(dstRow[l - j]*lev*dir);
+608:   608	icvTeleaInpaintFMM(Mat &f, Mat &t, Mat &out, int range, CvPriorityQueueFloat *Heap ) {
+610:   610	   float dist;
+642:   642	            dist = inpaintFastMarchingMin4(f, t, i, j);
+643:   643	            t.at<float>(i,j) = dist;
+653:   653	            Heap->Push(i,j,dist);
+660:   660	static inline v_int32x4 inpaintNSLoad4(const uchar* p) { return v_reinterpret_as_s32(v_load_expand_q(p)); }
+661:   661	static inline v_int32x4 inpaintNSLoad4(const ushort* p) { return v_reinterpret_as_s32(v_load_expand(p)); }
+662:   662	static inline v_float32x4 inpaintNSLoad4(const float* p) { return v_load(p); }
+671:   671	    return v_reinterpret_as_f32(v_ne(v_load_expand_q(p), v_setall_u32(INSIDE)));
+681:   681	    return v_load(n);
+706:   706	        v_float32x4 gx = v_select(kp1,
+707:   707	                                   v_select(km1, inpaintNSSumToFloat(absAB, absBC), v_mul(inpaintNSToFloat(absAB), v_setall_f32(2.0f))),
+708:   708	                                   v_select(km1, v_mul(inpaintNSToFloat(absBC), v_setall_f32(2.0f)), vzero));
+712:   712	        const v_float32x4 gy = v_select(lp1,
+713:   713	                                         v_select(lm1, inpaintNSSumToFloat(absDB, absBF), v_mul(inpaintNSToFloat(absDB), v_setall_f32(2.0f))),
+714:   714	                                         v_select(lm1, v_mul(inpaintNSToFloat(absBF), v_setall_f32(2.0f)), vzero));
+721:   721	        const v_float32x4 safeLen2 = v_select(smallMask, v_setall_f32(1.f), v_mul(rLen2, gradLen2));
+723:   723	        dir = v_select(smallMask, vsmall, dirNorm);
+724:   724	        v_store(w + (l - lbeg), v_mul(v_load(drow + (l - j)), dir));
+806:   806	            if (fabs(dir)<=0.01) {
+809:   809	               dir = (float)fabs(VectorScalMult(r,gradI)/sqrt(VectorLength(r)*VectorLength(gradI)));
+895:   895	         v_float32x4 safeLen2 = v_select(smallMask, v_setall_f32(1.f), len2);
+897:   897	         dir = v_select(smallMask, vsmall, dirNorm);
+915:   915	icvNSInpaintFMM(Mat &f, Mat &t, Mat &out, int range, CvPriorityQueueFloat *Heap) {
+917:   917	   float dist;
+945:   945	            dist = inpaintFastMarchingMin4(f, t, i, j);
+946:   946	            t.at<float>(i,j) = dist;
+954:   954	            Heap->Push(i,j,dist);
+978:   978	    cv::Ptr<CvPriorityQueueFloat> Heap, Out;
+1016:  1016	            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), inpaint_mask.cols); j < blockEnd; j++)
+1034:  1034	    Heap=cv::makePtr<CvPriorityQueueFloat>();
+1051:  1051	        Out=cv::makePtr<CvPriorityQueueFloat>();
+ modules/photo/src/inpaint.cpp       | 1226 ++++++++++++++++++++++-------------
+ modules/photo/test/test_inpaint.cpp |  121 ++++
+ 2 files changed, 884 insertions(+), 463 deletions(-)
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e7a8aae..e9472a9 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,7 +165,7 @@ void findNonZero(InputArray _src, OutputArray _idx)
+     {
+         int j, k = 0;
+         const uchar* ptr8 = src.ptr(i);
+-        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool )
++        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+         {
+             for( j = 0; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+@@ -202,6 +202,12 @@ void findNonZero(InputArray _src, OutputArray _idx)
+                 // because ushort is promoted to int and the sign bit would not be discarded
+                 if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+         }
++        else if( depth == CV_8F_E4M3FN )
++        {
++            for( j = 0; j < cols; j++ )
++                // mask sign bit so -0 (0x80) is treated as zero
++                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
++        }
+         else
+         {
+             const int64* ptr64s = (const int64*)ptr8;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 86bac31..a5dc8e6 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2397,6 +2397,22 @@ TEST(Core_FindNonZero, regression)
+     ASSERT_TRUE(pts.size() == nz);
+ }
+ 
++TEST(Core_FindNonZero, fp8)
++{
++    // columns: +0, -0, 1, -2, NaN
++    float vals[] = { 0.f, -0.f, 1.f, -2.f, std::numeric_limits<float>::quiet_NaN() };
++    Mat src32f(1, 5, CV_32F, vals);
++    std::vector<Point> expected = { Point(2, 0), Point(3, 0), Point(4, 0) };
++    for (int depth : {CV_8F_E4M3FN, CV_8F_E4M3FNUZ})
++    {
++        Mat src;
++        src32f.convertTo(src, depth);
++        std::vector<Point> pts;
++        findNonZero(src, pts);
++        EXPECT_EQ(expected, pts) << depthToString(depth);
++    }
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;
+303:   303	#if (CV_SIMD || CV_SIMD_SCALABLE)
+309:   309	#if (CV_SIMD || CV_SIMD_SCALABLE)
+325:   325	#if (CV_SIMD || CV_SIMD_SCALABLE)
+394:   394	#if (CV_SIMD || CV_SIMD_SCALABLE)
+406:   406	#if (CV_SIMD || CV_SIMD_SCALABLE)
+473:   473	#if (CV_SIMD || CV_SIMD_SCALABLE)
+485:   485	#if (CV_SIMD || CV_SIMD_SCALABLE)
+547:   547	#if (CV_SIMD || CV_SIMD_SCALABLE)
+552:   552	#if (CV_SIMD || CV_SIMD_SCALABLE)
+567:   567	#if (CV_SIMD || CV_SIMD_SCALABLE)

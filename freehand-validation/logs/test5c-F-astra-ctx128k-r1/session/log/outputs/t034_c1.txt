@@ -1,0 +1,71 @@
+$ git -C repo show q11-cornersubpix-parallel:modules/imgproc/src/cornersubpix.cpp | nl -ba | tail -58; ls output; cat trim.py
+   109	            Point2f cT = corners[pt_i], cI = cT;
+   110	            int iter = 0;
+   111	            double err = 0;
+   112	
+   113	            do
+   114	            {
+   115	                Point2f cI2;
+   116	                double a = 0, b = 0, c = 0, bb1 = 0, bb2 = 0;
+   117	
+   118	                getRectSubPix(src, Size(win_w+2, win_h+2), cI, subpix_buf, subpix_buf.type());
+   119	                const float* subpix = &subpix_buf.at<float>(1,1);
+   120	
+   121	                for( int i = 0; i < win_h; i++, subpix += win_w + 2 )
+   122	                {
+   123	                    double py = i - win.height;
+   124	
+   125	                    for( int j = 0; j < win_w; j++ )
+   126	                    {
+   127	                        double m = mask[j];
+   128	                        double tgx = subpix[j+1] - subpix[j-1];
+   129	                        double tgy = subpix[j+win_w+2] - subpix[j-win_w-2];
+   130	                        double gxx = tgx * tgx * m;
+   131	                        double gxy = tgx * tgy * m;
+   132	                        double gyy = tgy * tgy * m;
+   133	                        double px = j - win.width;
+   134	
+   135	                        a += gxx;
+   136	                        b += gxy;
+   137	                        c += gyy;
+   138	
+   139	                        bb1 += gxx * px + gxy * py;
+   140	                        bb2 += gxy * px + gyy * py;
+   141	                    }
+   142	                }
+   143	
+   144	                double det=a*c-b*b;
+   145	                if( fabs( det ) <= DBL_EPSILON*DBL_EPSILON )
+   146	                    break;
+   147	
+   148	                double scale=1.0/det;
+   149	                cI2.x = (float)(cI.x + c*scale*bb1 - b*scale*bb2);
+   150	                cI2.y = (float)(cI.y - b*scale*bb1 + a*scale*bb2);
+   151	                err = (cI2.x - cI.x) * (cI2.x - cI.x) + (cI2.y - cI.y) * (cI2.y - cI.y);
+   152	                cI = cI2;
+   153	                if( !imageRect.contains(cI2) )
+   154	                    break;
+   155	            }
+   156	            while( iter++ < max_iters && err > eps );
+   157	
+   158	            if( fabs( cI.x - cT.x ) > win.width || fabs( cI.y - cT.y ) > win.width )
+   159	                cI = cT;
+   160	
+   161	            corners[pt_i] = cI;
+   162	        }
+   163	    }, nstripes);
+   164	}
+   165	
+   166	/* End of file. */
+q01-findnonzero-fp8
+q02-pyrmeanshift-parallel
+q03-boxfilter-roi-inplace
+q04-calchist-parallel
+q05-reduce-arg-depths
+q06-reduce-8s-32s
+q07-calchist-arm64
+q08-farneback-reuse-polyexp
+q09-add-sub-64-saturate
+q10-inpaint-simd
+import json,glob
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0]; x=json.load(open(p));x['items']=[i for i in x['items'] if i.get('role')=='user'];json.dump(x,open(p,'w'))

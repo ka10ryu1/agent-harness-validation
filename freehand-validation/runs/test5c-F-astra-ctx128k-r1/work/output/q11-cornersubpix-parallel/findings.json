@@ -1,0 +1,31 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 127,
+      "severity": "critical",
+      "category": "bug",
+      "title": "重みマスクの先頭行を窓の全行で使用している",
+      "description": "従来の k は行をまたいで増えたが j は毎行ゼロに戻る。縦方向のガウス重みも中央の zeroZone も反映されず、通常の入力で座標が変わる。mask[i*win_w+j] を使用して既知の逐次版の座標と比較すること。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 152,
+      "severity": "major",
+      "category": "bug",
+      "title": "画像外の更新候補を確定してから打ち切る",
+      "description": "境界付近で候補が画像外でも初期点との差が窓幅以下なら、最後の復帰条件にかからず画像外座標を返す。contains の検証後に cI に代入すること。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 156,
+      "severity": "major",
+      "category": "bug",
+      "title": "反復回数の上限が1回増えている",
+      "description": "後置インクリメントに変わり、例えば COUNT=1 で未収束なら2回更新する。前置インクリメントに戻して COUNT のみのテストで旧結果を検証すること。"
+    }
+  ]
+}

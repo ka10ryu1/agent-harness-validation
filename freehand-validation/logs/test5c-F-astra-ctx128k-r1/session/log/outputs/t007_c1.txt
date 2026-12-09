@@ -1,0 +1,64 @@
+$ cd repo; rg -n 'BlockSum|blockSum' modules/imgproc/src/box_filter.dispatch.cpp; rg -A30 'inline void BlockSumBorderInplace' modules/imgproc/src/box_filter.simd.hpp; rg -n 'BlockSum\(' modules/imgproc/src/box_filter.simd.hpp |tail -12; head -70 modules/imgproc/test/test_filter.cpp |tail -30
+364:        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+    const int *btab, int width, int cn, int dx1, int dx2, int borderType)
+{
+    int j=0, k;
+    for( k=0; k < dx1*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[k]];
+        else
+            R[j] = 0;
+    }
+    for( k=0; k < width*cn; k++, j++ )
+    {
+        R[j] = S[k];
+    }
+    for( k=0; k < dx2*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[dx1*cn+k]];
+        else
+        {
+            R[j] = 0;
+        }
+    }
+}
+
+template<typename ST, typename T>
+inline int BlockSumCoreRow(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     int widthcn, int i, int cn, int kheight, int kwidth)
+{
+    bool haveScale = scale != 1;
+1459:void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+
+#include "test_precomp.hpp"
+
+namespace opencv_test { namespace {
+
+class CV_FilterBaseTest : public cvtest::ArrayTest
+{
+public:
+    CV_FilterBaseTest( bool _fp_kernel );
+
+protected:
+    int prepare_test_case( int test_case_idx ) CV_OVERRIDE;
+    int read_params( const cv::FileStorage& fs ) CV_OVERRIDE;
+    void get_test_array_types_and_sizes( int test_case_idx, vector<vector<Size> >& sizes, vector<vector<int> >& types ) CV_OVERRIDE;
+    void get_minmax_bounds( int i, int j, int type, Scalar& low, Scalar& high ) CV_OVERRIDE;
+    Size aperture_size;
+    Point anchor;
+    int max_aperture_size;
+    bool fp_kernel;
+    bool inplace;
+    int border;
+
+    void dump_test_case(int test_case_idx, std::ostream* out) CV_OVERRIDE
+    {
+        ArrayTest::dump_test_case(test_case_idx, out);
+        *out << "border=" << border << std::endl;
+    }
+
+};
+

@@ -1,0 +1,182 @@
+$ cd repo; rg -n 'CV__FASTMATH_HAVE_MSVC_ARM64|cvFloor\( double|CV_CLAMP_INT\(' modules/core/include/opencv2/core/{fast_math.hpp,private.hpp} modules/imgproc/src/histogram.cpp |head -45; sed -n '270,326p' modules/core/include/opencv2/core/fast_math.hpp; sed -n '236,330p' modules/imgproc/src/histogram.cpp
+modules/imgproc/src/histogram.cpp:53:#define CV_CLAMP_INT(v, vmin, vmax) (v < vmin ? vmin : (vmax < v ? vmax : v))
+modules/imgproc/src/histogram.cpp:85:                    idx = CV_CLAMP_INT(idx, 0, sz - 1);
+modules/imgproc/src/histogram.cpp:311:                            int idx   = CV_CLAMP_INT(cvFloor(v0*a + b), 0, sz-1);
+modules/imgproc/src/histogram.cpp:324:                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+modules/imgproc/src/histogram.cpp:337:                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+modules/imgproc/src/histogram.cpp:372:                        idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+modules/imgproc/src/histogram.cpp:373:                        idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+modules/imgproc/src/histogram.cpp:389:                            idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+modules/imgproc/src/histogram.cpp:390:                            idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+modules/imgproc/src/histogram.cpp:435:                        idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+modules/imgproc/src/histogram.cpp:436:                        idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+modules/imgproc/src/histogram.cpp:437:                        idx2 = CV_CLAMP_INT(idx2, 0, sz2 - 1);
+modules/imgproc/src/histogram.cpp:460:                            idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+modules/imgproc/src/histogram.cpp:461:                            idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+modules/imgproc/src/histogram.cpp:462:                            idx2 = CV_CLAMP_INT(idx2, 0, sz2 - 1);
+modules/imgproc/src/histogram.cpp:487:                            idx = CV_CLAMP_INT(idx, 0, size[i] - 1);
+modules/imgproc/src/histogram.cpp:513:                                idx = CV_CLAMP_INT(idx, 0, size[i] - 1);
+modules/core/include/opencv2/core/fast_math.hpp:115:    #define CV__FASTMATH_HAVE_MSVC_ARM64 1
+modules/core/include/opencv2/core/fast_math.hpp:262:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:302:inline int cvFloor( double value )
+modules/core/include/opencv2/core/fast_math.hpp:304:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:348:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:389:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:427:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:507:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:552:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:599:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:645:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:682:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+#elif defined CV__FASTMATH_HAVE_RISCV_ASM_DBL
+    int i;
+    __asm__("fcvt.w.d %[i], %[in], rne" : [i] "=r" (i) : [in] "f" (value));
+    return i;
+#elif defined CV__FASTMATH_HAVE_LOONGARCH_ASM
+    int i;
+    double tmp;
+    __asm__ ("ftintrne.w.d    %[tmp],    %[in]       \n\t"
+             "movfr2gr.s      %[i],      %[tmp]      \n\t"
+             : [i] "=r" (i), [tmp] "=f" (tmp)
+             : [in] "f" (value)
+             :);
+    return i;
+#elif defined CV__FASTMATH_HAVE_SSE2
+    // cvtsd2si returns INT_MIN for anything below INT_MIN, so only the upper bound needs a clamp
+    __m128d t = _mm_min_sd(_mm_set_sd(value), _mm_set_sd(CV__FLT2INT_MAX_D));
+    return _mm_cvtsd_si32(t);
+#else
+    value = value < CV__FLT2INT_MAX_D ? (value > CV__FLT2INT_MIN_D ? value : CV__FLT2INT_MIN_D) : CV__FLT2INT_MAX_D;
+    return (int)lrint(value);
+#endif
+}
+
+
+/** @brief Rounds floating-point number to the nearest integer not larger than the original.
+
+ The function computes an integer i such that:
+ \f[i \le \texttt{value} < i+1\f]
+ If the value is outside of INT_MIN ... INT_MAX range, the result is saturated to INT_MIN or INT_MAX.
+ The result for NaN is unspecified: it depends on the platform and on the compiler.
+ @param value floating-point number.
+ */
+inline int cvFloor( double value )
+{
+#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+    int64_t r = vcvtmd_s64_f64(value);
+    return r >= INT_MAX ? INT_MAX : r <= INT_MIN ? INT_MIN : (int)r;
+#elif defined CV__FASTMATH_HAVE_AARCH64_ASM
+    int i;
+    __asm__("fcvtms %w[i], %d[in]" : [i] "=r" (i) : [in] "w" (value));
+    return i;
+#elif defined CV__FASTMATH_HAVE_RISCV_ASM_DBL
+    int i;
+    __asm__("fcvt.w.d %[i], %[in], rdn" : [i] "=r" (i) : [in] "f" (value));
+    return i;
+#elif defined CV__FASTMATH_HAVE_LOONGARCH_ASM
+    int i;
+    double tmp;
+    __asm__ ("ftintrm.w.d     %[tmp],    %[in]       \n\t"
+             "movfr2gr.s      %[i],      %[tmp]      \n\t"
+             : [i] "=r" (i), [tmp] "=f" (tmp)
+             : [in] "f" (value)
+             :);
+    return i;
+#elif defined CV__FASTMATH_HAVE_SSE2
+    __m128d v = _mm_set_sd(value);
+    v = _mm_max_sd(_mm_set_sd(CV__FLT2INT_MIN_D), v);
+    int size[CV_MAX_DIM];
+    size_t hstep[CV_MAX_DIM];
+
+    for( i = 0; i < dims; i++ )
+    {
+        size[i] = hist.size[i];
+        hstep[i] = hist.step[i];
+    }
+
+    if( uniform )
+    {
+        const double* uniranges = &_uniranges[0];
+
+        if( dims == 1 )
+        {
+            double a = uniranges[0], b = uniranges[1];
+            int sz = size[0], d0 = deltas[0], step0 = deltas[1];
+            const T* p0 = (const T*)ptrs[0];
+
+            double v0_lo = _ranges[0][0];
+            double v0_hi = _ranges[0][1];
+
+            for( ; imsize.height--; p0 += step0, mask += mstep )
+            {
+                if( !mask )
+                {
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                    if( d0 == 1 && sizeof(T) == 2 )
+                    {
+                        const ushort* p  = (const ushort*)p0;
+                        const int nlanes = VTraits<v_uint16>::vlanes();
+
+                        const v_float32 va   = vx_setall_f32((float)a);
+                        const v_float32 vb   = vx_setall_f32((float)b);
+                        const v_float32 vlo  = vx_setall_f32((float)v0_lo);
+                        const v_float32 vhi  = vx_setall_f32((float)v0_hi);
+                        const v_int32   vi0  = vx_setall_s32(0);
+                        const v_int32   visz = vx_setall_s32(sz - 1);
+
+                        x = 0;
+                        for( ; x <= imsize.width - nlanes; x += nlanes )
+                        {
+                            v_uint16 pix = vx_load(&p[x]);
+                            v_uint32 lo32, hi32;
+                            v_expand(pix, lo32, hi32);
+                            v_float32 flo = v_cvt_f32(v_reinterpret_as_s32(lo32));
+                            v_float32 fhi = v_cvt_f32(v_reinterpret_as_s32(hi32));
+                            v_uint32 rlo = v_reinterpret_as_u32(v_and(v_ge(flo, vlo), v_lt(flo, vhi)));
+                            v_uint32 rhi = v_reinterpret_as_u32(v_and(v_ge(fhi, vlo), v_lt(fhi, vhi)));
+
+                            v_int32 idx_lo = v_max(vi0, v_min(visz, v_floor(v_fma(flo, va, vb))));
+                            v_int32 idx_hi = v_max(vi0, v_min(visz, v_floor(v_fma(fhi, va, vb))));
+
+                            int idxbuf[2 * VTraits<v_int32>::max_nlanes];
+                            v_store(idxbuf, idx_lo);
+                            v_store(idxbuf + nlanes / 2, idx_hi);
+
+                            if( v_check_all(v_reinterpret_as_s32(rlo)) && v_check_all(v_reinterpret_as_s32(rhi)) )
+                            {
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]]++;
+                            }
+                            else
+                            {
+                                int deltabuf[2 * VTraits<v_int32>::max_nlanes];
+                                v_store(deltabuf, v_reinterpret_as_s32(rlo));
+                                v_store(deltabuf + nlanes / 2, v_reinterpret_as_s32(rhi));
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]] += (deltabuf[k] != 0);
+                            }
+                        }
+                        for( ; x < imsize.width; x++ )
+                        {
+                            double v0 = (double)p[x];
+                            int delta = int(v0_lo <= v0) & int(v0 < v0_hi);
+                            int idx   = CV_CLAMP_INT(cvFloor(v0*a + b), 0, sz-1);
+                            ((int*)H)[idx] += delta;
+                        }
+                        p0 = (const T*)(p + imsize.width);
+                    }
+                    else
+#endif
+                        for( x = 0; x < imsize.width; x++, p0 += d0 )
+                        {
+                            double v0 = (double)*p0;
+                            int idx = cvFloor(v0*a + b);
+                            if (v0 < v0_lo || v0 >= v0_hi)
+                                continue;
+                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+                            CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                            ((int*)H)[idx]++;
+                        }
+                }
+                else
+                    for( x = 0; x < imsize.width; x++, p0 += d0 )

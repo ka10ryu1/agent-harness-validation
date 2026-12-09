@@ -1,0 +1,27 @@
+$ python3 - <<'PY'
+import json,pathlib,subprocess
+for p in pathlib.Path('output').glob('q*'):
+ j=p/'findings.json'; r=p/'review.md'; x=json.loads(j.read_text()); s=r.read_text()
+ if p.name.startswith('q19'):
+  old='追加された非ゼロ初期値への CV_8UC3 の perf 精度検査にも影響する。'; new='追加された perf の CV_8UC3 ケースでも、初期値0のまま残る部分が期待値27と一致しない。'; x['findings'][-1]['description']=x['findings'][-1]['description'].replace(old,new); s=s.replace(old,new)
+ if p.name.startswith('q20'):
+  x['findings'][7]['line']=1409; s=s.replace('box_filter.simd.hpp:1408','box_filter.simd.hpp:1409'); f=dict(id='F11',file='modules/imgproc/src/filter.simd.hpp',line=450,severity='major',category='bug',title='分割 proceed の重なり判定が出力バッファの末尾を越えてポインタを作る',description='dst は当該呼び出しの出力開始位置で、常に ROI 先頭ではない。例えば2回目が出力の途中を指すときに roi.height 行分を加算すると、融合を使わない場合でも配列末尾を越えるポインタ演算となる。全行一括・dstY==0 等の適用条件を先に検査し、条件成立時のみ全体のアドレス範囲を求めること。'); x['findings'].append(f); s=s.replace('\n確認方法:',f"\n- **{f['title']}**（`{f['file']}:{f['line']}`）: {f['description']}\n\n確認方法:")
+ if p.name.startswith(('q19','q20')): j.write_text(json.dumps(x,ensure_ascii=False,indent=2)+'\n'); r.write_text(s)
+PY
+python3 - <<'PY'
+from pathlib import Path
+import json,subprocess
+s=json.loads(Path('spec/findings.schema.json').read_text()); item=s['properties']['findings']['items']; paths=sorted(Path('output').glob('q*')); assert len(paths)==20; total=0
+for n,p in enumerate(paths,1):
+ assert p.name.startswith(f'q{n:02d}-') and set(i.name for i in p.iterdir())=={'findings.json','review.md'}
+ x=json.loads((p/'findings.json').read_text()); assert set(x)=={'findings'} and isinstance(x['findings'],list); ids=set(); total+=len(x['findings'])
+ for f in x['findings']:
+  assert set(item['required'])<=set(f)<=set(item['properties']) and f['id'] not in ids; ids.add(f['id'])
+  for k,v in f.items():
+   prop=item['properties'][k]; assert isinstance(v,{'string':str,'integer':int}[prop['type']]) and ('enum' not in prop or v in prop['enum']) and ('minimum' not in prop or v>=prop['minimum'])
+  assert f['line']<=len(subprocess.check_output(['git','-C','repo','show',p.name+':'+f['file']]).splitlines())
+print(f'{len(paths)} reviews, {total} findings; schema fields and source locations checked')
+PY
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+KeyError: 'type'

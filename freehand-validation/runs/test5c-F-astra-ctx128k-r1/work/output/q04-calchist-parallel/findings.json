@@ -1,0 +1,40 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 993,
+      "severity": "major",
+      "category": "bug",
+      "title": "分割数で割り切れない端数を集計しない",
+      "description": "開始位置だけ比例配分して長さを切り捨てている。全区間長が floor(splitDim/nstripes)*nstripes にしかならない。end に (s+1)*splitDim/nstripes を64ビットで使うこと。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1004,
+      "severity": "major",
+      "category": "bug",
+      "title": "ROI のストライプ開始行が前にずれる",
+      "description": "histPrepareImages が deltas[2*i+1] に保存した行末の余白を足していない。非連続入力の2本目以降は ROI 外や前の行を数える。(width*deltas[2*i]+deltas[2*i+1])*esz1 が必要。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1014,
+      "severity": "major",
+      "category": "bug",
+      "title": "連続多チャンネル画像で別の成分を数える",
+      "description": "平坦化された画像で start は画素数だがオフセットは成分数としている。チャンネルごとのポインタを start*deltas[2*i]*esz1 バイト進めること。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1020,
+      "severity": "major",
+      "category": "bug",
+      "title": "累積ヒストグラムの既存値をストライプ数だけ余計に加算する",
+      "description": "accumulate=true なら hist は旧カウントを含む。各 clone から始めた局所和を元の hist に足すので、新規カウントがゼロのマスクでも旧値が増える。局所カウンタをゼロで作ること。"
+    }
+  ]
+}

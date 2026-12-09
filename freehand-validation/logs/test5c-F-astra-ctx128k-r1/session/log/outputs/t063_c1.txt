@@ -1,0 +1,153 @@
+$ sed -n '507,555p' repo/modules/core/include/opencv2/core/hal/intrin.hpp; sed -n '790,809p' filter.simd.hpp; git -C repo show q19-setto-memset:modules/imgproc/src/filter.simd.hpp | grep -n -B12 -A8 'SymmColumnVec_32f' | head -26; sed -n '/@@ -2249/,/^diff/p' d; sed -n '116,140p' filterengine.hpp; cat output/q10*/review.md; git -C repo log -1 --format=%B q10-inpaint-simd
+    typedef v_float32x8  v_float32;
+    #if CV_SIMD256_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x4  v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v256##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+#if defined CV_SIMD128_CPP
+#define CV__SIMD_NAMESPACE simd128_cpp
+#else
+#define CV__SIMD_NAMESPACE simd128
+#endif
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD CV_SIMD128
+    #define CV_SIMD_FP16 CV_SIMD128_FP16
+    #define CV_SIMD_64F CV_SIMD128_64F
+    #define CV_SIMD_WIDTH 16
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x16  v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x16   v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x8  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x8   v_int16;
+    #if CV_SIMD128_FP16
+    //! @brief Maximum available vector register capacity 16-bit floating point values (half precision)
+    typedef v_float16x8 v_float16;
+    #endif
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x4  v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x4   v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x2  v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x2   v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x4 v_float32;
+    #if CV_SIMD128_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x2 v_float64;
+    #endif
+   790	struct RowNoVec
+   791	{
+   792	    RowNoVec() {}
+   793	    RowNoVec(const Mat&) {}
+   794	    int operator()(const uchar*, uchar*, int, int) const { return 0; }
+   795	};
+   796	
+   797	struct ColumnNoVec
+   798	{
+   799	    ColumnNoVec() {}
+   800	    ColumnNoVec(const Mat&, int, int, double) {}
+   801	    int operator()(const uchar**, uchar*, int) const { return 0; }
+   802	};
+   803	
+   804	struct SymmRowSmallNoVec
+   805	{
+   806	    SymmRowSmallNoVec() {}
+   807	    SymmRowSmallNoVec(const Mat&, int) {}
+   808	    int operator()(const uchar*, uchar*, int, int) const { return 0; }
+   809	};
+1416-                v_pack_u_store(dst + i, v_pack(v_round(s0), v_round(s1)));
+1417-                i += VTraits<v_uint16>::vlanes();
+1418-            }
+1419-        }
+1420-        return i;
+1421-    }
+1422-
+1423-    int symmetryType;
+1424-    float delta;
+1425-    Mat kernel;
+1426-};
+1427-
+1428:struct SymmColumnVec_32f8u
+1429-{
+1430:    SymmColumnVec_32f8u() { symmetryType = 0; delta = 0; }
+1431:    SymmColumnVec_32f8u(const Mat& _kernel, int _symmetryType, int, double _delta)
+1432-    {
+1433-        symmetryType = _symmetryType;
+1434-        kernel = _kernel;
+1435-        delta = (float)_delta;
+1436-        CV_Assert( (symmetryType & (KERNEL_SYMMETRICAL | KERNEL_ASYMMETRICAL)) != 0 );
+1437-    }
+1438-
+1439-    int operator()(const uchar** _src, uchar* _dst, int width) const
+--
+1824-            for( k = 0; k < _ksize; k++, src += cn )
+@@ -2249,7 +2447,6 @@ struct SymmColumnVec_32f
+ 
+         if( symmetrical )
+         {
+-
+ #if CV_AVX
+             {
+                 const float *S, *S2;
+diff --git a/modules/imgproc/src/filterengine.hpp b/modules/imgproc/src/filterengine.hpp
+   116	/*!
+   117	 The Base Class for Row-Column Filters
+   118	
+   119	 This is the base class for linear or non-linear filters that process both rows and columns of 2D arrays.
+   120	 Such filters are used for smaller kernels 3x3 and 5x5 with combined separable Row filtering followed by Column filtering without intermediate buffer.
+   121	
+   122	 Several functions in OpenCV return Ptr<BaseRowColumnFilter> for the specific types of filters,
+   123	 and those pointers can be used directly or within cv::FilterEngine.
+   124	
+   125	 Unlike cv::BaseFilter, cv::BaseRowColumnFilter takes separable packed row and column kernels instead of full 2D kernel.
+   126	 */
+   127	class BaseRowColumnFilter
+   128	{
+   129	public:
+   130	    //! the default constructor
+   131	    BaseRowColumnFilter();
+   132	    //! the destructor
+   133	    virtual ~BaseRowColumnFilter();
+   134	    //! the filtering operator. Must be overridden in the derived classes. All border interpolation is done outside of the class.
+   135	    virtual void operator()(const uchar* src, uchar* dst, int src_stride, int dst_stride, int width, int height, int cn) = 0;
+   136	    //! resets the internal buffers, if any
+   137	    virtual void reset();
+   138	
+   139	    int ksize;
+   140	    int anchor;
+# q10-inpaint-simd
+
+マージ保留。円盤内の距離重みを表にして使い回すのは妥当だが、キュー置換と SIMD 化で、未選択の候補についても演算・ロードするようになった。通常の非一様画像だけでなく極小画像や例外を有効にした演算も確認が必要。
+
+- **選択しない候補でも負数の平方根を評価する**（`modules/photo/src/inpaint.cpp:269`）: 未知画素の t は 1e6 で初期化され、既知の隣接画素との距離差は容易に sqrt(2) を超える。v_select の前に全レーンで sqrt(2-diff*diff) を計算するため通常の入力でも FE_INVALID が立ち、例外トラップ有効時には停止し得る。被開平数をゼロ以上にするか安全なレーンだけで計算すること。
+
+- **高さ1の画像で境界補正した行ポインタが範囲外になる**（`modules/photo/src/inpaint.cpp:473`）: 1×N に穴があり補間されると k=1 が先頭かつ末尾になり km=1、kp=-1。近傍画素が採用されるかに関係なく out.ptr(km), out.ptr(kp) を作るのでデバッグアサート／無効な行参照になる。幅1の lm/lp も同様。C1/C3、NS/Telea を通じ単一行・列用にインデックスをクランプすること。
+
+- **自前のキュー拡張でバイト数のオーバーフローを検査しない**（`modules/photo/src/inpaint.cpp:149`）: 32ビット size_t で容量の倍増後に (newCapacity+3)*sizeof(Node) がラップし得る。小さい確保先に旧 count 個のノードを memcpy する。標準コンテナの容量検査を利用するか乗算・倍増前に上限チェックが必要。
+
+確認方法: 直前のブランチとの差分と関連ソースの静的レビュー。ビルド・テストは未実施。
+photo: vectorize cv::inpaint (Telea/NS) inner loops
+
+- fast marching: skip SIMD blocks of the flag image that hold no band
+  pixel; solve the two candidate quadrants of the eikonal update with
+  2-lane double vectors
+- the narrow band heap orders (T, insertion order) through one 64-bit key
+- Telea: the disk of neighbours is precomputed per radius; weights of a
+  row of neighbours are computed 4 at a time
+- 3-channel pixels are loaded as one vector where the row allows it
+- tests: non-uniform masks on 8UC1, 16UC1, 32FC1 and 8UC3 against the
+  previous implementation, and the rounding of a 2x2 Telea case
+

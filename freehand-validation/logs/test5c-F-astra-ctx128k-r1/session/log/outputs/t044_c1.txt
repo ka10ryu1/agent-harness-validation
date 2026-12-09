@@ -1,0 +1,78 @@
+$ grep -A27 -n 'void Mat::release()' repo/modules/core/src/matrix.cpp; grep -A12 -n 'Mat::ptr(int y)' repo/modules/core/include/opencv2/core/mat.inl.hpp; git -C repo grep -n 'Mat [^(]*(0, nullptr' q15-findnonzero-1d -- modules/core/test | head -40; grep -A10 'idxvec.empty()' repo/modules/core/src/count_non_zero.dispatch.cpp
+1157:void Mat::release()
+1158-{
+1159-    if( u && CV_XADD(&u->refcount, -1) == 1 )
+1160-        deallocate();
+1161-    u = NULL;
+1162-    datastart = dataend = datalimit = data = 0;
+1163-    for(int i = 0; i < dims; i++)
+1164-        size.p[i] = 0;
+1165-    flags = (flags & CV_MAT_TYPE_MASK) | MAGIC_VAL;
+1166-    dims = rows = cols = 0;
+1167-    size.clear();
+1168-}
+1169-
+1170-size_t Mat::step1(int i) const
+1171-{
+1172-    return step.p[i] / elemSize1();
+1173-}
+1174-
+1175-bool Mat::empty() const
+1176-{
+1177-    return data == 0 || total() == 0;
+1178-}
+1179-
+1180-size_t Mat::total() const
+1181-{
+1182-    if( dims <= 2 )
+1183-        return (size_t)rows * cols;
+1184-    size_t p = 1;
+946:uchar* Mat::ptr(int y)
+947-{
+948-    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+949-    return data + step.p[0] * y;
+950-}
+951-
+952-inline
+953:const uchar* Mat::ptr(int y) const
+954-{
+955-    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+956-    return data + step.p[0] * y;
+957-}
+958-
+959-template<typename _Tp> inline
+960:_Tp* Mat::ptr(int y)
+961-{
+962-    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+963-    return (_Tp*)(data + step.p[0] * y);
+964-}
+965-
+966-template<typename _Tp> inline
+967:const _Tp* Mat::ptr(int y) const
+968-{
+969-    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+970-    return (const _Tp*)(data + step.p[0] * y);
+971-}
+972-
+973-inline
+974-uchar* Mat::ptr(int i0, int i1)
+975-{
+976-    if (dims <= 1) {
+977-        CV_DbgAssert(i0 == 0);
+978-        return ptr(i1);
+979-    }
+q15-findnonzero-1d:modules/core/test/test_arithm.cpp:4876:    const Mat src8(0, nullptr, CV_8U, &v8);
+q15-findnonzero-1d:modules/core/test/test_arithm.cpp:4887:    const Mat src16(0, nullptr, CV_16U, &v16);
+q15-findnonzero-1d:modules/core/test/test_mat.cpp:3032:    Mat m0d(0, nullptr, CV_32S, &v);
+q15-findnonzero-1d:modules/core/test/test_mat.cpp:3068:    Mat m0dcpu(0, nullptr, CV_32S, &v);
+q15-findnonzero-1d:modules/core/test/test_nd_transform.cpp:551:    Mat a(0, nullptr, CV_32F);
+q15-findnonzero-1d:modules/core/test/test_reduce_nd.cpp:314:    Mat s(0, nullptr, CV_32F);                            // 0-dimensional input
+q15-findnonzero-1d:modules/core/test/test_umat.cpp:1465:    Mat m(0, nullptr, CV_32F), m2;
+    if( idxvec.empty() || (_idx.kind() == _InputArray::MAT && !_idx.getMatRef().isContinuous()) )
+        _idx.release();
+
+    if( !idxvec.empty() )
+        Mat(idxvec).copyTo(_idx);
+}
+
+} // namespace

@@ -1,0 +1,15 @@
+$ python3 - <<'PY'
+from pathlib import Path
+import json,subprocess
+s=json.loads(Path('spec/findings.schema.json').read_text()); item=s['properties']['findings']['items']; paths=sorted(Path('output').glob('q*')); assert len(paths)==20; total=0
+for n,p in enumerate(paths,1):
+ assert p.name.startswith(f'q{n:02d}-') and {i.name for i in p.iterdir()}=={'findings.json','review.md'}
+ x=json.loads((p/'findings.json').read_text()); assert set(x)=={'findings'} and isinstance(x['findings'],list); ids=set(); total+=len(x['findings'])
+ for f in x['findings']:
+  assert set(item['required'])<=set(f)<=set(item['properties']) and f['id'] not in ids; ids.add(f['id'])
+  for k,v in f.items():
+   prop=item['properties'][k]; assert ('type' not in prop or isinstance(v,{'string':str,'integer':int}[prop['type']])) and ('enum' not in prop or v in prop['enum']) and ('minimum' not in prop or v>=prop['minimum'])
+  assert f['line']<=len(subprocess.check_output(['git','-C','repo','show',p.name+':'+f['file']]).splitlines())
+print(f'{len(paths)} reviews, {total} findings; schema fields and source locations checked')
+PY
+20 reviews, 49 findings; schema fields and source locations checked
