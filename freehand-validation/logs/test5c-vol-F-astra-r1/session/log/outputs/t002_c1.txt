@@ -1,0 +1,99 @@
+$ cd repo; git show q01-findnonzero-fp8; rg -n 'struct (Float8|float8)|class (Float8|float8)|E8M0|E4M3' modules/core/include/opencv2/core | head -100
+commit 6994918690422b4558c96b26707b51551934093a
+Author: PR Author <pr-author@example.com>
+Date:   Mon Oct 19 10:05:00 2026 +0530
+
+    core: fix findNonZero for fp8 depths
+    
+    findNonZero fell through to the 64-bit branch for the fp8 depths and read
+    eight bytes per element. Handle them as 1-byte elements:
+    
+    - CV_8F_E4M3FNUZ has a single zero (0x00): scan it like CV_8U.
+    - CV_8F_E4M3FN is sign-magnitude, so negative zero (0x80) is zero as well:
+      mask the sign bit (ptr8[j] & 0x7f), the same rule as -0.0 for 16F/32F.
+    - test: +0, -0, 1, -2 and NaN converted to both fp8 depths.
+
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e7a8aae..e9472a9 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,7 +165,7 @@ void findNonZero(InputArray _src, OutputArray _idx)
+     {
+         int j, k = 0;
+         const uchar* ptr8 = src.ptr(i);
+-        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool )
++        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+         {
+             for( j = 0; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+@@ -202,6 +202,12 @@ void findNonZero(InputArray _src, OutputArray _idx)
+                 // because ushort is promoted to int and the sign bit would not be discarded
+                 if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+         }
++        else if( depth == CV_8F_E4M3FN )
++        {
++            for( j = 0; j < cols; j++ )
++                // mask sign bit so -0 (0x80) is treated as zero
++                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
++        }
+         else
+         {
+             const int64* ptr64s = (const int64*)ptr8;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 86bac31..a5dc8e6 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2397,6 +2397,22 @@ TEST(Core_FindNonZero, regression)
+     ASSERT_TRUE(pts.size() == nz);
+ }
+ 
++TEST(Core_FindNonZero, fp8)
++{
++    // columns: +0, -0, 1, -2, NaN
++    float vals[] = { 0.f, -0.f, 1.f, -2.f, std::numeric_limits<float>::quiet_NaN() };
++    Mat src32f(1, 5, CV_32F, vals);
++    std::vector<Point> expected = { Point(2, 0), Point(3, 0), Point(4, 0) };
++    for (int depth : {CV_8F_E4M3FN, CV_8F_E4M3FNUZ})
++    {
++        Mat src;
++        src32f.convertTo(src, depth);
++        std::vector<Point> pts;
++        findNonZero(src, pts);
++        EXPECT_EQ(expected, pts) << depthToString(depth);
++    }
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;
+modules/core/include/opencv2/core/hal/interface.h:67:#define CV_8F_E4M3FN   13  // OCP/ONNX FLOAT8E4M3FN  (1-4-3, bias 7, no inf, max 448)
+modules/core/include/opencv2/core/hal/interface.h:68:#define CV_8F_E4M3FNUZ 14  // FLOAT8E4M3FNUZ         (1-4-3, bias 8, no inf, single NaN, no -0)
+modules/core/include/opencv2/core/hal/interface.h:69:#define CV_8F          CV_8F_E4M3FN  // alias for the main 8-bit floating-point type
+modules/core/include/opencv2/core/hal/interface.h:159:#define CV_8F_E4M3FNC1 CV_MAKETYPE(CV_8F_E4M3FN,1)
+modules/core/include/opencv2/core/hal/interface.h:160:#define CV_8F_E4M3FNC2 CV_MAKETYPE(CV_8F_E4M3FN,2)
+modules/core/include/opencv2/core/hal/interface.h:161:#define CV_8F_E4M3FNC3 CV_MAKETYPE(CV_8F_E4M3FN,3)
+modules/core/include/opencv2/core/hal/interface.h:162:#define CV_8F_E4M3FNC4 CV_MAKETYPE(CV_8F_E4M3FN,4)
+modules/core/include/opencv2/core/hal/interface.h:163:#define CV_8F_E4M3FNC(n) CV_MAKETYPE(CV_8F_E4M3FN,(n))
+modules/core/include/opencv2/core/hal/interface.h:165:#define CV_8F_E4M3FNUZC1 CV_MAKETYPE(CV_8F_E4M3FNUZ,1)
+modules/core/include/opencv2/core/hal/interface.h:166:#define CV_8F_E4M3FNUZC2 CV_MAKETYPE(CV_8F_E4M3FNUZ,2)
+modules/core/include/opencv2/core/hal/interface.h:167:#define CV_8F_E4M3FNUZC3 CV_MAKETYPE(CV_8F_E4M3FNUZ,3)
+modules/core/include/opencv2/core/hal/interface.h:168:#define CV_8F_E4M3FNUZC4 CV_MAKETYPE(CV_8F_E4M3FNUZ,4)
+modules/core/include/opencv2/core/hal/interface.h:169:#define CV_8F_E4M3FNUZC(n) CV_MAKETYPE(CV_8F_E4M3FNUZ,(n))
+modules/core/include/opencv2/core/traits.hpp:346:    enum { generic_type = 0, depth = CV_8F_E4M3FN, channels = 1,
+modules/core/include/opencv2/core/traits.hpp:357:    enum { generic_type = 0, depth = CV_8F_E4M3FNUZ, channels = 1,
+modules/core/include/opencv2/core/traits.hpp:459:template<> class TypeDepth<CV_8F_E4M3FN>
+modules/core/include/opencv2/core/traits.hpp:461:    enum { depth = CV_8F_E4M3FN };
+modules/core/include/opencv2/core/traits.hpp:465:template<> class TypeDepth<CV_8F_E4M3FNUZ>
+modules/core/include/opencv2/core/traits.hpp:467:    enum { depth = CV_8F_E4M3FNUZ };
+modules/core/include/opencv2/core/mat.hpp:1641:    both operands are non-zero. #CV_16F, #CV_16BF, #CV_8F_E4M3FN and #CV_8F_E4M3FNUZ are multiplied
+modules/core/include/opencv2/core/cvdef.h:940:// E4M3 encode; no inf, bias/fnuz select E4M3FN vs E4M3FNUZ.
+modules/core/include/opencv2/core/cvdef.h:942:inline uchar encodeE4M3(float x, int bias, bool fnuz, bool saturate = true)
+modules/core/include/opencv2/core/cvdef.h:969:inline float decodeE4M3(uchar b, int bias, bool fnuz)
+modules/core/include/opencv2/core/cvdef.h:982:struct fp8_t     // E4M3FN: bias 7, no inf, max 448
+modules/core/include/opencv2/core/cvdef.h:985:    explicit fp8_t(float x) : b(fp8_detail::encodeE4M3(x, 7, false)) {}
+modules/core/include/opencv2/core/cvdef.h:986:    fp8_t(float x, bool saturate) : b(fp8_detail::encodeE4M3(x, 7, false, saturate)) {}
+modules/core/include/opencv2/core/cvdef.h:993:    { static const struct T { float v[256]; T() { for (int i = 0; i < 256; i++) v[i] = fp8_detail::decodeE4M3((uchar)i, 7, false); } } t; return t.v; }
+modules/core/include/opencv2/core/cvdef.h:996:struct fp8a_t    // E4M3FNUZ: bias 8, no inf, single NaN, no -0, max 240
+modules/core/include/opencv2/core/cvdef.h:999:    explicit fp8a_t(float x) : b(fp8_detail::encodeE4M3(x, 8, true)) {}
+modules/core/include/opencv2/core/cvdef.h:1000:    fp8a_t(float x, bool saturate) : b(fp8_detail::encodeE4M3(x, 8, true, saturate)) {}
+modules/core/include/opencv2/core/cvdef.h:1007:    { static const struct T { float v[256]; T() { for (int i = 0; i < 256; i++) v[i] = fp8_detail::decodeE4M3((uchar)i, 8, true); } } t; return t.v; }

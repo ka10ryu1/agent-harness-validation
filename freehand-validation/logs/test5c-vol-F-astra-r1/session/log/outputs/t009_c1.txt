@@ -1,0 +1,106 @@
+$ cd repo; head -70 modules/core/src/count_non_zero.dispatch.cpp; rg -n 'MatExpr operator *<|operator < *\(const Mat' modules/core/src/matrix_expressions.cpp modules/core/include/opencv2/core/mat.hpp; rg -n 'MatOp_Cmp::assign|CV_Bool' modules/core/src/matrix_expressions.cpp | head -40; rg -n 'CV_Bool|CV_8U' modules/core/src/arithm.cpp | grep -A3 -B3 Bool | tail -60
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html
+
+
+#include "precomp.hpp"
+#include "opencl_kernels_core.hpp"
+#include "stat.hpp"
+
+#include "count_non_zero.simd.hpp"
+#include "count_non_zero.simd_declarations.hpp" // defines CV_CPU_DISPATCH_MODES_ALL=AVX2,...,BASELINE based on CMakeLists.txt content
+
+namespace cv {
+
+static CountNonZeroFunc getCountNonZeroTab(int depth)
+{
+    CV_INSTRUMENT_REGION();
+    CV_CPU_DISPATCH(getCountNonZeroTab, (depth),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+#ifdef HAVE_OPENCL
+static bool ocl_countNonZero( InputArray _src, int & res )
+{
+    int type = _src.type(), depth = CV_MAT_DEPTH(type), kercn = ocl::predictOptimalVectorWidth(_src);
+    bool doubleSupport = ocl::Device::getDefault().doubleFPConfig() > 0;
+
+    if (depth == CV_64F && !doubleSupport)
+        return false;
+
+    int dbsize = ocl::Device::getDefault().maxComputeUnits();
+    size_t wgs = ocl::Device::getDefault().maxWorkGroupSize();
+
+    int wgs2_aligned = 1;
+    while (wgs2_aligned < (int)wgs)
+        wgs2_aligned <<= 1;
+    wgs2_aligned >>= 1;
+
+    ocl::Kernel k("reduce", ocl::core::reduce_oclsrc,
+                  format("-D srcT=%s -D srcT1=%s -D cn=1 -D OP_COUNT_NON_ZERO"
+                         " -D WGS=%d -D kercn=%d -D WGS2_ALIGNED=%d%s%s",
+                         ocl::typeToStr(CV_MAKE_TYPE(depth, kercn)),
+                         ocl::typeToStr(depth), (int)wgs, kercn,
+                         wgs2_aligned, doubleSupport ? " -D DOUBLE_SUPPORT" : "",
+                         _src.isContinuous() ? " -D HAVE_SRC_CONT" : ""));
+    if (k.empty())
+        return false;
+
+    UMat src = _src.getUMat(), db(1, dbsize, CV_32SC1);
+    k.args(ocl::KernelArg::ReadOnlyNoSize(src), src.cols, (int)src.total(),
+           dbsize, ocl::KernelArg::PtrWriteOnly(db));
+
+    size_t globalsize = dbsize * wgs;
+    if (k.run(1, &globalsize, &wgs, true))
+        return res = saturate_cast<int>(cv::sum(db.getMat(ACCESS_READ))[0]), true;
+    return false;
+}
+#endif
+
+#if defined HAVE_IPP
+static bool ipp_countNonZero( Mat &src, int &res )
+{
+    CV_INSTRUMENT_REGION_IPP();
+
+#if IPP_VERSION_X100 < 201801
+    // Poor performance of SSE42
+    if(cv::ipp::getIppTopFeatures() == ippCPUID_SSE42)
+        return false;
+#endif
+
+modules/core/src/matrix_expressions.cpp:945:MatExpr operator < (const Mat& a, const Mat& b)
+modules/core/src/matrix_expressions.cpp:953:MatExpr operator < (const Mat& a, double s)
+modules/core/src/matrix_expressions.cpp:961:MatExpr operator < (double s, const Mat& a)
+modules/core/src/matrix_expressions.cpp:969:MatExpr operator <= (const Mat& a, const Mat& b)
+modules/core/src/matrix_expressions.cpp:977:MatExpr operator <= (const Mat& a, double s)
+modules/core/src/matrix_expressions.cpp:985:MatExpr operator <= (double s, const Mat& a)
+modules/core/include/opencv2/core/mat.hpp:4169:CV_EXPORTS MatExpr operator < (const Mat& a, const Mat& b);
+modules/core/include/opencv2/core/mat.hpp:4170:CV_EXPORTS MatExpr operator < (const Mat& a, double s);
+modules/core/include/opencv2/core/mat.hpp:4171:CV_EXPORTS MatExpr operator < (double s, const Mat& a);
+modules/core/include/opencv2/core/mat.hpp:4173:MatExpr operator < (const Mat& a, const Matx<_Tp, m, n>& b) { return a < Mat(b); }
+modules/core/include/opencv2/core/mat.hpp:4175:MatExpr operator < (const Matx<_Tp, m, n>& a, const Mat& b) { return Mat(a) < b; }
+modules/core/include/opencv2/core/mat.hpp:4177:CV_EXPORTS MatExpr operator <= (const Mat& a, const Mat& b);
+modules/core/include/opencv2/core/mat.hpp:4178:CV_EXPORTS MatExpr operator <= (const Mat& a, double s);
+modules/core/include/opencv2/core/mat.hpp:4179:CV_EXPORTS MatExpr operator <= (double s, const Mat& a);
+modules/core/include/opencv2/core/mat.hpp:4181:MatExpr operator <= (const Mat& a, const Matx<_Tp, m, n>& b) { return a <= Mat(b); }
+modules/core/include/opencv2/core/mat.hpp:4183:MatExpr operator <= (const Matx<_Tp, m, n>& a, const Mat& b) { return Mat(a) <= b; }
+1500:void MatOp_Cmp::assign(const MatExpr& e, Mat& m, int _type) const
+84:    return depth == CV_16BF || depth == CV_Bool || depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ;
+233:    // CV_Bool has no OpenCL type and needs a logical NOT, so it always uses the CPU kernel
+234:    CV_OCL_RUN((a.isUMat() || c.isUMat()) && a.dims() <= 2 && a.depth() != CV_Bool,
+307:        minval >= 0 && maxval <= (int)UCHAR_MAX ? CV_8U :
+371:            ocl::convertTypeStr(CV_8U, ddepth, kercn, cvtstr[3], sizeof(cvtstr[3])) : "noconvert");
+577:        CV_Assert((mtype == CV_8UC1 || mtype == CV_8SC1 || mtype == CV_Bool) && _mask.sameSize(*psrc1));
+779:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+851:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+1059:                         ocl::typeToStr(CV_8UC(kercn)), CV_8U, kercn,
+1060:                         ocl::convertTypeStr(depth1, CV_8U, kercn, cvt, sizeof(cvt)),
+1062:                         ocl::typeToStr(depth1), ocl::typeToStr(CV_8U),
+--
+1181:    arithm_op(cmpOp, _src1, _src2, _dst, noArray(), CV_8U, /*oclop=*/-1, /*muldiv=*/false);
+1610:                           ocl::typeToStr(sdepth), ocl::typeToStr(CV_8UC(colsPerWI)), kercn, sdepth,
+1617:    _dst.create(ssize, CV_8UC1);
+1691:                 "inRange: CV_Bool and CV_8F inputs are not supported, convert the input to another type first");
+1727:    _dst.createSameSize(_src, CV_8UC1);
+1772:        if (depth == CV_8U && src.dims <= 2) {

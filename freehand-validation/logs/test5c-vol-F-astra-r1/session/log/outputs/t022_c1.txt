@@ -1,0 +1,103 @@
+$ cd repo; sed -n '273,352p' modules/core/include/opencv2/core/fast_math.hpp; rg -n '#define (CV_CLAMP_INT|CV_IMIN|CV_IMAX)|FASTMATH_HAVE_MSVC_ARM64' modules/core/include modules/imgproc/src | head -45; rg -n 'namespace cv|using namespace cv' modules/imgproc/src/histogram.cpp | head -20
+    return i;
+#elif defined CV__FASTMATH_HAVE_LOONGARCH_ASM
+    int i;
+    double tmp;
+    __asm__ ("ftintrne.w.d    %[tmp],    %[in]       \n\t"
+             "movfr2gr.s      %[i],      %[tmp]      \n\t"
+             : [i] "=r" (i), [tmp] "=f" (tmp)
+             : [in] "f" (value)
+             :);
+    return i;
+#elif defined CV__FASTMATH_HAVE_SSE2
+    // cvtsd2si returns INT_MIN for anything below INT_MIN, so only the upper bound needs a clamp
+    __m128d t = _mm_min_sd(_mm_set_sd(value), _mm_set_sd(CV__FLT2INT_MAX_D));
+    return _mm_cvtsd_si32(t);
+#else
+    value = value < CV__FLT2INT_MAX_D ? (value > CV__FLT2INT_MIN_D ? value : CV__FLT2INT_MIN_D) : CV__FLT2INT_MAX_D;
+    return (int)lrint(value);
+#endif
+}
+
+
+/** @brief Rounds floating-point number to the nearest integer not larger than the original.
+
+ The function computes an integer i such that:
+ \f[i \le \texttt{value} < i+1\f]
+ If the value is outside of INT_MIN ... INT_MAX range, the result is saturated to INT_MIN or INT_MAX.
+ The result for NaN is unspecified: it depends on the platform and on the compiler.
+ @param value floating-point number.
+ */
+inline int cvFloor( double value )
+{
+#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+    int64_t r = vcvtmd_s64_f64(value);
+    return r >= INT_MAX ? INT_MAX : r <= INT_MIN ? INT_MIN : (int)r;
+#elif defined CV__FASTMATH_HAVE_AARCH64_ASM
+    int i;
+    __asm__("fcvtms %w[i], %d[in]" : [i] "=r" (i) : [in] "w" (value));
+    return i;
+#elif defined CV__FASTMATH_HAVE_RISCV_ASM_DBL
+    int i;
+    __asm__("fcvt.w.d %[i], %[in], rdn" : [i] "=r" (i) : [in] "f" (value));
+    return i;
+#elif defined CV__FASTMATH_HAVE_LOONGARCH_ASM
+    int i;
+    double tmp;
+    __asm__ ("ftintrm.w.d     %[tmp],    %[in]       \n\t"
+             "movfr2gr.s      %[i],      %[tmp]      \n\t"
+             : [i] "=r" (i), [tmp] "=f" (tmp)
+             : [in] "f" (value)
+             :);
+    return i;
+#elif defined CV__FASTMATH_HAVE_SSE2
+    __m128d v = _mm_set_sd(value);
+    v = _mm_max_sd(_mm_set_sd(CV__FLT2INT_MIN_D), v);
+    v = _mm_min_sd(v, _mm_set_sd(CV__FLT2INT_MAX_D));
+    int i = _mm_cvtsd_si32(v);
+    __m128d r = _mm_cvtsi32_sd(v, i);
+    return i - _mm_comilt_sd(v, r);
+#else
+    value = value < CV__FLT2INT_MAX_D ? (value > CV__FLT2INT_MIN_D ? value : CV__FLT2INT_MIN_D) : CV__FLT2INT_MAX_D;
+    int i = (int)value;
+    return i - (i > value);
+#endif
+}
+
+/** @brief Rounds floating-point number to the nearest integer not smaller than the original.
+
+ The function computes an integer i such that:
+ \f[i-1 < \texttt{value} \le i\f]
+ If the value is outside of INT_MIN ... INT_MAX range, the result is saturated to INT_MIN or INT_MAX.
+ The result for NaN is unspecified: it depends on the platform and on the compiler.
+ @param value floating-point number.
+ */
+inline int cvCeil( double value )
+{
+#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+    int64_t r = vcvtpd_s64_f64(value);
+    return r >= INT_MAX ? INT_MAX : r <= INT_MIN ? INT_MIN : (int)r;
+#elif defined CV__FASTMATH_HAVE_AARCH64_ASM
+    int i;
+modules/core/include/opencv2/core/fast_math.hpp:115:    #define CV__FASTMATH_HAVE_MSVC_ARM64 1
+modules/core/include/opencv2/core/fast_math.hpp:262:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:304:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:348:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:389:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:427:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:507:#elif defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:552:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:599:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:645:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/core/include/opencv2/core/fast_math.hpp:682:#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+modules/imgproc/src/histogram.cpp:53:#define CV_CLAMP_INT(v, vmin, vmax) (v < vmin ? vmin : (vmax < v ? vmax : v))
+modules/core/include/opencv2/core/cvdef.h:517:#define CV_IMIN(a, b)  ((a) ^ (((a)^(b)) & (((a) < (b)) - 1)))
+modules/core/include/opencv2/core/cvdef.h:518:#define CV_IMAX(a, b)  ((a) ^ (((a)^(b)) & (((a) > (b)) - 1)))
+48:namespace cv
+904:namespace cv
+1016:namespace cv
+1317:namespace cv
+1652:namespace cv
+1826:namespace cv {
+2490:namespace cv {
+2542:namespace cv {

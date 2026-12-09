@@ -1,0 +1,128 @@
+$ cd repo; sed -n '785,838p;920,952p' modules/core/src/matrix.cpp; sed -n '944,959p' modules/core/include/opencv2/core/mat.inl.hpp; rg -n -C5 '1D.*(stride|step)|strided.*1D' modules/core/test | head -75; rg -n 'void Mat::release\(' modules/core/src/matrix.cpp -A23
+    m.step[std::max(_dims-1, 0)] = CV_ELEM_SIZE(m.flags);
+    for (int i = _dims-2; i >= 0; i--) {
+        size_t autostep = m.size[i+1]*m.step[i+1];
+        if (_steps) {
+            m.step[i] = _steps[i];
+            //CV_Assert(m.step[i] >= autostep);
+        } else if (autoSteps) {
+            m.step[i] = autostep;
+        } else {
+            m.step[i] = 0;
+        }
+    }
+
+    if( _dims <= 2 )
+    {
+        m.cols = _dims == 0 ? 1 : _sz ? _sz[_dims > 1] : 0;
+        m.rows = _dims < 2 ? 1 : _sz ? _sz[0] : 0;
+    } else {
+        m.cols = m.rows = -1;
+    }
+}
+
+int updateContinuityFlag(int flags, int dims, const int* size, const size_t* step)
+{
+    int i, j;
+    if (dims <= 1)
+        return flags | Mat::CONTINUOUS_FLAG;
+    for( i = 0; i < dims; i++ )
+    {
+        if( size[i] > 1 )
+            break;
+    }
+
+    uint64 t = (uint64)size[std::min(i, dims-1)]*CV_MAT_CN(flags);
+    for( j = dims-1; j > i; j-- )
+    {
+        t *= size[j];
+        if( step[j]*size[j] < step[j-1] )
+            break;
+    }
+
+    if( j <= i && t == (uint64)(int)t )
+        return flags | Mat::CONTINUOUS_FLAG;
+    return flags & ~Mat::CONTINUOUS_FLAG;
+}
+
+void Mat::updateContinuityFlag()
+{
+    flags = cv::updateContinuityFlag(flags, dims, size.p, step.p);
+}
+
+void finalizeHdr(Mat& m)
+{
+    m.updateContinuityFlag();
+Mat::Mat(const std::vector<int>& _sz, int _type, const Scalar& _s)
+    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+      datalimit(0), allocator(0), u(0)
+{
+    create(_sz, _type);
+    *this = _s;
+}
+
+Mat::Mat(const MatShape& _shape, int _type)
+    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+      datalimit(0), allocator(0), u(0)
+{
+    create(_shape, _type);
+}
+
+Mat::Mat(std::initializer_list<int> _shape, int _type)
+    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+      datalimit(0), allocator(0), u(0)
+{
+    create(_shape, _type);
+}
+
+Mat::Mat(const MatShape& _shape, int _type, const Scalar& _s)
+    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+      datalimit(0), allocator(0), u(0)
+{
+    create(_shape, _type);
+    *this = _s;
+}
+
+Mat::Mat(std::initializer_list<int> _shape, int _type, const Scalar& _s)
+    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+      datalimit(0), allocator(0), u(0)
+
+inline
+uchar* Mat::ptr(int y)
+{
+    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+    return data + step.p[0] * y;
+}
+
+inline
+const uchar* Mat::ptr(int y) const
+{
+    CV_DbgAssert( y == 0 || (data && dims >= 1 && (unsigned)y < (unsigned)size.p[0]) );
+    return data + step.p[0] * y;
+}
+
+template<typename _Tp> inline
+1157:void Mat::release()
+1158-{
+1159-    if( u && CV_XADD(&u->refcount, -1) == 1 )
+1160-        deallocate();
+1161-    u = NULL;
+1162-    datastart = dataend = datalimit = data = 0;
+1163-    for(int i = 0; i < dims; i++)
+1164-        size.p[i] = 0;
+1165-    flags = (flags & CV_MAT_TYPE_MASK) | MAGIC_VAL;
+1166-    dims = rows = cols = 0;
+1167-    size.clear();
+1168-}
+1169-
+1170-size_t Mat::step1(int i) const
+1171-{
+1172-    return step.p[i] / elemSize1();
+1173-}
+1174-
+1175-bool Mat::empty() const
+1176-{
+1177-    return data == 0 || total() == 0;
+1178-}
+1179-
+1180-size_t Mat::total() const

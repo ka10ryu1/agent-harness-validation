@@ -1,0 +1,199 @@
+$ cd repo; sed -n '148,197p;598,682p' modules/core/src/arithm_expr.cpp; rg -n -A18 'int coerceTypes' modules/core/src/*.cpp; sed -n '54,78p' modules/core/include/opencv2/core/hal/interface.h; rg -n -A8 'struct EwDiv' modules/core/src/arithm.simd.hpp
+// so the integer path just returns the other operand - no explicit NONE guard needed. Declared in
+// ew_op.hpp.
+//
+// Packed lookup tables, one field per depth at slot (depth+1):
+//   leszlut - 3-bit size class: 8-bit -> 1, 16-bit -> 2, 32-bit -> 3, 64-bit -> 4 (NONE/Bool -> 0)
+//   signlut - 1 bit, set for signed integer depths
+//   fltlut  - 1 bit, set for float depths
+int promoteArith(int a, int b)
+{
+    constexpr uint64_t leszlut = 034412243322110ULL;
+    constexpr unsigned signlut = 0b1001111110100u;
+    constexpr unsigned fltlut  = 0b1111000000u;
+
+    if (a == b) return a;
+
+    int wa = int((leszlut >> (a+1)*3) & 7u), wb = int((leszlut >> (b+1)*3) & 7u);
+    int fa = int((fltlut >> (a+1)) & 1u),    fb = int((fltlut >> (b+1)) & 1u);
+
+    if (fa + fb == 0)                          // both integer
+    {
+        int sa = int((signlut >> (a+1)) & 1u), sb = int((signlut >> (b+1)) & 1u);
+        if (sa == sb)                          // same signedness -> the wider one (keeps the sign)
+            return wa >= wb ? a : b;
+        // mixed sign -> a SIGNED result holding the unsigned operand: the signed width if it is already
+        // wider, else one step past the unsigned width; past 64 bits there is no int -> f64.
+        int rw = std::max(wa + (1 - sa), wb + (1 - sb));
+        constexpr int ilut = (CV_64F << 5*5) | (CV_64S << 4*5) | (CV_32S << 3*5) |
+                             (CV_16S << 2*5) | (CV_8S << 1*5) | (CV_8S << 0*5);
+        return (ilut >> rw*5) & CV_MAT_DEPTH_MASK;
+    }
+
+    // at least one float -> the smallest float covering both operands. Lift each integer operand to the
+    // float size class that holds it (8-bit -> 16-float, 16-bit -> 32F, 32/64-bit -> 64F); a float
+    // operand keeps its own. Size 2 with exactly one float -> that float (a 8-bit int + 16-float pair);
+    // otherwise 32F, or 64F once the size class reaches 4.
+    wa += 1 - fa;
+    wb += 1 - fb;
+    int maxw = std::max(wa, wb);
+    if (maxw == 2 && fa + fb == 1)
+        return fa*a + (1 - fa)*b;
+    return CV_32F + (maxw >= 4);
+}
+
+// Declared in ew_op.hpp. A signed integer |a-b| reaches 2^width-1, so absdiff returns the unsigned
+// type of the same width; unsigned/float depths are unchanged.
+int absdiffResultDepth(int depth)
+{
+    switch (depth)
+    {
+    case CV_8S:  return CV_8U;
+    {
+        depth = base;
+        const bool w = (depth==CV_32U || depth==CV_32S || depth==CV_64U ||
+                        depth==CV_64S || depth==CV_64F);
+        wide = w ? CV_64F : CV_32F;
+        if (op == OP_DIV)
+        {
+            // guard b==0 -> 0 when BOTH operands are integer (matches cv::divide); a flexible const
+            // counts as integer iff its value is integral. promote2 can float two wide ints, so this
+            // must read the ORIGINAL operands, not `depth`.
+            auto intOperand = [&](int s, int nd) {
+                if (nd != EW_DEPTH_NONE) return !isFloatDepth(nd);
+                AutoBuffer<double, MAX_LOCAL_CN> v; constDoubles(*this, s, v);
+                return v[0] == std::floor(v[0]); };
+            divGuard = intOperand(a, nd0) && intOperand(b, nd1);
+        }
+        break;
+    }
+    case OP_POW: case OP_HYPOT: case OP_ATAN2:
+        depth = (base == CV_64F) ? CV_64F : CV_32F; wide = depth; break;
+    default:        // OP_ADD, OP_SUB
+        depth = base; wide = safeWide(depth); break;
+    }
+
+    // a flexible const that can't be represented exactly at `depth` (e.g. 2.5 in a u8 op) forces the
+    // wide working path; a NON-INTEGRAL const additionally forces a FLOAT compute (an integer wide
+    // would quantize the fraction - e.g. add(u8, 1.7) must not round 1.7 to 2).
+    auto fracConst = [&](int s) {
+        if (!isFlexConst(*this, s)) return false;
+        AutoBuffer<double, MAX_LOCAL_CN> v; int n = constDoubles(*this, s, v);
+        for (int ch = 0; ch < n; ch++)
+            if (v[ch] != std::floor(v[ch])) return true;
+        return false;
+    };
+    // BITWISE never widens or floats: a bit-pattern op keeps the array's own integer type, and an
+    // out-of-range/fractional scalar is just saturate/round-cast into it (matching scalarToRawData /
+    // cv::bitwise's classic convertAndUnrollScalar). Skipping the widening below leaves depth == result.
+    if (cat != CAT_BITWISE && (!constFits(*this, a, depth) || !constFits(*this, b, depth)))
+    {
+        depth = wide;
+        const bool frac = fracConst(a) || fracConst(b);
+        // MIN/MAX just SELECT an operand, so a fractional scalar threshold is round-cast into the
+        // array type (min(u8, 3.7) == min(u8, 4)) - matching the classic cv::min/max - instead of
+        // promoting the whole op to float (add/sub/absdiff DO need the float path to keep the fraction).
+        if (frac && !isFloatDepth(depth) && op != OP_MIN && op != OP_MAX)
+            depth = wide = (result == CV_64F || base == CV_64F) ? CV_64F : CV_32F;
+        // mul/div carry a scale-like float const at full f64 precision (cv::multiply/divide compute in
+        // f64), so don't settle for f32 - e.g. 110 * 147.2863... must round to 16201, not 16202.
+        if (frac && (op == OP_MUL || op == OP_DIV) && depth == CV_32F)
+            depth = wide = CV_64F;
+    }
+
+    int s0 = isFlexConst(*this, a) ? typedConstFrom(a, depth) : a;
+    int s1 = isFlexConst(*this, b) ? typedConstFrom(b, depth) : b;
+    int c0 = maybeAddCast(s0, depth), c1 = maybeAddCast(s1, depth);
+
+    // emit `depth -> result` directly when a kernel exists, else compute in `wide` and cast down.
+    // OP_DIV resolves via getDivFunc (carrying the /0 guard); every other op via getElemwiseFunc.
+    auto resolve = [&](int rd) {
+        return op == OP_DIV ? getDivFunc(depth, rd, divGuard)
+                            : getElemwiseFunc(op, depth, depth, EW_DEPTH_NONE, rd);
+    };
+    TKernel k = resolve(result);
+    if (k.fptr)
+    {
+        int res = addTemp(result);
+        addInsn(op, c0, c1, 0, res, k, params);
+        return res;
+    }
+    k = resolve(wide);
+    CV_Assert(k.fptr && "ew: no kernel for this op/type combination");
+    int w = addTemp(wide);
+    addInsn(op, c0, c1, 0, w, k, params);
+    return maybeAddCast(w, result);
+}
+
+// ---------------------------------------------------------------------------
+// TExpr::emitUnary(): type policy for a 1-input op. MATH ops (sqrt/exp/...) compute in the float
+// domain; NEG/ABS keep the operand type; NOT stays integer. (OP_CAST is not routed here - an explicit
+// cast is just maybeAddCast / a typed addConst at the call site.)
+// ---------------------------------------------------------------------------
+int TExpr::emitUnary(TOp op, int a, int rdepth, const Scalar& params)
+{
+    const int nd = isFlexConst(*this, a) ? EW_DEPTH_NONE : arginfo[a].depth;
+    const ElemwiseCategory cat = opCategory(op);
+modules/core/src/arithm.cpp:314:static int coerceTypes(int depth1, int depth2, bool muldiv)
+modules/core/src/arithm.cpp-315-{
+modules/core/src/arithm.cpp-316-    return depth1 == depth2 ? depth1 :
+modules/core/src/arithm.cpp-317-        ((depth1 <= CV_32S) & (depth2 <= CV_32S)) != 0 ?
+modules/core/src/arithm.cpp-318-        (((int)!muldiv & (depth1 <= CV_8S) & (depth2 <= CV_8S)) != 0 ? CV_16S : CV_32S) :
+modules/core/src/arithm.cpp-319-        ((CV_ELEM_SIZE1(depth1) > 4) | (CV_ELEM_SIZE1(depth2) > 4)) != 0 ? CV_64F : CV_32F;
+modules/core/src/arithm.cpp-320-}
+modules/core/src/arithm.cpp-321-
+modules/core/src/arithm.cpp-322-static bool ocl_arithm_op(InputArray _src1, InputArray _src2, OutputArray _dst,
+modules/core/src/arithm.cpp-323-                          InputArray _mask, int wtype,
+modules/core/src/arithm.cpp-324-                          void* usrdata, int oclop,
+modules/core/src/arithm.cpp-325-                          bool haveScalar )
+modules/core/src/arithm.cpp-326-{
+modules/core/src/arithm.cpp-327-    const ocl::Device d = ocl::Device::getDefault();
+modules/core/src/arithm.cpp-328-    bool doubleSupport = d.doubleFPConfig() > 0;
+modules/core/src/arithm.cpp-329-    int type1 = _src1.type(), depth1 = CV_MAT_DEPTH(type1), cn = CV_MAT_CN(type1);
+modules/core/src/arithm.cpp-330-    bool haveMask = !_mask.empty();
+modules/core/src/arithm.cpp-331-
+modules/core/src/arithm.cpp-332-    if ( (haveMask || haveScalar) && cn > 4 )
+#define CV_8U   0
+#define CV_8S   1
+#define CV_16U  2
+#define CV_16S  3
+#define CV_32S  4
+#define CV_32F  5
+#define CV_64F  6
+#define CV_16F  7
+#define CV_16BF 8
+#define CV_Bool 9
+#define CV_64U  10
+#define CV_64S  11
+#define CV_32U  12
+#define CV_8F_E4M3FN   13  // OCP/ONNX FLOAT8E4M3FN  (1-4-3, bias 7, no inf, max 448)
+#define CV_8F_E4M3FNUZ 14  // FLOAT8E4M3FNUZ         (1-4-3, bias 8, no inf, single NaN, no -0)
+#define CV_8F          CV_8F_E4M3FN  // alias for the main 8-bit floating-point type
+#define CV_DEPTH_CURR_MAX 15
+
+#define CV_MAT_DEPTH_MASK       (CV_DEPTH_MAX - 1)
+#define CV_MAT_DEPTH(flags)     ((flags) & CV_MAT_DEPTH_MASK)
+#define CV_IS_INT_TYPE(flags)   (((1 << CV_MAT_DEPTH(flags)) & 0x1e1f) != 0)
+// float family: 32F,64F,16F,16BF (bits 5-8) + the four FP8 depths (bits 13-16)
+#define CV_IS_FLOAT_TYPE(flags) (((1 << CV_MAT_DEPTH(flags)) & 0x1e1e0) != 0)
+
+#define CV_MAKETYPE(depth,cn) (CV_MAT_DEPTH(depth) + (((cn)-1) << CV_CN_SHIFT))
+392:struct EwDivInt {
+393-    static constexpr bool useScalar = true;
+394-    // integer inputs computed in the float work type: guard b==0 -> 0. Scale rides the numerator (vec).
+395-    template<typename V> static V vec(const V& a, const V& b) {
+396-        const V z = v_setzero_<V>();
+397-        return v_select(v_eq(b, z), z, v_div(a, b));
+398-    }
+399-    template<typename V> static V vec(const V& a, const V& b, const V& s) {
+400-        const V z = v_setzero_<V>();
+--
+406:struct EwDivFlt {
+407-    static constexpr bool useScalar = true;
+408-    template<typename V> static V vec(const V& a, const V& b) { return v_div(a, b); }
+409-    template<typename V> static V vec(const V& a, const V& b, const V& s) { return v_div(v_mul(a, s), b); }
+410-    template<typename V> static V preproc(const V& a, const V&) { return a; }   // identity: scale is in vec
+411-    template<typename W, typename ST> static W scl(W a, W b, ST s) { return a * s / b; }
+412-};
+413-
+414-// atan2(y, x) in RADIANS over the standard C range (-pi, pi] - the fastAtan2 minimax polynomial

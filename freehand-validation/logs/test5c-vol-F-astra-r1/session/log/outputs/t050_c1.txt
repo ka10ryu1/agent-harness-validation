@@ -1,0 +1,194 @@
+$ cd repo; git show q16-setto-memset:modules/core/src/copy.cpp | nl -ba | sed -n '125,146p;754,875p'; rg -n -A32 'class CV_EXPORTS NAryMatIterator' modules/core/include/opencv2/core/mat.hpp; rg -n -A15 'bool checkScalar\(const Mat&' modules/core/src/precomp.hpp
+   125	{
+   126	    for (size_t i = esz; i < blocksize*esz; ++i)
+   127	        scbuf[i] = scbuf[i - esz];
+   128	}
+   129	
+   130	void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t blocksize )
+   131	{
+   132	    int scn = (int)sc.total(), cn = CV_MAT_CN(buftype);
+   133	    size_t esz = CV_ELEM_SIZE(buftype);
+   134	    BinaryFunc cvtFn = getConvertFunc(sc.depth(), buftype);
+   135	    CV_Assert(cvtFn);
+   136	    cvtFn(sc.ptr(), 1, 0, 1, scbuf, 1, Size(std::min(cn, scn), 1), 0);
+   137	    // unroll the scalar
+   138	    if( scn < cn )
+   139	    {
+   140	        CV_Assert( scn == 1 );
+   141	        size_t esz1 = CV_ELEM_SIZE1(buftype);
+   142	        for( size_t i = esz1; i < esz; i++ )
+   143	            scbuf[i] = scbuf[i - esz1];
+   144	    }
+   145	    unrollScalar(scbuf, esz, blocksize);
+   146	}
+   754	    CV_INSTRUMENT_REGION_IPP();
+   755	
+   756	    if(mask.empty())
+   757	        return false;
+   758	
+   759	    if(mask.depth() != CV_8U || mask.channels() > 1)
+   760	        return false;
+   761	
+   762	    if(dst.channels() > 4)
+   763	        return false;
+   764	
+   765	    if (dst.depth() == CV_32F)
+   766	    {
+   767	        for (int i = 0; i < (int)(_val.total()); i++)
+   768	        {
+   769	            float v = (float)(_val.at<double>(i));  // cast to float
+   770	            if (cvIsNaN(v) || cvIsInf(v))  // accept finite numbers only
+   771	                return false;
+   772	        }
+   773	    }
+   774	
+   775	    if(dst.dims <= 2)
+   776	    {
+   777	        IppiSize            size     = ippiSize(dst.size());
+   778	        IppDataType         dataType = ippiGetDataType(dst.depth());
+   779	        ::ipp::IwValueFloat s;
+   780	        convertAndUnrollScalar(_val, CV_MAKETYPE(CV_64F, dst.channels()), (uchar*)((Ipp64f*)s), 1);
+   781	
+   782	        return CV_INSTRUMENT_FUN_IPP(llwiSetMask, s, dst.ptr(), (int)dst.step, size, dataType, dst.channels(), mask.ptr(), (int)mask.step) >= 0;
+   783	    }
+   784	    else
+   785	    {
+   786	        const Mat      *arrays[] = {&dst, mask.empty()?NULL:&mask, NULL};
+   787	        uchar          *ptrs[2]  = {NULL};
+   788	        NAryMatIterator it(arrays, ptrs);
+   789	
+   790	        IppiSize            size     = {(int)it.size, 1};
+   791	        IppDataType         dataType = ippiGetDataType(dst.depth());
+   792	        ::ipp::IwValueFloat s;
+   793	        convertAndUnrollScalar(_val, CV_MAKETYPE(CV_64F, dst.channels()), (uchar*)((Ipp64f*)s), 1);
+   794	
+   795	        for( size_t i = 0; i < it.nplanes; i++, ++it)
+   796	        {
+   797	            if(CV_INSTRUMENT_FUN_IPP(llwiSetMask, s, ptrs[0], 0, size, dataType, dst.channels(), ptrs[1], 0) < 0)
+   798	                return false;
+   799	        }
+   800	        return true;
+   801	    }
+   802	#else
+   803	    CV_UNUSED(dst); CV_UNUSED(_val); CV_UNUSED(mask);
+   804	    return false;
+   805	#endif
+   806	}
+   807	#endif
+   808	
+   809	Mat& Mat::setTo(InputArray _value, InputArray _mask)
+   810	{
+   811	    CV_INSTRUMENT_REGION();
+   812	
+   813	    if( empty() )
+   814	        return *this;
+   815	
+   816	    Mat value = _value.getMat(), mask = _mask.getMat();
+   817	
+   818	    CV_Assert( checkScalar(value, type(), _value.kind(), _InputArray::MAT ));
+   819	    int cn = channels(), mcn = mask.channels();
+   820	    CV_Assert( mask.empty() || ((mask.depth() == CV_8U || mask.depth() == CV_8S || mask.depth() == CV_Bool) &&
+   821	               (mcn == 1 || mcn == cn) && size == mask.size) );
+   822	
+   823	    CV_IPP_RUN_FAST(ipp_Mat_setTo_Mat(*this, value, mask), *this)
+   824	
+   825	    const size_t pixelSize = elemSize();
+   826	    size_t esz = mcn > 1 ? elemSize1() : pixelSize;
+   827	
+   828	    const Mat* arrays[] = { this, !mask.empty() ? &mask : 0, 0 };
+   829	    uchar* ptrs[2]={0,0};
+   830	    NAryMatIterator it(arrays, ptrs);
+   831	    int totalsz = (int)it.size*mcn;
+   832	    int blockSize0 = std::min(totalsz, (int)((BLOCK_SIZE + esz-1)/esz));
+   833	    blockSize0 -= blockSize0 % mcn;    // must be divisible without remainder for unrolling and advancing
+   834	    AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+   835	    uchar* scbuf = alignPtr((uchar*)_scbuf.data(), (int)sizeof(double));
+   836	    convertAndUnrollScalar(value, type(), scbuf, 1);
+   837	
+   838	    if (mask.empty() && (depth() == CV_8U || depth() == CV_8S) &&
+   839	        std::all_of(scbuf + 1, scbuf + cn, [scbuf](uchar v) { return v == scbuf[0]; }))
+   840	    {
+   841	        fillMatBytes(it, it.size * pixelSize, scbuf[0]);
+   842	        return *this;
+   843	    }
+   844	
+   845	    unrollScalar(scbuf, pixelSize, blockSize0/mcn);
+   846	    BinaryFunc copymask = getCopyMaskFunc(esz);
+   847	
+   848	    for( size_t i = 0; i < it.nplanes; i++, ++it )
+   849	    {
+   850	        for( int j = 0; j < totalsz; j += blockSize0 )
+   851	        {
+   852	            Size sz(std::min(blockSize0, totalsz - j), 1);
+   853	            size_t blockSize = sz.width*esz;
+   854	            if( ptrs[1] )
+   855	            {
+   856	                copymask(scbuf, 0, ptrs[1], 0, ptrs[0], 0, sz, &esz);
+   857	                ptrs[1] += sz.width;
+   858	            }
+   859	            else
+   860	                memcpy(ptrs[0], scbuf, blockSize);
+   861	            ptrs[0] += blockSize;
+   862	        }
+   863	    }
+   864	    return *this;
+   865	}
+   866	
+   867	
+   868	Mat& Mat::setZero()
+   869	{
+   870	    CV_INSTRUMENT_REGION();
+   871	
+   872	    if( empty() )
+   873	        return *this;
+   874	
+   875	    size_t esz = elemSize();
+3886:class CV_EXPORTS NAryMatIterator
+3887-{
+3888-public:
+3889-    //! the default constructor
+3890-    NAryMatIterator();
+3891-    //! the full constructor taking arbitrary number of n-dim matrices
+3892-    NAryMatIterator(const Mat** arrays, uchar** ptrs, int narrays=-1);
+3893-    //! the full constructor taking arbitrary number of n-dim matrices
+3894-    NAryMatIterator(const Mat** arrays, Mat* planes, int narrays=-1);
+3895-    //! the separate iterator initialization method
+3896-    void init(const Mat** arrays, Mat* planes, uchar** ptrs, int narrays=-1);
+3897-
+3898-    //! proceeds to the next plane of every iterated matrix
+3899-    NAryMatIterator& operator ++();
+3900-    //! proceeds to the next plane of every iterated matrix (postfix increment operator)
+3901-    NAryMatIterator operator ++(int);
+3902-
+3903-    //! the iterated arrays
+3904-    const Mat** arrays;
+3905-    //! the current planes
+3906-    Mat* planes;
+3907-    //! data pointers
+3908-    uchar** ptrs;
+3909-    //! the number of arrays
+3910-    int narrays;
+3911-    //! the number of hyper-planes that the iterator steps through
+3912-    size_t nplanes;
+3913-    //! the size of each segment (in elements)
+3914-    size_t size;
+3915-protected:
+3916-    int iterdepth;
+3917-    size_t idx;
+3918-};
+306:inline bool checkScalar(const Mat& sc, int atype, _InputArray::KindFlag sckind, _InputArray::KindFlag akind)
+307-{
+308-    if( sc.dims > 2 || !sc.isContinuous() )
+309-        return false;
+310-    Size sz = sc.size();
+311-    if(sz.width != 1 && sz.height != 1)
+312-        return false;
+313-    int cn = CV_MAT_CN(atype);
+314-    if( akind == _InputArray::MATX && sckind != _InputArray::MATX )
+315-        return false;
+316-    return sz == Size(1, 1) || sz == Size(1, cn) || sz == Size(cn, 1) ||
+317-           (sz == Size(1, 4) && sc.type() == CV_64F && cn <= 4);
+318-}
+319-
+320-inline bool checkScalar(InputArray sc, int atype, _InputArray::KindFlag sckind, _InputArray::KindFlag akind)
+321-{

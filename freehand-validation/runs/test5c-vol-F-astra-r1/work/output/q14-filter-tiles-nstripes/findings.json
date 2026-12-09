@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 586,
+      "severity": "minor",
+      "category": "performance",
+      "title": "nstripes はスレッドへの固定割当ではなく分割数の上限",
+      "description": "個々の Range は変更前から連続です。nthreads を渡しても同じワーカーが複数 Range を処理でき、各スレッドに連続区間が1つという保証はありません。一方で境界パディングが多いタイルや遅いワーカーがあると、残りの仕事を再分割しにくくなります。",
+      "suggested_fix": "コメントは「連続した粗い区間に分割」とし、偏った形状や異種コアで旧版・スレッド数の数倍の分割数と比較してください。"
+    }
+  ]
+}

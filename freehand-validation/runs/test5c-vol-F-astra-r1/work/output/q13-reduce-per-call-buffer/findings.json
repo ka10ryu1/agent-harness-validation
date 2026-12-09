@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 360,
+      "severity": "minor",
+      "category": "performance",
+      "title": "大きい Range ではタスクごとにヒープ確保する",
+      "description": "AutoBuffer は固定領域に収まる場合は安価ですが、len がその容量を超えると、従来の呼び出し全体で1回の確保に対して各タスクで確保・解放します。浅く幅広い行列や多チャンネルでは false sharing の削減より確保コストが目立つ可能性があり、速度の優劣は静的には断定できません。",
+      "suggested_fix": "既存 perf_reduce の dim=0 と、広く浅い多チャンネル・q06 の非 SIMD 経路を1/複数スレッドで比較してください。"
+    }
+  ]
+}

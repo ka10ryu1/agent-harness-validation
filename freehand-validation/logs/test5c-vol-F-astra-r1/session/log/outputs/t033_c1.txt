@@ -1,0 +1,262 @@
+$ python review.py 9 <<'EOF'
+別々に確保された画像と点列については各点の反復順序は変わらず、重みは読み取り専用で作業画像もタスク専用です。範囲外の初期点を出力更新前に検出するようになった点もよいです。
+画像と出力が重なる場合を逐次化してからマージ。
+modules/imgproc/src/cornersubpix.cpp|161|major|bug|点列が画像の一部を参照すると並列読み書きが競合する|checkVector の要件は画像との非重複を保証しません。例えば CV_32FC1 画像の連続した1行を N×2 の点列に reshape できます。その行付近を別ワーカーが getRectSubPix で読んでいる間に、ここで元画像の同じ float を書くとデータ競合になります。逐次実装では並行アクセスはありませんでした。|データ領域が重なる場合は逐次経路に戻すか、書き込みを全点の読み出し完了後に遅延させてください。
+modules/imgproc/src/cornersubpix.cpp|102|minor|performance|多数の点で作業 Mat の確保回数が点数に比例し得る|-1 は parallel.cpp で range 長のストライプ数になります。コールバックを細かく実行するバックエンドでは、各点のために subpix_buf を確保・解放する可能性があります。50点の閾値は1タスク当たりの最小点数にはなっていません。|点数とスレッド数からタスク数の上限を選び、50点前後・大小の窓で分割コストを計測してください。
+EOF
+cd repo; git show q10-mixed-depth-add-sub; sed -n '295,415p' modules/core/src/arithm_expr.cpp
+commit 7ad4c2e8c6952a4e42e153da71426d07a4e01fb8
+Author: PR Author <pr-author@example.com>
+Date:   Sat Nov 14 13:25:00 2026 +0000
+
+    core: add and subtract a 64-bit integer with a narrower integer in 64-bit integers
+    
+    cv::add(CV_64S, CV_32S) and similar mixed-depth calls computed in double,
+    because promote2 float-promotes two wide integers. Values above 2^53 were
+    rounded.
+    
+    - promote2: an integer pair with a 64-bit member meets at promoteArith's
+      integer type, as in numpy (int64 + int32 -> int64, uint64 + uint32 ->
+      uint64); only uint64 with a signed integer still promotes to 64F
+    - test: mixed 64-bit/narrow add and subtract with values above 2^53
+
+diff --git a/modules/core/src/arithm_expr.cpp b/modules/core/src/arithm_expr.cpp
+index 4da9ec1..89b5fb4 100644
+--- a/modules/core/src/arithm_expr.cpp
++++ b/modules/core/src/arithm_expr.cpp
+@@ -203,11 +203,15 @@ int absdiffResultDepth(int depth)
+ }
+ 
+ // numpy-ish promotion of two KNOWN depths for the COMPUTE type (float dominates; the wider integer
+-// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
++// otherwise). Two integers of which one is 64-bit meet at promoteArith's integer type, as in numpy
++// (int64 + int32 -> int64, uint64 + uint32 -> uint64), so the op is not rounded through a double;
++// only uint64 with a signed integer, which no integer type holds, still promotes to 64F.
+ // This is cv::add's "wtype": the type both operands are brought to before the op runs.
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+index 941b1f6..7024b6d 100644
+--- a/modules/core/test/test_new_arithm.cpp
++++ b/modules/core/test/test_new_arithm.cpp
+@@ -466,4 +466,80 @@ TEST(Core_EW_AddSub, saturation_s64_u64)
+     }
+ }
+ 
++// A 64-bit integer array mixed with a narrower integer one is added and subtracted in 64-bit integers,
++// not through double, so values above 2^53 keep their low bits and saturate at the 64-bit limits.
++TEST(Core_EW_AddSub, mixed_depth_s64_u64_exact)
++{
++    const int64_t big = 3074457345618258602LL, mx = INT64_MAX, mn = INT64_MIN;
++    const int64_t a[]    = { big,     -big,     big + 1, mx,     mn,     mx,     mn };
++    const int32_t b[]    = { 5,       -7,       1,       1,      -1,     -1,     1 };
++    const int64_t rsum[] = { big + 5, -big - 7, big + 2, mx,     mn,     mx - 1, mn + 1 };
++    const int64_t rdif[] = { big - 5, -big + 7, big,     mx - 1, mn + 1, mx,     mn };
++    Mat A(1, 7, CV_64S, (void*)a), B32(1, 7, CV_32S, (void*)b);
++    for (int bdepth : { CV_32S, CV_16S, CV_8S })
++    {
++        Mat B; B32.convertTo(B, bdepth);
++        for (int dtype : { -1, (int)CV_64S })
++        {
++            Mat sum, dif;
++            cv::add(A, B, sum, noArray(), dtype);
++            cv::subtract(A, B, dif, noArray(), dtype);
++            ASSERT_EQ(CV_64S, sum.type());
++            ASSERT_EQ(CV_64S, dif.type());
++            for (int i = 0; i < 7; i++)
++            {
++                EXPECT_EQ(rsum[i], sum.at<int64_t>(i)) << "add s64 + depth " << bdepth << " dtype " << dtype << " case " << i;
++                EXPECT_EQ(rdif[i], dif.at<int64_t>(i)) << "sub s64 - depth " << bdepth << " dtype " << dtype << " case " << i;
++            }
++        }
++    }
++    {
++        // CV_32U fits in CV_64S, so the mixed-sign pair is exact too
++        const uint32_t ub[] = { 5, 4000000000u };
++        Mat As(1, 2, CV_64S, (void*)a), Bu(1, 2, CV_32U, (void*)ub), sum;
++        cv::add(As, Bu, sum, noArray(), CV_64S);
++        EXPECT_EQ(big + 5, sum.at<int64_t>(0));
++        EXPECT_EQ(-big + 4000000000LL, sum.at<int64_t>(1));
++    }
++    {
++        // CV_Bool is an integer depth too; the results saturate at the 64-bit limits
++        const bool one[] = { true, true, true, true };
++        const int64_t sa[]   = { big,     -big,     mx,     mn };
++        const int64_t ssum[] = { big + 1, -big + 1, mx,     mn + 1 };
++        const int64_t sdif[] = { big - 1, -big - 1, mx - 1, mn };
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     ubig + 1, umx,     0 };
++        const uint64_t usum[] = { ubig + 1, ubig + 2, umx,     1 };
++        const uint64_t udif[] = { ubig - 1, ubig,     umx - 1, 0 };
++        Mat M(1, 4, CV_Bool, (void*)one), As(1, 4, CV_64S, (void*)sa), Au(1, 4, CV_64U, (void*)ua);
++        Mat sum, dif, usum_, udif_;
++        cv::add(As, M, sum, noArray(), CV_64S);
++        cv::subtract(As, M, dif, noArray(), CV_64S);
++        cv::add(Au, M, usum_, noArray(), CV_64U);
++        cv::subtract(Au, M, udif_, noArray(), CV_64U);
++        for (int i = 0; i < 4; i++)
++        {
++            EXPECT_EQ(ssum[i], sum.at<int64_t>(i)) << "add s64 + bool case " << i;
++            EXPECT_EQ(sdif[i], dif.at<int64_t>(i)) << "sub s64 - bool case " << i;
++            EXPECT_EQ(usum[i], usum_.at<uint64_t>(i)) << "add u64 + bool case " << i;
++            EXPECT_EQ(udif[i], udif_.at<uint64_t>(i)) << "sub u64 - bool case " << i;
++        }
++    }
++    {
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     umx,     ubig };
++        const uint32_t ub[]   = { 5,        1,       4000000000u };
++        const uint64_t usum[] = { ubig + 5, umx,     ubig + 4000000000ULL };
++        const uint64_t udif[] = { ubig - 5, umx - 1, ubig - 4000000000ULL };
++        Mat Au(1, 3, CV_64U, (void*)ua), Bu(1, 3, CV_32U, (void*)ub), sum, dif;
++        cv::add(Au, Bu, sum, noArray(), CV_64U);
++        cv::subtract(Au, Bu, dif, noArray(), CV_64U);
++        for (int i = 0; i < 3; i++)
++        {
++            EXPECT_EQ(usum[i], sum.at<uint64_t>(i)) << "add u64 + u32 case " << i;
++            EXPECT_EQ(udif[i], dif.at<uint64_t>(i)) << "sub u64 - u32 case " << i;
++        }
++    }
++}
++
+ }} // namespace
+diff --git a/modules/core/test/test_new_arithm_extensive.cpp b/modules/core/test/test_new_arithm_extensive.cpp
+index e7d91bc..5e1cc79 100644
+--- a/modules/core/test/test_new_arithm_extensive.cpp
++++ b/modules/core/test/test_new_arithm_extensive.cpp
+@@ -40,6 +40,8 @@ static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==C
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+    return e.arginfo[s].kind == TExpr::CONST && e.arginfo[s].depth == EW_DEPTH_NONE;
+}
+
+// Read a CONST slot that carries exactly ONE value. OP_ADDW transports alpha/beta/gamma in the
+// instruction's params block - a single value applied to every channel - so a per-channel const
+// cannot ride it and must keep the expanded form.
+static bool scalarConstValue(const TExpr& e, int s, double& v)
+{
+    const TExpr::Arg& a = e.arginfo[s];
+    if (a.kind != TExpr::CONST || std::max(1, a.channels) != 1) return false;
+    AutoBuffer<double, MAX_LOCAL_CN> buf;
+    constDoubles(e, s, buf);
+    v = buf[0];
+    return true;
+}
+
+// Does the run of instructions ENDING at `end` compute `array * scalar` into slot `t`?
+//
+// emitBinary() may wrap the multiply in casts: an integer array times a fractional scalar computes
+// in the float domain and lands back in the array's own type, so the run is
+//     [cast widen] -> mul -> [cast narrow]
+// with the multiply always present and the two casts optional. All three are contiguous and sit at
+// the tail of the program (the operand was emitted immediately before the pending add), so matching
+// backwards from `end` identifies the whole run. Fills the ORIGINAL array operand, the scalar, and
+// the index of the run's first instruction.
+static bool matchScaledChain(const TExpr& e, int end, int t,
+                             int& arrSlot, double& scale, int& startIdx)
+{
+    if (end < 0) return false;
+    int j = end, mulResult = t;
+
+    // optional trailing narrowing cast
+    if (e.prog[j].op == OP_CAST && e.prog[j].result == t)
+    {
+        mulResult = e.prog[j].arg0;
+        if (--j < 0) return false;
+    }
+
+    const TExpr::Insn& mul = e.prog[j];
+    if (mul.op != OP_MUL || mul.result != mulResult || mul.params[0] != 1.0) return false;
+
+    int arr;
+    if      (scalarConstValue(e, mul.arg1, scale)) arr = mul.arg0;
+    else if (scalarConstValue(e, mul.arg0, scale)) arr = mul.arg1;
+    else return false;                                  // array*array is not an addWeighted term
+    startIdx = j;
+
+    // optional leading widening cast feeding the multiply
+    if (j - 1 >= 0 && e.prog[j-1].op == OP_CAST && e.prog[j-1].result == arr &&
+        e.arginfo[arr].kind == TExpr::TEMP)
+    {
+        arr = e.prog[j-1].arg0;
+        startIdx = j - 1;
+    }
+
+    if (e.arginfo[arr].kind == TExpr::CONST) return false;   // scalar*scalar is folded elsewhere
+    arrSlot = arr;
+    return true;
+}
+
+// Can a flexible CONST `s` be represented exactly at depth `d`? (typed operands trivially "fit").
+static bool constFits(const TExpr& e, int s, int d)
+{
+    if (!isFlexConst(e, s)) return true;
+    AutoBuffer<double, MAX_LOCAL_CN> v;
+    int cn = constDoubles(e, s, v);
+    for (int ch = 0; ch < cn; ch++)
+        if (!depthRepresents(v[ch], d)) return false;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// TExpr::emitBinary(): type policy for a 2-input op. Derive the result depth, the compute depth and a
+// wide fallback per op family, then cast both operands and emit (direct, else wide+narrow). Operands
+// may be typed (INPUT/TEMP) or a flexible CONST (materialized at the compute depth here).
+// ---------------------------------------------------------------------------
+int TExpr::emitBinary(TOp op, int a, int b, int rdepth, const Scalar& params)
+{
+    // addWeighted a*alpha + b*beta + gamma (params = {alpha, beta, gamma}): ONE fused kernel (two v_fma).
+    // Inputs are the same type T (cast to a common type if not). The kernel outputs T/f32 (small ints,
+    // f16/bf16, f32) or f64 directly, at its own natural work precision; for any other requested rdepth
+    // it computes at that natural precision and casts the RESULT to rdepth afterward (never the inputs
+    // up before the op, that would spend an extra cast and run the op at needlessly high precision).
+    if (op == OP_ADDW)
+    {
+        int Tt = arginfo[a].depth;
+        if (arginfo[a].depth != arginfo[b].depth)
+        {
+            Tt = promoteArith(arginfo[a].depth, arginfo[b].depth);
+            a = maybeAddCast(a, Tt); b = maybeAddCast(b, Tt);
+        }
+        if (Tt == CV_Bool)
+            CV_Error(Error::StsNotImplemented, "addWeighted: CV_Bool inputs are not supported, cast explicitly "
+                     "first, e.g. cv::texpr(\"uint8({0})*{1} + uint8({2})*{3}\", {a, alpha, b, beta})");
+        if (rdepth == EW_DEPTH_NONE) rdepth = Tt;              // default dtype = input depth
+        TKernel k = getElemwiseFunc(OP_ADDW, Tt, Tt, EW_DEPTH_NONE, rdepth);
+        int outD = rdepth;
+        if (!k.fptr)                                          // no direct T->rdepth kernel: compute at T's natural work depth, cast after
+        {
+            outD = (Tt==CV_32U || Tt==CV_32S || Tt==CV_64U || Tt==CV_64S || Tt==CV_64F) ? CV_64F : CV_32F;
+            k = getElemwiseFunc(OP_ADDW, Tt, Tt, EW_DEPTH_NONE, outD);
+            CV_Assert(k.fptr && "ew: no kernel for this op/type combination");
+        }
+        const int out = addTemp(outD);
+        addInsn(OP_ADDW, a, b, 0, out, k, Scalar(params[0], params[1], params[2]));
+        if (outD == rdepth) return out;
+        const int out2 = addTemp(rdepth);
+        addInsn(OP_CAST, out, 0, 0, out2);
+        return out2;
+    }
+
+    // peephole: a*alpha + b*beta [+ gamma] -> the fused OP_ADDW kernel (two v_fma). Written out,
+    // the form costs four instructions, three temp buffers and four passes over the data; OP_ADDW
+    // does the whole thing in one pass with no temp. Like the abs(x - y) -> absdiff peephole in
+    // emitUnary() this RETIRES the instructions it folds, so - same as there - it must leave a
+    // pinned (named) slot alone: see TExpr::Arg::pinned.
+    if (op == OP_ADD)
+    {
+        const int n = (int)prog.size();
+
+        // (x*alpha) + (y*beta). Both multiplies are the last two instructions and their results the

@@ -1,0 +1,180 @@
+$ cd repo; sed -n '128,280p' modules/imgproc/src/histogram.cpp; rg -n 'zeros\(' modules/core/include/opencv2/core/mat.hpp | head -20; rg -n 'maskstep|deltas\[dims' modules/imgproc/src/histogram.cpp | head -50; rg -n 'operator Size|class CV_EXPORTS MatSize|struct CV_EXPORTS MatSize' modules/core/include/opencv2/core/{mat.hpp,mat.inl.hpp}
+                               const Mat& mask, int dims, const int* histSize,
+                               const float** ranges, bool uniform,
+                               std::vector<uchar*>& ptrs, std::vector<int>& deltas,
+                               Size& imsize, std::vector<double>& uniranges )
+{
+    int i, j, c;
+    CV_Assert( channels != 0 || nimages == dims );
+
+    imsize = images[0].size();
+    int depth = images[0].depth(), esz1 = (int)images[0].elemSize1();
+    bool isContinuous = true;
+
+    ptrs.resize(dims + 1);
+    deltas.resize((dims + 1)*2);
+
+    for( i = 0; i < dims; i++ )
+    {
+        if(!channels)
+        {
+            j = i;
+            c = 0;
+            CV_Assert( images[j].channels() == 1 );
+        }
+        else
+        {
+            c = channels[i];
+            CV_Assert( c >= 0 );
+            for( j = 0; j < nimages; c -= images[j].channels(), j++ )
+                if( c < images[j].channels() )
+                    break;
+            CV_Assert( j < nimages );
+        }
+
+        CV_Assert( images[j].size() == imsize && images[j].depth() == depth );
+        if( !images[j].isContinuous() )
+            isContinuous = false;
+        ptrs[i] = images[j].data + c*esz1;
+        deltas[i*2] = images[j].channels();
+        deltas[i*2+1] = (int)(images[j].step/esz1 - imsize.width*deltas[i*2]);
+    }
+
+    if( !mask.empty() )
+    {
+        CV_Assert( mask.size() == imsize && mask.channels() == 1 );
+        isContinuous = isContinuous && mask.isContinuous();
+        ptrs[dims] = mask.data;
+        deltas[dims*2] = 1;
+        deltas[dims*2 + 1] = (int)(mask.step/mask.elemSize1());
+    }
+
+    if( isContinuous )
+    {
+        imsize.width *= imsize.height;
+        imsize.height = 1;
+    }
+
+    if( !ranges ) // implicit uniform ranges for 8U
+    {
+        CV_Assert( depth == CV_8U );
+
+        uniranges.resize( dims*2 );
+        for( i = 0; i < dims; i++ )
+        {
+            uniranges[i*2] = histSize[i]/256.;
+            uniranges[i*2+1] = 0;
+        }
+    }
+    else if( uniform )
+    {
+        uniranges.resize( dims*2 );
+        for( i = 0; i < dims; i++ )
+        {
+            CV_Assert( ranges[i] && ranges[i][0] < ranges[i][1] );
+            double low = ranges[i][0], high = ranges[i][1];
+            double t = histSize[i]/(high - low);
+            uniranges[i*2] = t;
+            uniranges[i*2+1] = -t*low;
+#if 0  // This should be true by math, but it is not accurate numerically
+            CV_Assert(cvFloor(low * uniranges[i*2] + uniranges[i*2+1]) == 0);
+            CV_Assert((high * uniranges[i*2] + uniranges[i*2+1]) < histSize[i]);
+#endif
+        }
+    }
+    else
+    {
+        for( i = 0; i < dims; i++ )
+        {
+            size_t n = histSize[i];
+            for(size_t k = 0; k < n; k++ )
+                CV_Assert( ranges[i][k] < ranges[i][k+1] );
+        }
+    }
+}
+
+
+////////////////////////////////// C A L C U L A T E    H I S T O G R A M ////////////////////////////////////
+
+template<typename T> static void
+calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+           Size imsize, Mat& hist, int dims, const float** _ranges,
+           const double* _uniranges, bool uniform )
+{
+    T** ptrs = (T**)&_ptrs[0];
+    const int* deltas = &_deltas[0];
+    uchar* H = hist.ptr();
+    int i, x;
+    const uchar* mask = _ptrs[dims];
+    int mstep = _deltas[dims*2 + 1];
+    int size[CV_MAX_DIM];
+    size_t hstep[CV_MAX_DIM];
+
+    for( i = 0; i < dims; i++ )
+    {
+        size[i] = hist.size[i];
+        hstep[i] = hist.step[i];
+    }
+
+    if( uniform )
+    {
+        const double* uniranges = &_uniranges[0];
+
+        if( dims == 1 )
+        {
+            double a = uniranges[0], b = uniranges[1];
+            int sz = size[0], d0 = deltas[0], step0 = deltas[1];
+            const T* p0 = (const T*)ptrs[0];
+
+            double v0_lo = _ranges[0][0];
+            double v0_hi = _ranges[0][1];
+
+            for( ; imsize.height--; p0 += step0, mask += mstep )
+            {
+                if( !mask )
+                {
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                    if( d0 == 1 && sizeof(T) == 2 )
+                    {
+                        const ushort* p  = (const ushort*)p0;
+                        const int nlanes = VTraits<v_uint16>::vlanes();
+
+                        const v_float32 va   = vx_setall_f32((float)a);
+                        const v_float32 vb   = vx_setall_f32((float)b);
+                        const v_float32 vlo  = vx_setall_f32((float)v0_lo);
+                        const v_float32 vhi  = vx_setall_f32((float)v0_hi);
+                        const v_int32   vi0  = vx_setall_s32(0);
+                        const v_int32   visz = vx_setall_s32(sz - 1);
+
+                        x = 0;
+                        for( ; x <= imsize.width - nlanes; x += nlanes )
+                        {
+                            v_uint16 pix = vx_load(&p[x]);
+                            v_uint32 lo32, hi32;
+                            v_expand(pix, lo32, hi32);
+876:- Use MATLAB-style array initializers, zeros(), ones(), eye(), for example:
+1653:        A = Mat::zeros(3, 3, CV_32F);
+1661:    CV_NODISCARD_STD static MatExpr zeros(int rows, int cols, int type);
+1667:    CV_NODISCARD_STD static MatExpr zeros(Size size, int type);
+1674:    CV_NODISCARD_STD static MatExpr zeros(int ndims, const int* sz, int type);
+1680:    CV_NODISCARD_STD static MatExpr zeros(const MatShape& shape, int type);
+2477:        Mat_<Pixel> image = Mat::zeros(3, sizes, CV_8UC3);
+2706:    //! overridden forms of Mat::zeros() etc. Data type is omitted, of course
+2707:    CV_NODISCARD_STD static MatExpr zeros(int rows, int cols);
+2708:    CV_NODISCARD_STD static MatExpr zeros(Size size);
+2709:    CV_NODISCARD_STD static MatExpr zeros(int _ndims, const int* _sizes);
+2923:    CV_NODISCARD_STD static UMat zeros(int rows, int cols, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2924:    CV_NODISCARD_STD static UMat zeros(Size size, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2925:    CV_NODISCARD_STD static UMat zeros(int ndims, const int* sz, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2926:    CV_NODISCARD_STD static UMat zeros(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+4048:-   Matrix initializers ( Mat::eye(), Mat::zeros(), Mat::ones() ), matrix comma-separated
+174:        deltas[dims*2] = 1;
+175:        deltas[dims*2 + 1] = (int)(mask.step/mask.elemSize1());
+235:    int mstep = _deltas[dims*2 + 1];
+589:    int mstep = _deltas[dims*2 + 1];
+1028:    int mstep = _deltas[dims*2 + 1];
+1116:    int mstep = _deltas[dims*2 + 1];
+1330:    int bpstep = _deltas[dims*2 + 1];
+1499:    int bpstep = _deltas[dims*2 + 1];
+1664:    int bpstep = _deltas[dims*2 + 1];
+1753:    int bpstep = _deltas[dims*2 + 1];

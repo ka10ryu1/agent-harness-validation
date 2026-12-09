@@ -1,0 +1,24 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/resize.cpp",
+      "line": 3429,
+      "severity": "major",
+      "category": "bug",
+      "title": "新しく通す入力の列×チャンネル数が int に収まる保証がない",
+      "description": "func の存在だけを確認して進むと computeResizeAreaTab の si*cn、ResizeArea_Invoker の dsize.width*=cn とその2倍の作業バッファ長が int のまま計算されます。例えば512ch、出力幅2^21の僅かな非整数縮小では幅×cn は2^30でも2倍すると符号付き int を超えます。64ビット環境で行データを確保できても正しく処理できません。",
+      "suggested_fix": "si/di と作業サイズを広げるか、全ての関連する積を広い型で事前検査して範囲外を明示的に拒否してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/test/test_imgwarp.cpp",
+      "line": 657,
+      "severity": "minor",
+      "category": "test",
+      "title": "LINEAR ケースは実際には整数倍率の AREA になる",
+      "description": "64→32 のちょうど2倍縮小は resize.cpp で INTER_LINEAR から INTER_AREA に読み替えられます。31×31 の AREA ケースは目的の経路を通りますが、もう一方は名前通りの線形補間の独立した確認にはなりません。",
+      "suggested_fix": "線形補間も確認するなら2倍以外の縮尺にし、整数 AREA を確認したいならその旨を明記してください。"
+    }
+  ]
+}

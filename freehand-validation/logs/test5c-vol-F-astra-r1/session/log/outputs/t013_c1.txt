@@ -1,0 +1,86 @@
+$ cd repo; rg -n 'MatSize|MatShape| size;' modules/core/include/opencv2/core/mat.hpp | head -55; git show q04-calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '1006,1031p'; python - <<'PY'
+import struct
+f=lambda x:struct.unpack('f',struct.pack('f',x))[0]
+for hi in range(2,500):
+ for bins in range(2,128):
+  for x in range(hi):
+   if int(f(x*f(bins/hi)))!=int(x*(bins/hi)):print(hi,bins,x);quit()
+PY
+103: *   Previously, MatShape was defined as an alias of std::vector<int>,
+109:struct CV_EXPORTS_W_SIMPLE MatShape
+113:    MatShape();
+114:    explicit MatShape(size_t dims, const int* sizes=nullptr, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+115:    explicit MatShape(size_t dims, int value, DataLayout layout=DATA_LAYOUT_UNKNOWN);
+116:    explicit MatShape(int dims, int value, DataLayout layout=DATA_LAYOUT_UNKNOWN);
+117:    explicit MatShape(const std::vector<int>& shape, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+118:    explicit MatShape(const int* begin, const int* end, DataLayout layout=DATA_LAYOUT_UNKNOWN, int C=0);
+119:    explicit MatShape(std::initializer_list<int> shape);
+120:    MatShape(const MatShape& shape);
+121:    MatShape& operator = (const MatShape& shape);
+122:    static MatShape scalar();
+123:    template<class _It> MatShape(_It begin, _It end);
+156:    Size operator()() const; // for compatibility with MatSize
+163:    CV_WRAP MatShape expand(const MatShape& another) const;
+169:    CV_WRAP MatShape squeeze(const std::vector<int>& axes = std::vector<int>()) const;
+171:    CV_WRAP MatShape unsqueeze(const std::vector<int>& axes) const;
+173:    CV_WRAP MatShape flatten(int startAxis = 0, int endAxis = -1) const;
+176:    CV_WRAP MatShape reshape(const MatShape& newShape, bool allowZero = false) const;
+179:    CV_WRAP MatShape toLayout(DataLayout newLayout, int C0=0) const;
+192:CV_EXPORTS bool operator == (const MatShape& shape1, const MatShape& shape2);
+193:CV_EXPORTS bool operator != (const MatShape& shape1, const MatShape& shape2);
+362:    MatShape shape(int i=-1) const;
+524:    void create(const MatShape& shape, int type, int i=-1, bool allowTransposed=false, _OutputArray::DepthMask fixedDepthMask=static_cast<_OutputArray::DepthMask>(0)) const;
+530:    void fit(const MatShape& shape, int type, int i=-1, bool allowTransposed=false, _OutputArray::DepthMask fixedDepthMask=static_cast<_OutputArray::DepthMask>(0)) const;
+735:    size_t size;
+747:typedef MatShape MatSize;
+759:    size_t p[MatShape::MAX_DIMS];
+846:    Size size; Point ofs;
+1026:    Mat(const MatShape& shape, int type);
+1064:    Mat(const MatShape& shape, int type, const Scalar& s);
+1158:    Mat(const MatShape& shape, int type, void* data, const size_t* steps=0);
+1571:     * @param newshape New shape in the form of MatShape.
+1573:    Mat reshape(int cn, const MatShape& newshape) const;
+1680:    CV_NODISCARD_STD static MatExpr zeros(const MatShape& shape, int type);
+1717:    CV_NODISCARD_STD static MatExpr ones(const MatShape& shape, int type);
+1799:    void create(const MatShape& shape, int type);
+1846:    void fit(const MatShape& shape, int type);
+2183:    MatShape shape() const;
+2529:    MatSize size;
+2844:    UMat(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2845:    UMat(const MatShape& shape, int type, const Scalar& s, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2910:    UMat reshape(int cn, const MatShape& shape) const;
+2926:    CV_NODISCARD_STD static UMat zeros(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2930:    CV_NODISCARD_STD static UMat ones(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2940:    void create(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2945:    void createOn(const accel::Device& device, const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+2957:    void fit(const MatShape& shape, int type, UMatUsageFlags usageFlags = USAGE_DEFAULT);
+3015:    MatShape shape() const;
+3071:    MatSize size;
+3914:    size_t size;
+  1006	                }
+  1007	                if( local_ptrs[dims] )
+  1008	                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2 + 1]);
+  1009	                local_size = Size( imsize.width, end - start );
+  1010	            }
+  1011	            else
+  1012	            {
+  1013	                for( int i = 0; i < dims; i++ )
+  1014	                    local_ptrs[i] = (uchar*)((const uchar*)local_ptrs[i] + (size_t)start * deltas[i*2] * esz1);
+  1015	                if( local_ptrs[dims] )
+  1016	                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2]);
+  1017	                local_size = Size( end - start, 1 );
+  1018	            }
+  1019	
+  1020	            local_hists[s] = Mat::zeros( hist.size, hist.type() );
+  1021	            calcFunc( local_ptrs, deltas, local_size, local_hists[s], dims, ranges, uniranges, uniform );
+  1022	        }
+  1023	    });
+  1024	
+  1025	    for( int s = 0; s < nstripes; s++ )
+  1026	    {
+  1027	        if( !local_hists[s].empty() )
+  1028	            hist += local_hists[s];
+  1029	    }
+  1030	}
+  1031	
+14 62 7

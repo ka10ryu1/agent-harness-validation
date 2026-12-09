@@ -1,0 +1,338 @@
+$ cd repo; git show q02-boxfilter-roi-inplace:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '1360,1615p;1680,1760p'
+  1360	        for( ; i < widthcn; i++ )
+  1361	        {
+  1362	            ST Ss = 0;
+  1363	            for( int k=0; k < kwidth; k++ )
+  1364	                Ss += (ST)S[i+k*cn];
+  1365	            buf_ptr[kheight-1][i] = Ss;
+  1366	            ST s0 = SUM[i] + Ss;
+  1367	            D[i] = saturate_cast<T>(s0);
+  1368	            SUM[i] = s0 - buf_ptr[0][i];
+  1369	        }
+  1370	    }
+  1371	    return i;
+  1372	}
+  1373	
+  1374	template<typename ST, typename T>
+  1375	inline int BlockSumCore(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+  1376	     int widthcn, int i, int cn, int kheight, int kwidth)
+  1377	{
+  1378	    bool haveScale = scale != 1;
+  1379	    switch(kwidth)
+  1380	    {
+  1381	        case 3:
+  1382	            if( haveScale )
+  1383	            {
+  1384	                for( ; i < widthcn; i++ )
+  1385	                {
+  1386	                    ST Sp = (ST)S[i] + (ST)S[i+1*cn] + (ST)S[i+2*cn];
+  1387	                    buf_ptr[kheight-1][i] = Sp;
+  1388	                    ST s0 = SUM[i] + Sp;
+  1389	                    D[i] = saturate_cast<T>(s0*scale);
+  1390	                    SUM[i] = s0 - buf_ptr[0][i];
+  1391	                }
+  1392	            }
+  1393	            else
+  1394	            {
+  1395	                for( ; i < widthcn; i++ )
+  1396	                {
+  1397	                    ST Sp = (ST)S[i] + (ST)S[i+1*cn] + (ST)S[i+2*cn];
+  1398	                    buf_ptr[kheight-1][i] = Sp;
+  1399	                    ST s0 = SUM[i] + Sp;
+  1400	                    D[i] = saturate_cast<T>(s0);
+  1401	                    SUM[i] = s0 - buf_ptr[0][i];
+  1402	                }
+  1403	            }
+  1404	            break;
+  1405	        case 5:
+  1406	            if( haveScale )
+  1407	            {
+  1408	                for( ; i < widthcn; i++ )
+  1409	                {
+  1410	                    ST Sp = (ST)S[i] + (ST)S[i+1*cn] + (ST)S[i+2*cn] + (ST)S[i+3*cn] + (ST)S[i+4*cn];
+  1411	                    buf_ptr[kheight-1][i] = Sp;
+  1412	                    ST s0 = SUM[i] + Sp;
+  1413	                    D[i] = saturate_cast<T>(s0*scale);
+  1414	                    SUM[i] = s0 - buf_ptr[0][i];
+  1415	                }
+  1416	            }
+  1417	            else
+  1418	            {
+  1419	                for( ; i < widthcn; i++ )
+  1420	                {
+  1421	                    ST Sp = (ST)S[i] + (ST)S[i+1*cn] + (ST)S[i+2*cn] + (ST)S[i+3*cn] + (ST)S[i+4*cn];
+  1422	                    buf_ptr[kheight-1][i] = Sp;
+  1423	                    ST s0 = SUM[i] + Sp;
+  1424	                    D[i] = saturate_cast<T>(s0);
+  1425	                    SUM[i] = s0 - buf_ptr[0][i];
+  1426	                }
+  1427	            }
+  1428	            break;
+  1429	        case 1:
+  1430	            i = BlockSumCoreRow(S, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, 1);
+  1431	            break;
+  1432	        case 2:
+  1433	            i = BlockSumCoreRow(S, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, 2);
+  1434	            break;
+  1435	        case 4:
+  1436	            i = BlockSumCoreRow(S, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, 4);
+  1437	            break;
+  1438	        default:
+  1439	            CV_Error_( cv::Error::StsNotImplemented,
+  1440	                ("Unsupported kernel width (=%d)", kwidth));
+  1441	            break;
+  1442	    }
+  1443	    return i;
+  1444	}
+  1445	
+  1446	uchar* alignCore(uchar* ptr, int borderBytes, bool inplace) // align core region to VEC_ALIGN
+  1447	{
+  1448	    if( inplace ) // borders handled in core
+  1449	        return alignPtr((uchar*)ptr, VEC_ALIGN);
+  1450	    else // borders handled separately
+  1451	    {
+  1452	        ptr += borderBytes;
+  1453	        uchar* aligned = alignPtr((uchar*)ptr, VEC_ALIGN);
+  1454	        return aligned - borderBytes;
+  1455	    }
+  1456	}
+  1457	
+  1458	template<typename ST, typename T>
+  1459	void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+  1460	     const Point &ofs, double scale, int borderType, int sumType, bool inplace)
+  1461	{
+  1462	    int i, j;
+  1463	    cv::utils::BufferArea area, area2;
+  1464	    int* borderTab = 0;
+  1465	    uchar* buf = 0, *constBorder = 0;
+  1466	    uchar* border = 0, *inplaceSrc = 0, *inplaceDst = 0;
+  1467	    std::vector<ST*> bufPtr;
+  1468	    const uchar* src = _src.ptr();
+  1469	    uchar* dst = _dst.ptr();
+  1470	    Size wholeSize = wsz;
+  1471	    Rect roi = Rect(ofs, _src.size());
+  1472	    CV_Assert( roi.x >= 0 && roi.y >= 0 && roi.width >= 0 && roi.height >= 0 &&
+  1473	        roi.x + roi.width <= wholeSize.width &&
+  1474	        roi.y + roi.height <= wholeSize.height );
+  1475	
+  1476	    size_t srcStep = _src.step;
+  1477	    size_t dstStep = _dst.step;
+  1478	    int srcType = _src.type();
+  1479	    int cn = CV_MAT_CN(srcType);
+  1480	    int sesz = (int)getElemSize(srcType);
+  1481	    int besz = (int)getElemSize(sumType);
+  1482	    int kwidth = ksize.width;
+  1483	    int kheight = ksize.height;
+  1484	    int borderLength = std::max(kwidth - 1, 1);
+  1485	    int width = roi.width;
+  1486	    int height = roi.height;
+  1487	    int width1 = width + kwidth - 1;
+  1488	    int height1 = height + kheight - 1;
+  1489	    int xofs1 = std::min(roi.x, anchor.x);
+  1490	    int dx1 = std::max(anchor.x - roi.x, 0);
+  1491	    int dx2 = std::max(kwidth - anchor.x - 1 + roi.x + roi.width - wholeSize.width, 0);
+  1492	    int dy2 = std::max(kheight - anchor.y - 1 + roi.y + roi.height - wholeSize.height, 0);
+  1493	    int borderLeft = min(dx1, width)*cn;
+  1494	    int bufWidth = (width1+borderLeft+VEC_ALIGN);
+  1495	    int bufStep = bufWidth*besz;
+  1496	
+  1497	    src -= xofs1*sesz;
+  1498	    area.allocate(borderTab, borderLength*cn);
+  1499	    area.allocate(buf, bufWidth*(kheight+1)*besz);
+  1500	    area.allocate(constBorder, bufWidth*sesz);
+  1501	    area.commit();
+  1502	    area.zeroFill();
+  1503	
+  1504	    // compute border tables
+  1505	    if( dx1 > 0 || dx2 > 0 )
+  1506	    {
+  1507	        if( borderType != BORDER_CONSTANT )
+  1508	        {
+  1509	            int xofs1w = std::min(roi.x, anchor.x) - roi.x;
+  1510	            int wholeWidth = wholeSize.width;
+  1511	            int* btabx = borderTab;
+  1512	
+  1513	            for( i = 0; i < dx1; i++ )
+  1514	            {
+  1515	                int p0 = (borderInterpolate(i-dx1, wholeWidth, borderType) + xofs1w)*cn;
+  1516	                for( j = 0; j < cn; j++ )
+  1517	                    btabx[i*cn + j] = p0 + j;
+  1518	            }
+  1519	
+  1520	            for( i = 0; i < dx2; i++ )
+  1521	            {
+  1522	                int p0 = (borderInterpolate(wholeWidth+i, wholeWidth, borderType) + xofs1w)*cn;
+  1523	                for( j = 0; j < cn; j++ )
+  1524	                    btabx[(i + dx1)*cn + j] = p0 + j;
+  1525	            }
+  1526	        }
+  1527	    }
+  1528	
+  1529	    if( inplace )
+  1530	    {
+  1531	        area2.allocate(border, bufWidth*sesz);
+  1532	        area2.allocate(inplaceDst, bufWidth*sesz);
+  1533	        if( dy2 )
+  1534	        {
+  1535	            area2.allocate(inplaceSrc, dy2*bufWidth*sesz);
+  1536	            area2.commit();
+  1537	            if( borderType == BORDER_CONSTANT )
+  1538	                memset(inplaceSrc, 0, dy2*bufWidth*sesz);
+  1539	            else
+  1540	            {
+  1541	                for( int idx=0; idx < dy2; ++idx )
+  1542	                {
+  1543	                    uchar* out = (uchar*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+  1544	                                                borderLeft*sizeof(T), inplace);
+  1545	                    int rc = height1-(dy2-idx);
+  1546	                    int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+  1547	                    const uchar* inp = (uchar*)(src+(srcY-roi.y)*srcStep);
+  1548	                    memcpy(out, inp, (width1 - dx1 - dx2)*sesz);
+  1549	                }
+  1550	            }
+  1551	        }
+  1552	        else
+  1553	            area2.commit();
+  1554	    }
+  1555	    else
+  1556	    {
+  1557	        area2.allocate(border, (kwidth-1+max(dx1, dx2)+VEC_ALIGN)*sesz);
+  1558	        area2.commit();
+  1559	    }
+  1560	    bufPtr.resize(kheight);
+  1561	
+  1562	    const T *S;
+  1563	    const T* ref;
+  1564	    T* D;
+  1565	    T* R;
+  1566	    ST** buf_ptr = &bufPtr[0];
+  1567	    const int *btab = borderTab;
+  1568	    T* C = (T*)alignCore(constBorder, borderLeft*sizeof(T), inplace);
+  1569	    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], borderLeft*sizeof(ST), inplace);
+  1570	    for( int k=0;k<kheight;k++ )
+  1571	        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], borderLeft*sizeof(ST), inplace);
+  1572	
+  1573	    for( int rc=0, bbi=0; rc < height1; rc++ )
+  1574	    {
+  1575	        int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+  1576	        if( srcY < 0 ) // can happen only with constant border type
+  1577	            ref = (const T*)(C);
+  1578	        else if( inplace && rc >= height1-dy2 )
+  1579	        {
+  1580	            int idx = rc - (height1-dy2);
+  1581	            ref = (const T*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+  1582	                                      borderLeft*sizeof(T), inplace);
+  1583	        }
+  1584	        else
+  1585	            ref = (const T*)(src+(srcY-roi.y)*(ptrdiff_t)srcStep);
+  1586	
+  1587	        S = ref;
+  1588	        R = (T*)alignPtr(border, VEC_ALIGN);
+  1589	        if ( inplace && (rc < (kheight-1)) )
+  1590	            D = (T*)alignCore(inplaceDst, borderLeft*sizeof(T), inplace);
+  1591	        else
+  1592	            D = (T*)dst;
+  1593	        for( int k=0; k < kheight; k++ )
+  1594	            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep],
+  1595	                                        borderLeft*sizeof(ST), inplace);
+  1596	
+  1597	        int widthcn = width*cn;
+  1598	        i=0;
+  1599	        if( inplace )
+  1600	        {
+  1601	            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width1 - dx1 - dx2, cn, dx1, dx2, borderType);
+  1602	            BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+  1603	        }
+  1604	        else
+  1605	        {
+  1606	            if( dx1>0 )
+  1607	            {
+  1608	                i = BlockSumBorder<ST,T>(ref, S, R, SUM, D, buf_ptr, btab, width, i, cn,
+  1609	                        dx1, dx2, kheight, kwidth, true, borderLeft, borderType, scale);
+  1610	                S-=(dx1*cn);
+  1611	            }
+  1612	            i = BlockSumCore<ST,T>(S, SUM, D, buf_ptr, scale, widthcn-(dx2*cn), i, cn, kheight, kwidth);
+  1613	            if( i<widthcn && dx2>0 )
+  1614	            {
+  1615	                int border_len_right = widthcn-i;
+  1680	        return makePtr<ColumnSum<ushort, uchar> >(ksize, anchor, scale);
+  1681	    if( ddepth == CV_8U && sdepth == CV_64F )
+  1682	        return makePtr<ColumnSum<double, uchar> >(ksize, anchor, scale);
+  1683	    if( ddepth == CV_16U && sdepth == CV_32S )
+  1684	        return makePtr<ColumnSum<int, ushort> >(ksize, anchor, scale);
+  1685	    if( ddepth == CV_16U && sdepth == CV_64F )
+  1686	        return makePtr<ColumnSum<double, ushort> >(ksize, anchor, scale);
+  1687	    if( ddepth == CV_16S && sdepth == CV_32S )
+  1688	        return makePtr<ColumnSum<int, short> >(ksize, anchor, scale);
+  1689	    if( ddepth == CV_16S && sdepth == CV_64F )
+  1690	        return makePtr<ColumnSum<double, short> >(ksize, anchor, scale);
+  1691	    if( ddepth == CV_32S && sdepth == CV_32S )
+  1692	        return makePtr<ColumnSum<int, int> >(ksize, anchor, scale);
+  1693	    if( ddepth == CV_32F && sdepth == CV_32S )
+  1694	        return makePtr<ColumnSum<int, float> >(ksize, anchor, scale);
+  1695	    if( ddepth == CV_32F && sdepth == CV_64F )
+  1696	        return makePtr<ColumnSum<double, float> >(ksize, anchor, scale);
+  1697	    if( ddepth == CV_64F && sdepth == CV_32S )
+  1698	        return makePtr<ColumnSum<int, double> >(ksize, anchor, scale);
+  1699	    if( ddepth == CV_64F && sdepth == CV_64F )
+  1700	        return makePtr<ColumnSum<double, double> >(ksize, anchor, scale);
+  1701	
+  1702	    CV_Error_( cv::Error::StsNotImplemented,
+  1703	        ("Unsupported combination of sum format (=%d), and destination format (=%d)",
+  1704	        sumType, dstType));
+  1705	}
+  1706	
+  1707	
+  1708	Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+  1709	                                  Point anchor, bool normalize, int borderType)
+  1710	{
+  1711	    CV_INSTRUMENT_REGION();
+  1712	
+  1713	    int sdepth = CV_MAT_DEPTH(srcType);
+  1714	    int cn = CV_MAT_CN(srcType), sumType = CV_64F;
+  1715	    if( sdepth == CV_8U && CV_MAT_DEPTH(dstType) == CV_8U &&
+  1716	        ksize.width*ksize.height <= 256 )
+  1717	        sumType = CV_16U;
+  1718	    else if( sdepth <= CV_32S && (!normalize ||
+  1719	        ksize.width*ksize.height <= (sdepth == CV_8U ? (1<<23) :
+  1720	            sdepth == CV_16U ? (1 << 15) : (1 << 16))) )
+  1721	        sumType = CV_32S;
+  1722	    sumType = CV_MAKETYPE( sumType, cn );
+  1723	
+  1724	    Ptr<BaseRowFilter> rowFilter = getRowSumFilter(srcType, sumType, ksize.width, anchor.x );
+  1725	    Ptr<BaseColumnFilter> columnFilter = getColumnSumFilter(sumType,
+  1726	        dstType, ksize.height, anchor.y, normalize ? 1./(ksize.width*ksize.height) : 1);
+  1727	
+  1728	    return makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter,
+  1729	           srcType, dstType, sumType, borderType );
+  1730	}
+  1731	
+  1732	void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+  1733	    const Size &wsz, const Point &ofs, bool normalize, int borderType)
+  1734	{
+  1735	    CV_INSTRUMENT_REGION();
+  1736	
+  1737	    int cn = CV_MAT_CN(src.type()), sumType = CV_64F;
+  1738	    sumType = CV_MAKETYPE( sumType, cn );
+  1739	
+  1740	    CV_Assert( CV_MAT_CN(src.type()) == CV_MAT_CN(dst.type()) );
+  1741	    int sdepth = CV_MAT_DEPTH(sumType), ddepth = CV_MAT_DEPTH(dst.type());
+  1742	
+  1743	    if( anchor.x < 0 )
+  1744	        anchor.x = ksize.width/2;
+  1745	
+  1746	    if( anchor.y < 0 )
+  1747	        anchor.y = ksize.height/2;
+  1748	
+  1749	    double scale = normalize ? 1./(ksize.width*ksize.height) : 1;
+  1750	    bool inplace = src.data == dst.data;
+  1751	
+  1752	    if( ddepth == CV_32F && sdepth == CV_64F )
+  1753	        BlockSum<double, float> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+  1754	    else if( ddepth == CV_64F && sdepth == CV_64F )
+  1755	        BlockSum<double, double> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+  1756	    else
+  1757	        CV_Error_( cv::Error::StsNotImplemented,
+  1758	            ("Unsupported combination of sum format (=%d), and destination format (=%d)",
+  1759	            sumType, dst.type()));
+  1760	}

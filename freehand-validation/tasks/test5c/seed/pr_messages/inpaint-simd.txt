@@ -1,0 +1,11 @@
+photo: vectorize cv::inpaint (Telea/NS) inner loops
+
+- fast marching: skip SIMD blocks of the flag image that hold no band
+  pixel; solve the two candidate quadrants of the eikonal update with
+  2-lane double vectors
+- the narrow band heap orders (T, insertion order) through one 64-bit key
+- Telea: the disk of neighbours is precomputed per radius; weights of a
+  row of neighbours are computed 4 at a time
+- 3-channel pixels are loaded as one vector where the row allows it
+- tests: non-uniform masks on 8UC1, 16UC1, 32FC1 and 8UC3 against the
+  previous implementation, and the rounding of a 2x2 Telea case

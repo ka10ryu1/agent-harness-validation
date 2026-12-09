@@ -1,0 +1,118 @@
+$ cat > review.py <<'PY'
+import sys,json,pathlib,subprocess
+n=int(sys.argv[1]); git=lambda *a:subprocess.check_output(['git','-C','repo',*a],text=True).strip(); b=git('branch','--format=%(refname:short)','--list',f'q{n:02d}-*'); p=pathlib.Path('output')/b;p.mkdir(exist_ok=True,parents=True); summary,decision,*lines=sys.stdin.read().strip().splitlines(); findings=[];md=[]
+for line in lines:
+ f,l,sev,cat,title,desc,fix=line.split('|');d=dict(id='F'+str(len(md)+1),file=f,line=int(l),severity=sev,category=cat,title=title,description=desc,suggested_fix=fix); findings.append(d);md.append(f"- **{title}**（`{f}:{l}`、{sev}）: {desc} {fix}")
+(p/'findings.json').write_text(json.dumps({'findings':findings},ensure_ascii=False,indent=2)+'\n');(p/'review.md').write_text(f'# {b}\n\n{summary}\n\n'+ ('\n'.join(md) if md else '変更に起因する指摘はありません。')+f'\n\n**判断：{decision}**\n\n直前のキュー状態との静的比較によるレビューです。ビルド・テストは未実行です。\n')
+PY
+python review.py 1 <<'EOF'
+`cvdef.h` の FP8 表現と照合しました。FN は符号ビットを落とし、FNUZ は 0x00 だけを除くため、0x80（前者では負のゼロ、後者では NaN）も正しく区別します。以前の 64 ビット読み出しがなくなり、テストは両形式のゼロ・有限非ゼロ・NaN の座標を検証しています。
+マージ可。
+EOF
+cd repo; git show q02-boxfilter-roi-inplace; rg -n 'clone|locateROI|inplace|tiled' modules/imgproc/src/{box_filter,filter}.simd.hpp
+commit 3a1cd9056878aeb1dd9b0f2c3fdd264dd85a8b92
+Author: PR Author <pr-author@example.com>
+Date:   Wed Oct 21 16:20:00 2026 +0200
+
+    imgproc: preserve ROI halos in in-place box filtering
+    
+    In-place boxFilter/blur on an ROI of a larger image saves the source rows
+    it will overwrite before the destination is written. The saved rows only
+    covered the ROI width, so the columns outside the ROI that the kernel reads
+    (the halo, dx1/dx2 on each side) came from already-filtered rows.
+    
+    - copy (width1 - dx1 - dx2) elements per saved row, the full source span
+      the kernel reads, and pass the same width to BlockSumBorderInplace
+    - test: in-place blur on an inner ROI must equal the out-of-place result
+
+diff --git a/modules/imgproc/src/box_filter.simd.hpp b/modules/imgproc/src/box_filter.simd.hpp
+index 825f673..5f4060f 100644
+--- a/modules/imgproc/src/box_filter.simd.hpp
++++ b/modules/imgproc/src/box_filter.simd.hpp
+@@ -1545,7 +1545,7 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+                     int rc = height1-(dy2-idx);
+                     int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+                     const uchar* inp = (uchar*)(src+(srcY-roi.y)*srcStep);
+-                    memcpy(out, inp, width*sesz);
++                    memcpy(out, inp, (width1 - dx1 - dx2)*sesz);
+                 }
+             }
+         }
+@@ -1598,7 +1598,7 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+         i=0;
+         if( inplace )
+         {
+-            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width, cn, dx1, dx2, borderType);
++            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width1 - dx1 - dx2, cn, dx1, dx2, borderType);
+             BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+         }
+         else
+diff --git a/modules/imgproc/test/test_filter.cpp b/modules/imgproc/test/test_filter.cpp
+index f0f9039..c0d68d4 100644
+--- a/modules/imgproc/test/test_filter.cpp
++++ b/modules/imgproc/test/test_filter.cpp
+@@ -1566,4 +1566,36 @@ TEST(Imgproc_Gabor, invalid_parameters)
+     EXPECT_THROW(cv::getGaborKernel(Size(5, 5), 1.0, 0, 0, 1.0), cv::Exception);
+ }
+ 
++typedef testing::TestWithParam<tuple<int, int, int> > Imgproc_BoxFilterInplaceROI;
++
++TEST_P(Imgproc_BoxFilterInplaceROI, accuracy)
++{
++    const int depth = get<0>(GetParam()), cn = get<1>(GetParam()), border = get<2>(GetParam());
++    Mat original(27, 29, CV_MAKETYPE(depth, cn));
++    RNG(137).fill(original, RNG::UNIFORM, -2., 2.);
++    const Rect regions[] = {Rect(3, 4, 19, 17), Rect(10, 4, 19, 17),
++                            Rect(3, 10, 19, 17), Rect(10, 10, 19, 17), Rect(0, 0, 29, 27)};
++    const Size kernels[] = {Size(3, 5), Size(5, 3)};
++    const Point anchors[] = {Point(-1, -1), Point(0, 1)};
++    for (const Rect& region : regions)
++        for (const Size& kernel : kernels)
++            for (const Point& anchor : anchors)
++                for (int normalize = 0; normalize < 2; ++normalize)
++                {
++                    SCOPED_TRACE(testing::Message() << region << " kernel=" << kernel
++                                 << " anchor=" << anchor << " normalize=" << normalize);
++                    Mat reference, expected = original.clone(), actual = original.clone();
++                    cv::boxFilter(original(region), reference, -1, kernel, anchor, normalize != 0, border);
++                    reference.copyTo(expected(region));
++                    Mat roi = actual(region);
++                    cv::boxFilter(roi, roi, -1, kernel, anchor, normalize != 0, border);
++                    EXPECT_LE(cvtest::norm(expected, actual, NORM_INF), depth == CV_32F ? 1e-6 : 1e-12);
++                }
++}
++
++INSTANTIATE_TEST_CASE_P(Imgproc, Imgproc_BoxFilterInplaceROI, testing::Combine(
++    testing::Values(CV_32F, CV_64F), testing::Values(1, 3, 5),
++    testing::Values(BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT_101)));
++
++
+ }} // namespace
+modules/imgproc/src/filter.simd.hpp:420:            src.locateROI(wholeSize, ofs);
+modules/imgproc/src/filter.simd.hpp:548:            src.locateROI(resolved_wsz, resolved_ofs);
+modules/imgproc/src/filter.simd.hpp:554:            src_copy = overlap ? src.clone() : src;
+modules/imgproc/src/filter.simd.hpp:569:                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+modules/imgproc/src/filter.simd.hpp:575:                // an official sub-matrix (which would make locateROI fail in TiledFilterInvoker)
+modules/imgproc/src/box_filter.simd.hpp:1446:uchar* alignCore(uchar* ptr, int borderBytes, bool inplace) // align core region to VEC_ALIGN
+modules/imgproc/src/box_filter.simd.hpp:1448:    if( inplace ) // borders handled in core
+modules/imgproc/src/box_filter.simd.hpp:1460:     const Point &ofs, double scale, int borderType, int sumType, bool inplace)
+modules/imgproc/src/box_filter.simd.hpp:1466:    uchar* border = 0, *inplaceSrc = 0, *inplaceDst = 0;
+modules/imgproc/src/box_filter.simd.hpp:1529:    if( inplace )
+modules/imgproc/src/box_filter.simd.hpp:1532:        area2.allocate(inplaceDst, bufWidth*sesz);
+modules/imgproc/src/box_filter.simd.hpp:1535:            area2.allocate(inplaceSrc, dy2*bufWidth*sesz);
+modules/imgproc/src/box_filter.simd.hpp:1538:                memset(inplaceSrc, 0, dy2*bufWidth*sesz);
+modules/imgproc/src/box_filter.simd.hpp:1543:                    uchar* out = (uchar*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+modules/imgproc/src/box_filter.simd.hpp:1544:                                                borderLeft*sizeof(T), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1568:    T* C = (T*)alignCore(constBorder, borderLeft*sizeof(T), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1569:    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], borderLeft*sizeof(ST), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1571:        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], borderLeft*sizeof(ST), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1578:        else if( inplace && rc >= height1-dy2 )
+modules/imgproc/src/box_filter.simd.hpp:1581:            ref = (const T*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+modules/imgproc/src/box_filter.simd.hpp:1582:                                      borderLeft*sizeof(T), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1589:        if ( inplace && (rc < (kheight-1)) )
+modules/imgproc/src/box_filter.simd.hpp:1590:            D = (T*)alignCore(inplaceDst, borderLeft*sizeof(T), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1595:                                        borderLeft*sizeof(ST), inplace);
+modules/imgproc/src/box_filter.simd.hpp:1599:        if( inplace )
+modules/imgproc/src/box_filter.simd.hpp:1750:    bool inplace = src.data == dst.data;
+modules/imgproc/src/box_filter.simd.hpp:1753:        BlockSum<double, float> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);
+modules/imgproc/src/box_filter.simd.hpp:1755:        BlockSum<double, double> (src, dst, ksize, anchor, wsz, ofs, scale, borderType, sumType, inplace);

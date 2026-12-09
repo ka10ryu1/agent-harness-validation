@@ -1,0 +1,25 @@
+$ cd repo; sed -n '640,657p' modules/core/src/arithm.cpp; rg -n 'OCL_OP_ADD|OCL_OP_SAT_ADD' modules/core/src/arithm.cpp | tail -20
+                  (src1.empty() && isScalarArg(src2, src1.channels())) ||
+                  (src2.empty() && isScalarArg(src1, src2.channels())));
+        dst.release();
+        if (dtype >= 0)
+            dst.create(0, 0, dtype);
+        return;
+    }
+
+    // UMat -> classic OpenCL kernel. It declines (false) when OpenCL can't apply (no device, dims>2, a
+    // broadcast, cn>4 masked, ...) - then the CPU engine below handles it (mapping the UMat via getMat).
+    // oclop < 0 is a sentinel: the caller (e.g. cv::compare) already ran its own OpenCL path, so this
+    // helper only runs the CPU engine (a UMat operand is mapped via getMat).
+    if (oclop >= 0 && cv::ocl::isOpenCLActivated() &&
+        (src1.isUMat() || src2.isUMat() || dst.isUMat()))
+    {
+        double abg[3] = { params[0], params[1], params[2] }, scale = params[0];
+        void* usrdata = (op == ew::OP_ADDW) ? (void*)abg : (muldiv ? (void*)&scale : nullptr);
+        if (arithm_op_ocl(src1, src2, dst, mask, dtype, oclop, muldiv, usrdata))
+61:enum { OCL_OP_ADD=0, OCL_OP_SUB=1, OCL_OP_RSUB=2, OCL_OP_ABSDIFF=3, OCL_OP_MUL=4,
+62:       OCL_OP_MUL_SCALE=5, OCL_OP_DIV_SCALE=6, OCL_OP_RECIP_SCALE=7, OCL_OP_ADDW=8,
+378:        oclop == OCL_OP_RDIV_SCALE || oclop == OCL_OP_RECIP_SCALE ? 1 : oclop == OCL_OP_ADDW ? 3 : 0;
+568:        oclop == OCL_OP_RECIP_SCALE || oclop == OCL_OP_ADDW)
+886:    arithm_op(ew::OP_ADD, src1, src2, dst, mask, dtype, OCL_OP_ADD, false);
+977:    arithm_op(ew::OP_ADDW, src1, src2, dst, noArray(), dtype, OCL_OP_ADDW, /*muldiv*/ true,

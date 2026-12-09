@@ -1,0 +1,368 @@
+$ python review.py 15 <<'EOF'
+通常の画像幅では xtab の si/di はチャンネル込みの先頭要素を指し、既存の汎用 c ループと一致します。q12 のキャッシュも全チャンネル分を保持します。ただしチャンネル数の制限解除に伴うサイズ積の上限は未チェックです。
+大きな要素数を安全に拒否または処理してからマージ。
+modules/imgproc/src/resize.cpp|3429|major|bug|新しく通す入力の列×チャンネル数が int に収まる保証がない|func の存在だけを確認して進むと computeResizeAreaTab の si*cn、ResizeArea_Invoker の dsize.width*=cn とその2倍の作業バッファ長が int のまま計算されます。例えば512ch、出力幅2^21の僅かな非整数縮小では幅×cn は2^30でも2倍すると符号付き int を超えます。64ビット環境で行データを確保できても正しく処理できません。|si/di と作業サイズを広げるか、全ての関連する積を広い型で事前検査して範囲外を明示的に拒否してください。
+modules/imgproc/test/test_imgwarp.cpp|657|minor|test|LINEAR ケースは実際には整数倍率の AREA になる|64→32 のちょうど2倍縮小は resize.cpp で INTER_LINEAR から INTER_AREA に読み替えられます。31×31 の AREA ケースは目的の経路を通りますが、もう一方は名前通りの線形補間の独立した確認にはなりません。|線形補間も確認するなら2倍以外の縮尺にし、整数 AREA を確認したいならその旨を明記してください。
+EOF
+cd repo; git show q16-setto-memset; sed -n '570,708p' modules/core/src/copy.cpp
+commit 96f2e7e1530b57ad313e1d6cbf82c6d777dca1ba
+Author: PR Author <pr-author@example.com>
+Date:   Wed Nov 25 18:22:00 2026 +0530
+
+    core: speed up uniform 8-bit fills in Mat::setTo
+    
+    Mat::operator=(Scalar) already used memset when every channel of an
+    8-bit matrix gets the same byte. setTo() did not, and always went
+    through the unrolled scalar buffer and memcpy. Now:
+    
+    - setTo without a mask on 8U/8S data whose channels all hold the same
+      byte fills each plane with memset
+    - operator=(Scalar) shares the plane fill helper (fillMatBytes) and the
+      zero / uniform-byte cases collapse into one branch
+    - the scalar unrolling loop moved into unrollScalar(), used by both
+      convertAndUnrollScalar() and setTo()
+    - perf test for setTo on 8UC1/8UC3/8UC4
+
+diff --git a/modules/core/perf/perf_mat.cpp b/modules/core/perf/perf_mat.cpp
+index e17e633..f140e33 100644
+--- a/modules/core/perf/perf_mat.cpp
++++ b/modules/core/perf/perf_mat.cpp
+@@ -117,6 +117,26 @@ PERF_TEST_P(Size_MatType, Mat_CopyToWithMask,
+     SANITY_CHECK(dst);
+ }
+ 
++PERF_TEST_P(Size_MatType, Mat_SetToUniform,
++            testing::Combine(testing::Values(Size(8, 8), Size(456, 123), Size(1920, 1080)),
++                             testing::Values(CV_8UC1, CV_8UC3)))
++{
++    const Size size = get<0>(GetParam());
++    const int type = get<1>(GetParam());
++    const Scalar value = Scalar::all(27);
++    Mat dst(size, type, Scalar::all(0));
++
++    declare.out(dst);
++    TEST_CYCLE_MULTIRUN(10)
++    {
++        dst.setTo(value);
++    }
++
++    const Mat expected(size, type, value);
++    EXPECT_EQ(0, cv::norm(dst, expected, NORM_INF));
++    SANITY_CHECK_NOTHING();
++}
++
+ PERF_TEST_P(Size_MatType, Mat_SetToWithMask,
+             testing::Combine(testing::Values(TYPICAL_MAT_SIZES),
+                              testing::Values(CV_8UC1, CV_8UC2, CV_8UC3, CV_8UC4, CV_16UC3, CV_16UC4, CV_32FC3, CV_32FC4))
+diff --git a/modules/core/src/copy.cpp b/modules/core/src/copy.cpp
+index 1c4e17b..835a1ee 100644
+--- a/modules/core/src/copy.cpp
++++ b/modules/core/src/copy.cpp
+@@ -121,6 +121,12 @@ void scalarToRawData(const Scalar& s, void* _buf, int type, int unroll_to)
+     }
+ }
+ 
++static void unrollScalar(uchar* scbuf, size_t esz, size_t blocksize)
++{
++    for (size_t i = esz; i < blocksize*esz; ++i)
++        scbuf[i] = scbuf[i - esz];
++}
++
+ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t blocksize )
+ {
+     int scn = (int)sc.total(), cn = CV_MAT_CN(buftype);
+@@ -136,8 +142,7 @@ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t bl
+         for( size_t i = esz1; i < esz; i++ )
+             scbuf[i] = scbuf[i - esz1];
+     }
+-    for( size_t i = esz; i < blocksize*esz; i++ )
+-        scbuf[i] = scbuf[i - esz];
++    unrollScalar(scbuf, esz, blocksize);
+ }
+ 
+ template<typename T> static void
+@@ -693,6 +698,12 @@ static bool can_apply_memset(const Mat &mat, const Scalar &s, int &fill_value)
+     }
+ }
+ 
++static void fillMatBytes(NAryMatIterator& it, size_t planeSize, int value)
++{
++    for (size_t i = 0; i < it.nplanes; ++i, ++it)
++        memset(it.ptrs[0], value, planeSize);
++}
++
+ Mat& Mat::operator = (const Scalar& s)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -706,40 +717,32 @@ Mat& Mat::operator = (const Scalar& s)
+     size_t elsize = it.size*elemSize();
+     const int64* is = (const int64*)&s.val[0];
+ 
+-    if( is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0 )
++    int fill_value = 0;
++    if ((is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0) ||
++        can_apply_memset(*this, s, fill_value))
+     {
+-        for( size_t i = 0; i < it.nplanes; i++, ++it )
+-            memset( dptr, 0, elsize );
++        fillMatBytes(it, elsize, fill_value);
++        return *this;
+     }
+-    else
++
++    if( it.nplanes > 0 )
+     {
+-        int fill_value = 0;
+-        if ( can_apply_memset(*this, s, fill_value) )
+-        {
+-            for (size_t i = 0; i < it.nplanes; i++, ++it)
+-                memset(dptr, fill_value, elsize);
+-            return *this;
+-        }
++        double scalar[12];
++        scalarToRawData(s, scalar, type(), 12);
++        size_t blockSize = 12*elemSize1();
+ 
+-        if( it.nplanes > 0 )
++        for( size_t j = 0; j < elsize; j += blockSize )
+         {
+-            double scalar[12];
+-            scalarToRawData(s, scalar, type(), 12);
+-            size_t blockSize = 12*elemSize1();
+-
+-            for( size_t j = 0; j < elsize; j += blockSize )
+-            {
+-                size_t sz = MIN(blockSize, elsize - j);
+-                CV_Assert(sz <= sizeof(scalar));
+-                memcpy( dptr + j, scalar, sz );
+-            }
++            size_t sz = MIN(blockSize, elsize - j);
++            CV_Assert(sz <= sizeof(scalar));
++            memcpy( dptr + j, scalar, sz );
+         }
++    }
+ 
+-        for( size_t i = 1; i < it.nplanes; i++ )
+-        {
+-            ++it;
+-            memcpy( dptr, data, elsize );
+-        }
++    for( size_t i = 1; i < it.nplanes; i++ )
++    {
++        ++it;
++        memcpy( dptr, data, elsize );
+     }
+     return *this;
+ }
+@@ -819,8 +822,8 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+ 
+     CV_IPP_RUN_FAST(ipp_Mat_setTo_Mat(*this, value, mask), *this)
+ 
+-    size_t esz = mcn > 1 ? elemSize1() : elemSize();
+-    BinaryFunc copymask = getCopyMaskFunc(esz);
++    const size_t pixelSize = elemSize();
++    size_t esz = mcn > 1 ? elemSize1() : pixelSize;
+ 
+     const Mat* arrays[] = { this, !mask.empty() ? &mask : 0, 0 };
+     uchar* ptrs[2]={0,0};
+@@ -830,7 +833,17 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+     blockSize0 -= blockSize0 % mcn;    // must be divisible without remainder for unrolling and advancing
+     AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+     uchar* scbuf = alignPtr((uchar*)_scbuf.data(), (int)sizeof(double));
+-    convertAndUnrollScalar( value, type(), scbuf, blockSize0/mcn );
++    convertAndUnrollScalar(value, type(), scbuf, 1);
++
++    if (mask.empty() && (depth() == CV_8U || depth() == CV_8S) &&
++        std::all_of(scbuf + 1, scbuf + cn, [scbuf](uchar v) { return v == scbuf[0]; }))
++    {
++        fillMatBytes(it, it.size * pixelSize, scbuf[0]);
++        return *this;
++    }
++
++    unrollScalar(scbuf, pixelSize, blockSize0/mcn);
++    BinaryFunc copymask = getCopyMaskFunc(esz);
+ 
+     for( size_t i = 0; i < it.nplanes; i++, ++it )
+     {
+diff --git a/modules/core/test/test_mat.cpp b/modules/core/test/test_mat.cpp
+index 3944086..aad602d 100644
+--- a/modules/core/test/test_mat.cpp
++++ b/modules/core/test/test_mat.cpp
+@@ -1899,6 +1899,38 @@ TEST(Mat, regression_10507_mat_setTo)
+     }
+ }
+ 
++TEST(Mat, setTo_uniform_byte_roi)
++{
++    typedef Vec<schar, 3> Pixel;
++    Mat whole(4, 6, CV_8SC3, Scalar::all(99));
++    const Rect bounds(1, 1, 4, 2);
++    Mat roi = whole(bounds);
++
++    roi.setTo(Matx<short, 1, 1>(-200));
++    for (int y = 0; y < whole.rows; ++y)
++    {
++        for (int x = 0; x < whole.cols; ++x)
++        {
++            const Pixel expected = bounds.contains(Point(x, y)) ?
++                Pixel(-128, -128, -128) : Pixel(99, 99, 99);
++            EXPECT_EQ(expected, whole.at<Pixel>(y, x)) << Point(x, y);
++        }
++    }
++
++    roi.setTo(Scalar(1, -2, 3));
++    Mat mask = Mat::zeros(roi.size(), CV_8UC1);
++    mask.at<uchar>(0, 1) = 255;
++    roi.setTo(Scalar::all(-7), mask);
++    for (int y = 0; y < roi.rows; ++y)
++    {
++        for (int x = 0; x < roi.cols; ++x)
++        {
++            const Pixel expected = mask.at<uchar>(y, x) ? Pixel(-7, -7, -7) : Pixel(1, -2, 3);
++            EXPECT_EQ(expected, roi.at<Pixel>(y, x)) << Point(x, y);
++        }
++    }
++}
++
+ TEST(Core_Mat_array, outputArray_create_getMat)
+ {
+     cv::Mat_<uchar> src_base({5, 1}, {1, 2, 3, 4, 5});
+            if(CV_INSTRUMENT_FUN_IPP(llwiCopyMask, ptrs[0], 0, ptrs[1], 0, size, (int)src.elemSize1(), src.channels(), ptrs[2], 0) < 0)
+                return false;
+        }
+        return true;
+    }
+#else
+    CV_UNUSED(src); CV_UNUSED(dst); CV_UNUSED(mask);
+    return false;
+#endif
+}
+#endif
+
+void Mat::copyTo( OutputArray _dst, InputArray _mask ) const
+{
+    CV_INSTRUMENT_REGION();
+
+    Mat mask = _mask.getMat();
+    if( !mask.data )
+    {
+        copyTo(_dst);
+        return;
+    }
+
+    int cn = channels(), mcn = mask.channels();
+    CV_Assert( (mask.depth() == CV_8U || mask.depth() == CV_8S || mask.depth() == CV_Bool) && (mcn == 1 || mcn == cn) );
+    bool colorMask = mcn > 1;
+    if( dims <= 2 )
+    {
+        CV_Assert( size() == mask.size() );
+    }
+
+    Mat dst;
+    {
+        Mat dst0 = _dst.getMat();
+        _dst.create(size, type()); // TODO Prohibit 'dst' re-creation, user should pass it explicitly with correct size/type or empty
+        dst = _dst.getMat();
+
+        if (dst.data != dst0.data) // re-allocation happened
+        {
+#ifdef OPENCV_FUTURE
+            CV_Assert(dst0.empty() &&
+                "copyTo(): dst size/type mismatch (looks like a bug) - use dst.release() before copyTo() call to suppress this message");
+#endif
+            dst = Scalar(0); // do not leave dst uninitialized
+        }
+    }
+
+    CV_IPP_RUN_FAST(ipp_copyTo(*this, dst, mask))
+    if ( this->dims <= 2 ) {
+        if ( this->size() == dst.size() && this->size() == dst.size() ) {
+            CALL_HAL(copyToMask, cv_hal_copyToMasked, this->data, this->step, dst.data, dst.step, this->cols, this->rows, this->type(), mask.data, mask.step, mask.type());
+        }
+    }
+    else if ( this->isContinuous() && dst.isContinuous() && mask.isContinuous() )
+    {
+        size_t sz = this->total();
+        if (sz < INT_MAX) {
+            CALL_HAL(copyToMask, cv_hal_copyToMasked, this->data, 0, dst.data, 0, (int)sz, 1, this->type(), mask.data, 0, mask.type());
+        }
+    }
+
+    size_t esz = colorMask ? elemSize1() : elemSize();
+    BinaryFunc copymask = getCopyMaskFunc(esz);
+
+    if( dims <= 2 )
+    {
+        Mat src = *this;
+        Size sz = getContinuousSize2D(src, dst, mask, mcn);
+        copymask(src.data, src.step, mask.data, mask.step, dst.data, dst.step, sz, &esz);
+        return;
+    }
+
+    const Mat* arrays[] = { this, &dst, &mask, 0 };
+    uchar* ptrs[3] = {};
+    NAryMatIterator it(arrays, ptrs);
+    Size sz((int)(it.size*mcn), 1);
+
+    for( size_t i = 0; i < it.nplanes; i++, ++it )
+        copymask(ptrs[0], 0, ptrs[2], 0, ptrs[1], 0, sz, &esz);
+}
+
+/* dst = src */
+void Mat::copyAt( OutputArray _dst ) const
+{
+    CV_INSTRUMENT_REGION();
+
+    Mat dst = _dst.getMat();
+    CV_CheckTrue( !dst.empty(), "dst must not be empty" );
+    CV_CheckTypeEQ(type(), dst.type(), "Make the type of dst the same as src");
+    CV_CheckEQ(size(), dst.size(), "Make the size of dst the same as src");
+    copyTo(_dst);
+}
+void Mat::copyAt( OutputArray _dst, InputArray _mask ) const
+{
+    CV_INSTRUMENT_REGION();
+
+    Mat dst = _dst.getMat();
+    CV_CheckTrue( !dst.empty(), "dst must not be empty" );
+    CV_CheckTypeEQ(type(), dst.type(), "Make the type of dst the same as src");
+    CV_CheckEQ(size(), dst.size(), "Make the size of dst the same as src");
+    copyTo(_dst, _mask);
+}
+
+
+static bool can_apply_memset(const Mat &mat, const Scalar &s, int &fill_value)
+{
+    // check if depth is 1 byte.
+    switch (mat.depth())
+    {
+    case CV_8U: fill_value = saturate_cast<uchar>( s.val[0] ); break;
+    case CV_8S: fill_value = saturate_cast<schar>( s.val[0] ); break;
+    default: return false;
+    }
+
+    // check if all element is same.
+    const int64* is = (const int64*)&s.val[0];
+    switch (mat.channels())
+    {
+    case 1: return true;
+    case 2: return (is[0] == is[1]);
+    case 3: return (is[0] == is[1] && is[1] == is[2]);
+    case 4: return (is[0] == is[1] && is[1] == is[2] && is[2] == is[3]);
+    default: return false;
+    }
+}
+
+Mat& Mat::operator = (const Scalar& s)
+{
+    CV_INSTRUMENT_REGION();
+
+    if (this->empty())
+        return *this;
+
+    const Mat* arrays[] = { this };
+    uchar* dptr;
+    NAryMatIterator it(arrays, &dptr, 1);
+    size_t elsize = it.size*elemSize();
+    const int64* is = (const int64*)&s.val[0];
+

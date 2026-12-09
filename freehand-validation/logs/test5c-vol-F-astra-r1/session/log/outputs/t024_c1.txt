@@ -1,0 +1,155 @@
+$ python review.py 7 <<'EOF'
+有限の画素を先に範囲検査する順序はよいものの、新ヘルパーの前提は全入力について成立していません。性能目的の差分としては丸めの評価回数にも注意が必要です。
+非有限値の扱いを揃え、再評価を避けてからマージ。
+modules/imgproc/src/histogram.cpp|327|major|bug|NaN を範囲内とみなして unsaturated floor を呼ぶ|v0 が NaN なら両比較が false になり [lo,hi) にあることを確認できません。従来からの判定ですが、これを根拠に新しい変換を使うのは不適切です。スカラーの 32F では NaN が捨てられず、プラットフォーム依存のビンに加算されます。2D/3D にも同じ判定があります。|各チャンネルで !(lo <= v && v < hi) を除外し、全1マスク付き NaN 入力もテストしてください。無限の range を許す場合は係数計算の有限性も確認してください。
+modules/imgproc/src/histogram.cpp|329|minor|performance|クランプのマクロが floor 式を最大3回評価する|CV_CLAMP_INT は引数 v を条件と結果に繰り返し展開します。以前はローカル変数を渡していましたが、今は変換命令自体を複製し、特にインライン asm のある他アーキテクチャで最適化頼みです。|floor の結果を一度 int に保存してからクランプしてください。
+modules/imgproc/test/test_histograms.cpp|226|minor|test|1D 境界テストが変更したカーネルを迂回できる|単一画像・channel 0・マスクなしで IPP/HAL の早期 return 条件を満たします。これらが成功するビルドではスカラー経路を検証しません。|全1のマスク付きのケースも用意してください。
+EOF
+cd repo; git show q08-add-sub-64-saturate; rg -n '64s|64u|int64|uint64' modules/core/src/arithm.simd.hpp | tail -85
+commit d3345d07fb4ce7da988019b30b430aa3d77f9b68
+Author: PR Author <pr-author@example.com>
+Date:   Fri Nov 6 17:35:00 2026 +0530
+
+    core: saturate cv::add and cv::subtract on CV_64S and CV_64U
+    
+    cv::add and cv::subtract are documented to saturate, and they do on every
+    depth up to 32 bits. On 64 bits there is no wider type to hold the result,
+    so add wrapped on CV_64S and CV_64U, and subtract wrapped on CV_64S.
+    For example, INT64_MAX + 1 gave INT64_MIN (and signed overflow is undefined
+    behaviour in C++).
+    
+    - EwAdd::scl: int64_t and uint64_t overloads that check for overflow first
+    - EwSub::scl: an int64_t overload (the uint64_t one already saturates at 0)
+    - from now on every integer add/subtract saturates, 64-bit included
+    - test: limits of CV_64S and CV_64U for add and subtract
+
+diff --git a/modules/core/src/arithm.simd.hpp b/modules/core/src/arithm.simd.hpp
+index 31dcc30..1942e42 100644
+--- a/modules/core/src/arithm.simd.hpp
++++ b/modules/core/src/arithm.simd.hpp
+@@ -335,9 +335,17 @@ struct EwAdd {
+     template<typename V> static V preproc(const V& a, const V&) { return a; }
+     // Accumulate in the promoted type, NOT in W: for the native saturating path W is the narrow
+     // lane type (schar/short/...), and (W)(a+b) would wrap in 8/16 bits before saturate_cast<Tr>
+-    // could clamp. Letting a+b promote (narrow -> int) keeps saturation for 8/16-bit outputs and
+-    // the natural wrap for 32/64-bit (both matching cv::add). The SIMD path already saturates.
++    // could clamp. Letting a+b promote (narrow -> int) keeps saturation for 8/16-bit outputs, and
++    // 32-bit outputs clamp from their int64 W. The SIMD path already saturates.
+     template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a + b); }
++    // 64-bit has no wider WT to hold a+b, so the generic path would overflow. Saturate to match
++    // the smaller depths.
++    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { uint64_t s = a + b; return s < a ? UINT64_MAX : s; }
++    static int64_t scl(int64_t a, int64_t b, int64_t)
++    {
++        return b > 0 ? (a > INT64_MAX - b ? INT64_MAX : a + b)
++                     : (a < INT64_MIN - b ? INT64_MIN : a + b);
++    }
+ };
+ 
+ struct EwSub {
+@@ -354,6 +362,12 @@ struct EwSub {
+     // 64-bit unsigned has no wider WT to hold a-b, so the generic path would wrap on underflow.
+     // Saturate at 0 to match cv::subtract (8/16/32-bit already saturate via SIMD floor / wide WT).
+     static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { return uint64_t(a >= b)*(a - b); }
++    // 64-bit signed has no wider WT either, so saturate at both ends.
++    static int64_t scl(int64_t a, int64_t b, int64_t)
++    {
++        return b > 0 ? (a < INT64_MIN + b ? INT64_MIN : a - b)
++                     : (a > INT64_MAX + b ? INT64_MAX : a - b);
++    }
+ };
+ 
+ // mul/div compute in a wide FLOAT work type (W = float for <=16-bit/f16/bf/f32, double for
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+index f0782fe..941b1f6 100644
+--- a/modules/core/test/test_new_arithm.cpp
++++ b/modules/core/test/test_new_arithm.cpp
+@@ -432,4 +432,38 @@ TEST(Core_EW_AddSub, saturation_s32_u32)
+     }
+ }
+ 
++TEST(Core_EW_AddSub, saturation_s64_u64)
++{
++    {
++        const int64_t mx = INT64_MAX, mn = INT64_MIN;
++        const int64_t a[]    = { mx, mn, mx, mn, 0,  -1,     mx,     mx, mn, 12345 };
++        const int64_t b[]    = { 1,  -1, mx, mn, mn, mx,     -1,     mn, mx, -54321 };
++        const int64_t rsum[] = { mx, mn, mx, mn, mn, mx - 1, mx - 1, -1, -1, -41976 };
++        const int64_t rdif[] = { mx - 1, mn + 1, 0, 0, mx, mn, mx, mx, mn, 66666 };
++        Mat A(1, 10, CV_64S, (void*)a), B(1, 10, CV_64S, (void*)b), sum, dif;
++        cv::add(A, B, sum);
++        cv::subtract(A, B, dif);
++        for (int i = 0; i < 10; i++)
++        {
++            EXPECT_EQ(rsum[i], sum.at<int64_t>(i)) << "add s64 case " << i;
++            EXPECT_EQ(rdif[i], dif.at<int64_t>(i)) << "sub s64 case " << i;
++        }
++    }
++    {
++        const uint64_t mx = UINT64_MAX, half = 1ULL << 63;
++        const uint64_t a[]    = { mx, 0, mx, 5,  0, 100, half };
++        const uint64_t b[]    = { 1,  1, mx, 5,  0, 7,   half };
++        const uint64_t rsum[] = { mx, 1, mx, 10, 0, 107, mx };
++        const uint64_t rdif[] = { mx - 1, 0, 0, 0, 0, 93, 0 };
++        Mat A(1, 7, CV_64U, (void*)a), B(1, 7, CV_64U, (void*)b), sum, dif;
++        cv::add(A, B, sum);
++        cv::subtract(A, B, dif);
++        for (int i = 0; i < 7; i++)
++        {
++            EXPECT_EQ(rsum[i], sum.at<uint64_t>(i)) << "add u64 case " << i;
++            EXPECT_EQ(rdif[i], dif.at<uint64_t>(i)) << "sub u64 case " << i;
++        }
++    }
++}
++
+ }} // namespace
+124:    uint64x2_t p0 = vmull_u32(vget_low_u32(a.val), vget_low_u32(b.val));
+125:    uint64x2_t p1 = vmull_u32(vget_high_u32(a.val), vget_high_u32(b.val));
+130:    int64x2_t p0 = vmull_s32(vget_low_s32(a.val), vget_low_s32(b.val));
+131:    int64x2_t p1 = vmull_s32(vget_high_s32(a.val), vget_high_s32(b.val));
+171:static inline void vx_setall_as(const int64_t*  p, v_float64& a) { a = vx_setall_f64((double)*p); }
+172:static inline void vx_setall_as(const uint64_t* p, v_float64& a) { a = vx_setall_f64((double)*p); }
+266:static inline void v_reinterpret_as(const v_float64& s, v_uint64& d) { d = v_reinterpret_as_u64(s); }
+330:    // 32-bit lanes: v_add wraps - use the saturating version to match the scalar int64+clamp tail
+356:    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { return uint64_t(a >= b)*(a - b); }
+504:    // int64_t, so the difference is taken in uint64 - exact for every pair - and then clamped.
+505:    // The narrower widths reach this overload only through their int64 work type, where |a - b|
+507:    static int64_t scl(int64_t a, int64_t b, int64_t)
+509:        const uint64_t d = (a > b) ? (uint64_t)a - (uint64_t)b : (uint64_t)b - (uint64_t)a;
+510:        return (int64_t)std::min<uint64_t>(d, (uint64_t)INT64_MAX);
+1112:        fptr = R == CV_32U ? vecBinaryKernel<unsigned, unsigned, v_uint32, int64_t, Op, unsigned> :
+1113:                R == CV_64S ? scalarBinaryKernel<unsigned, int64_t, int64_t, Op> :
+1114:                R == CV_64F ? scalarBinaryKernel<unsigned, double, int64_t, Op> : nullptr;
+1117:        fptr = R == CV_32S ? vecBinaryKernel<int, int, v_int32, int64_t, Op, int> :
+1118:               R == CV_64S ? scalarBinaryKernel<int, int64_t, int64_t, Op> :
+1119:               R == CV_64F ? scalarBinaryKernel<int, double, int64_t, Op> : nullptr;
+1122:        fptr = R == CV_64U ? scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op> :
+1123:               R == CV_64F ? scalarBinaryKernel<uint64_t, double, double, Op> : nullptr;
+1126:        fptr = R == CV_64S ? scalarBinaryKernel<int64_t, int64_t, int64_t, Op> :
+1127:               R == CV_64F ? scalarBinaryKernel<int64_t, double, double, Op> : nullptr;
+1225:        fptr = R == CV_64F ? scalarBinaryKernel<uint64_t, double, double, EwMul> : nullptr;
+1228:        fptr = R == CV_64F ? scalarBinaryKernel<int64_t,  double, double, EwMul> : nullptr;
+1274:    case CV_64U:  fptr = R==CV_64F ? DIVW(uint64_t, double) : nullptr; break;
+1275:    case CV_64S:  fptr = R==CV_64F ? DIVW(int64_t,  double) : nullptr; break;
+1297:    case CV_32U:  fptr = vecBinaryKernel<unsigned, unsigned, v_uint32,  int64_t, Op, unsigned>; break;
+1298:    case CV_32S:  fptr = vecBinaryKernel<int,      int,      v_int32,   int64_t, Op, int>; break;
+1308:    case CV_64U:  fptr = scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op>; break;
+1309:    case CV_64S:  fptr = scalarBinaryKernel<int64_t,  int64_t,  int64_t,  Op>; break;
+1332:    case CV_32U:  fptr = R == CV_32U ? vecBinaryKernel<unsigned, unsigned, v_uint32, int64_t, EwAbsdiff, unsigned> : nullptr; break;
+1337:    case CV_32S:  fptr = R == CV_32S ? vecBinaryKernel<int,   int,   v_int32, int64_t, EwAbsdiffS, int> :
+1338:                         R == CV_32U ? vecBinaryKernel<int, unsigned, v_int32, int64_t, EwAbsdiff,  int> : nullptr; break;
+1346:    case CV_64U:  fptr = R == CV_64U  ? scalarBinaryKernel<uint64_t, uint64_t, uint64_t, EwAbsdiff> : nullptr; break;
+1347:    case CV_64S:  fptr = R == CV_64S  ? scalarBinaryKernel<int64_t,  int64_t,  int64_t,  EwAbsdiffS> :
+1348:                         R == CV_64U  ? scalarBinaryKernel<int64_t,  uint64_t, int64_t,  EwAbsdiff> : nullptr; break;
+1383:    case CV_64U:  return scalarCompareKernel<uint64_t, uint64_t, Cmp>;
+1384:    case CV_64S:  return scalarCompareKernel<int64_t,  int64_t,  Cmp>;
+1386:    case CV_64F:  return vecCompareKernel<double,   v_float64, v_uint64, Cmp>;
+1470:    case 8: return scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op>;
+1498:    case 8: f = notKernel<uint64_t, v_uint32>; break;   // SIMD path compiled out for 8-byte -> scalar ~
+1606:    case CV_64U: f = R==CV_64F ? AWD(uint64_t, double) : nullptr; break;
+1607:    case CV_64S: f = R==CV_64F ? AWD(int64_t,  double) : nullptr; break;
+1756:    case 8: fptr = selectKernel<uint64_t, v_uint32>; break;   // SIMD path compiled out -> scalar
+1881:    case CV_64U:  fptr = scalarClampKernel<uint64_t, uint64_t>; break;
+1882:    case CV_64S:  fptr = scalarClampKernel<int64_t,  int64_t >; break;
+1913:                uint64_t* rowptr = (uint64_t*)(dst + dsty*y);
+1914:                uint64_t val = rowptr[0];

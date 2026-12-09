@@ -1,0 +1,258 @@
+$ cd repo; sed -n '277,368p;580,682p;953,1009p' modules/imgproc/src/histogram.cpp; rg -n 'operator \+= *\(Mat&|operator \+= *\( *const Mat&' modules/core/include/opencv2/core/mat.inl.hpp; rg -n 'MatShape size|struct .*MatShape' modules/core/include/opencv2/core/*hpp
+                        {
+                            v_uint16 pix = vx_load(&p[x]);
+                            v_uint32 lo32, hi32;
+                            v_expand(pix, lo32, hi32);
+                            v_float32 flo = v_cvt_f32(v_reinterpret_as_s32(lo32));
+                            v_float32 fhi = v_cvt_f32(v_reinterpret_as_s32(hi32));
+                            v_uint32 rlo = v_reinterpret_as_u32(v_and(v_ge(flo, vlo), v_lt(flo, vhi)));
+                            v_uint32 rhi = v_reinterpret_as_u32(v_and(v_ge(fhi, vlo), v_lt(fhi, vhi)));
+
+                            v_int32 idx_lo = v_max(vi0, v_min(visz, v_floor(v_fma(flo, va, vb))));
+                            v_int32 idx_hi = v_max(vi0, v_min(visz, v_floor(v_fma(fhi, va, vb))));
+
+                            int idxbuf[2 * VTraits<v_int32>::max_nlanes];
+                            v_store(idxbuf, idx_lo);
+                            v_store(idxbuf + nlanes / 2, idx_hi);
+
+                            if( v_check_all(v_reinterpret_as_s32(rlo)) && v_check_all(v_reinterpret_as_s32(rhi)) )
+                            {
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]]++;
+                            }
+                            else
+                            {
+                                int deltabuf[2 * VTraits<v_int32>::max_nlanes];
+                                v_store(deltabuf, v_reinterpret_as_s32(rlo));
+                                v_store(deltabuf + nlanes / 2, v_reinterpret_as_s32(rhi));
+                                for( int k = 0; k < nlanes; k++ )
+                                    ((int*)H)[idxbuf[k]] += (deltabuf[k] != 0);
+                            }
+                        }
+                        for( ; x < imsize.width; x++ )
+                        {
+                            double v0 = (double)p[x];
+                            int delta = int(v0_lo <= v0) & int(v0 < v0_hi);
+                            int idx   = CV_CLAMP_INT(cvFloor(v0*a + b), 0, sz-1);
+                            ((int*)H)[idx] += delta;
+                        }
+                        p0 = (const T*)(p + imsize.width);
+                    }
+                    else
+#endif
+                        for( x = 0; x < imsize.width; x++, p0 += d0 )
+                        {
+                            double v0 = (double)*p0;
+                            int idx = cvFloor(v0*a + b);
+                            if (v0 < v0_lo || v0 >= v0_hi)
+                                continue;
+                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+                            CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                            ((int*)H)[idx]++;
+                        }
+                }
+                else
+                    for( x = 0; x < imsize.width; x++, p0 += d0 )
+                        if( mask[x] )
+                        {
+                            double v0 = (double)*p0;
+                            int idx = cvFloor(v0*a + b);
+                            if (v0 < v0_lo || v0 >= v0_hi)
+                                continue;
+                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
+                            CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                            ((int*)H)[idx]++;
+                        }
+            }
+            return;
+        }
+        else if( dims == 2 )
+        {
+            double a0 = uniranges[0], b0 = uniranges[1], a1 = uniranges[2], b1 = uniranges[3];
+            int sz0 = size[0], sz1 = size[1];
+            int d0 = deltas[0], step0 = deltas[1],
+                d1 = deltas[2], step1 = deltas[3];
+            size_t hstep0 = hstep[0];
+            const T* p0 = (const T*)ptrs[0];
+            const T* p1 = (const T*)ptrs[1];
+
+            double v0_lo = _ranges[0][0];
+            double v0_hi = _ranges[0][1];
+            double v1_lo = _ranges[1][0];
+            double v1_hi = _ranges[1][1];
+
+            for( ; imsize.height--; p0 += step0, p1 += step1, mask += mstep )
+            {
+                if( !mask )
+                    for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1 )
+                    {
+                        double v0 = (double)*p0;
+                        double v1 = (double)*p1;
+                        int idx0 = cvFloor(v0*a0 + b0);
+                        int idx1 = cvFloor(v1*a1 + b1);
+                        if (v0 < v0_lo || v0 >= v0_hi)
+calcHist_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+             Size imsize, Mat& hist, int dims, const float** _ranges,
+             const double* _uniranges, bool uniform )
+{
+    uchar** ptrs = &_ptrs[0];
+    const int* deltas = &_deltas[0];
+    uchar* H = hist.ptr();
+    int x;
+    const uchar* mask = _ptrs[dims];
+    int mstep = _deltas[dims*2 + 1];
+    std::vector<size_t> _tab;
+
+    calcHistLookupTables_8u( hist, SparseMat(), dims, _ranges, _uniranges, uniform, false, _tab );
+    const size_t* tab = &_tab[0];
+
+    if( dims == 1 )
+    {
+        int d0 = deltas[0], step0 = deltas[1];
+        int matH[256] = { 0, };
+        const uchar* p0 = (const uchar*)ptrs[0];
+
+        for( ; imsize.height--; p0 += step0, mask += mstep )
+        {
+            if( !mask )
+            {
+                if( d0 == 1 )
+                {
+                    for( x = 0; x <= imsize.width - 4; x += 4 )
+                    {
+                        int t0 = p0[x], t1 = p0[x+1];
+                        matH[t0]++; matH[t1]++;
+                        t0 = p0[x+2]; t1 = p0[x+3];
+                        matH[t0]++; matH[t1]++;
+                    }
+                    p0 += x;
+                }
+                else
+                    for( x = 0; x <= imsize.width - 4; x += 4 )
+                    {
+                        int t0 = p0[0], t1 = p0[d0];
+                        matH[t0]++; matH[t1]++;
+                        p0 += d0*2;
+                        t0 = p0[0]; t1 = p0[d0];
+                        matH[t0]++; matH[t1]++;
+                        p0 += d0*2;
+                    }
+
+                for( ; x < imsize.width; x++, p0 += d0 )
+                    matH[*p0]++;
+            }
+            else
+                for( x = 0; x < imsize.width; x++, p0 += d0 )
+                    if( mask[x] )
+                        matH[*p0]++;
+        }
+
+        for(int i = 0; i < 256; i++ )
+        {
+            size_t hidx = tab[i];
+            if( hidx < OUT_OF_RANGE )
+                *(int*)(H + hidx) += matH[i];
+        }
+    }
+    else if( dims == 2 )
+    {
+        int d0 = deltas[0], step0 = deltas[1],
+            d1 = deltas[2], step1 = deltas[3];
+        const uchar* p0 = (const uchar*)ptrs[0];
+        const uchar* p1 = (const uchar*)ptrs[1];
+
+        for( ; imsize.height--; p0 += step0, p1 += step1, mask += mstep )
+        {
+            if( !mask )
+                for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1 )
+                {
+                    size_t idx = tab[*p0] + tab[*p1 + 256];
+                    if( idx < OUT_OF_RANGE )
+                        ++*(int*)(H + idx);
+                }
+            else
+                for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1 )
+                {
+                    size_t idx;
+                    if( mask[x] && (idx = tab[*p0] + tab[*p1 + 256]) < OUT_OF_RANGE )
+                        ++*(int*)(H + idx);
+                }
+        }
+    }
+    else if( dims == 3 )
+    {
+        int d0 = deltas[0], step0 = deltas[1],
+            d1 = deltas[2], step1 = deltas[3],
+            d2 = deltas[4], step2 = deltas[5];
+
+        const uchar* p0 = (const uchar*)ptrs[0];
+        const uchar* p1 = (const uchar*)ptrs[1];
+        const uchar* p2 = (const uchar*)ptrs[2];
+
+        for( ; imsize.height--; p0 += step0, p1 += step1, p2 += step2, mask += mstep )
+        {
+            if( !mask )
+                for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1, p2 += d2 )
+                {
+
+void cv::calcHist( const Mat* images, int nimages, const int* channels,
+                   InputArray _mask, OutputArray _hist, int dims, const int* histSize,
+                   const float** ranges, bool uniform, bool accumulate )
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_Assert(images && nimages > 0);
+
+    Mat mask = _mask.getMat();
+
+    CV_Assert(dims > 0 && histSize);
+
+    const uchar* const histdata = _hist.getMat().ptr();
+    _hist.create(dims, histSize, CV_32F);
+    Mat hist = _hist.getMat();
+
+    if(histdata != hist.data)
+        accumulate = false;
+
+    CV_IPP_RUN(
+        nimages == 1 && dims == 1 && channels && channels[0] == 0
+            && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0],
+        ipp_calchist(images[0], hist, histSize[0], ranges, uniform, accumulate));
+
+    if (nimages == 1 && dims == 1 && channels && channels[0] == 0 && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0]) {
+        CALL_HAL(calcHist, cv_hal_calcHist, images[0].data, images[0].step, images[0].type(), images[0].cols, images[0].rows,
+                                            hist.ptr<float>(), histSize[0], ranges, uniform, accumulate);
+    }
+
+    Mat ihist = hist;
+    ihist.flags = (ihist.flags & ~CV_MAT_TYPE_MASK)|CV_32S;
+
+    if(!accumulate)
+        hist = Scalar(0.);
+    else
+        hist.convertTo(ihist, CV_32S);
+
+    std::vector<uchar*> ptrs;
+    std::vector<int> deltas;
+    std::vector<double> uniranges;
+    Size imsize;
+
+    CV_Assert( mask.empty() || mask.type() == CV_8UC1 || mask.type() == CV_BoolC1);
+    histPrepareImages( images, nimages, channels, mask, dims, hist.size.p, ranges,
+                       uniform, ptrs, deltas, imsize, uniranges );
+    const double* _uniranges = uniform ? &uniranges[0] : 0;
+
+    int depth = images[0].depth();
+
+    if( depth == CV_8U )
+        calcHist_8u(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+    else if( depth == CV_16U )
+        calcHist_<ushort>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+    else if( depth == CV_32F )
+        calcHist_<float>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
+    else
+3421:Mat& operator += (Mat& a, const MatExpr& b)
+3428:const Mat& operator += (const Mat& a, const MatExpr& b)
+modules/core/include/opencv2/core/mat.hpp:109:struct CV_EXPORTS_W_SIMPLE MatShape
+modules/core/include/opencv2/core/cuda.hpp:544:    void setFields(MatShape size, int type, StepArray step = StepArray());
+modules/core/include/opencv2/core/cuda.hpp:559:    MatShape size;

@@ -1,0 +1,10 @@
+imgproc: parallelize cv::pyrMeanShiftFiltering's per-row loop
+
+The mean-shift pass at each pyramid level ran one row after another. The
+rows are independent: each output pixel reads only the source level.
+
+- run the rows of each level with parallel_for_ (one stripe for images
+  below 640x480, where threading does not pay off)
+- in-place calls (src and dst share data): filter from a copy of the
+  source, since rows written by one thread are read by another
+- perf: pyrMeanShiftFiltering on 8UC3 images of several sizes

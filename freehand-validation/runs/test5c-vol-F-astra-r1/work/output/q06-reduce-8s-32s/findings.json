@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 493,
+      "severity": "major",
+      "category": "bug",
+      "title": "8S の二乗和・和が出力変換より前にオーバーフローする",
+      "description": "OpAddSqr<int> は int で a+b*b を計算してから saturate_cast します。-128 が131072個あれば二乗和は 2^31 で、32F/64F 出力なら表現可能でも符号付き加算が未定義です。SUM/AVG の OpAdd<int> も十分長い軸で同様です。行・列両方の新設経路に該当し、4要素のテストでは検出できません。",
+      "suggested_fix": "8S は長い軸にも足りる累積型を用い、32S 出力の範囲外処理を明示し、両方向で131072個の -128 の二乗和などを検証してください。"
+    }
+  ]
+}

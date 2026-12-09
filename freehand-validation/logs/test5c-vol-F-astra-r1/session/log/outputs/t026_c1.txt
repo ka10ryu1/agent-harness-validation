@@ -1,0 +1,138 @@
+$ cd repo; rg -n -A22 '^static .*scalarBinaryKernel|^scalarBinaryKernel' modules/core/src/arithm.simd.hpp; sed -n '503,586p' modules/core/src/arithm.cpp; rg -n 'ADD|add_sat|sub_sat' modules/core/src/opencl/arithm.cl | head -80; rg -n 'scl\(' modules/core/src/arithm.simd.hpp | tail -38
+567:static int scalarBinaryKernel(const void* src0_, size_t s0y, size_t s0x,
+568-                              const void* src1_, size_t s1y, size_t s1x,
+569-                              const void*, size_t, size_t, void* dst_, size_t dsty,
+570-                              int width, int height, const double* params, int, void*)
+571-{
+572-    if (width <= 0 || height <= 0) return 0;
+573-    s0y /= sizeof(T);
+574-    s1y /= sizeof(T);
+575-    dsty /= sizeof(Tr);
+576-    CV_Assert((s0x|s1x) == 1u || (s0x|s1x) + (size_t)width == 1u);
+577-    if constexpr (std::is_same_v<Op, EwMul>) {
+578-        if ((s1x == 0 && s0x != 0) || (s1y == 0 && s0y != 0 && s0x == s1x)) {
+579-            std::swap(src0_, src1_); std::swap(s0y, s1y); std::swap(s0x, s1x);
+580-        }
+581-    }
+582-
+583-    const T* src0 = (const T*)src0_;
+584-    const T* src1 = (const T*)src1_;
+585-    Tr* dst = (Tr*)dst_;
+586-    [[maybe_unused]] ST scalar = saturate_cast<ST>(params[0]);   // mul/div scale; ignored by add/sub
+587-
+588-    EW_TRY_COLLAPSE(2);
+589-    for (int y = 0; y < height; y++, src0 += s0y, src1 += s1y, dst += dsty)
+    bool src1Scalar = checkScalar(*psrc1, type2, kind1, kind2);
+    bool src2Scalar = checkScalar(*psrc2, type1, kind2, kind1);
+    bool haveScalar = false;
+
+    if (dims1 != dims2 || sz1 != sz2 || cn != cn2 ||
+        (kind1 == _InputArray::MATX && (sz1 == Size(1,4) || sz1 == Size(1,1))) ||
+        (kind2 == _InputArray::MATX && (sz2 == Size(1,4) || sz2 == Size(1,1))))
+    {
+        if ((type1 == CV_64F && (sz1.height == 1 || sz1.height == 4)) && src1Scalar)
+        {
+            // src1 is a scalar; swap it with src2
+            std::swap(psrc1, psrc2); std::swap(sz1, sz2); std::swap(type1, type2);
+            std::swap(depth1, depth2); std::swap(cn, cn2); std::swap(dims1, dims2);
+            if (oclop == OCL_OP_SUB) oclop = OCL_OP_RSUB;
+            if (oclop == OCL_OP_DIV_SCALE) oclop = OCL_OP_RDIV_SCALE;
+        }
+        else if (!src2Scalar)
+            return false;   // array op array with mismatched size/cn: engine broadcasts on the CPU
+        haveScalar = true;
+        CV_Assert((type2 == CV_64F || type2 == CV_32F) && (sz2.height == 1 || sz2.height == 4));
+
+        if (!muldiv)
+        {
+            Mat sc = psrc2->getMat();
+            depth2 = actualScalarDepth(sc.ptr<double>(), sz2 == Size(1, 1) ? cn2 : cn);
+            if (depth2 == CV_64F && CV_ELEM_SIZE1(depth1) < 8)
+                depth2 = CV_32F;
+        }
+        else
+            depth2 = CV_64F;
+    }
+
+    if (dtype < 0)
+    {
+        if (_dst.fixedType())
+            dtype = _dst.type();
+        else
+        {
+            if (!haveScalar && type1 != type2)
+                CV_Error(cv::Error::StsBadArg,
+                     "When the input arrays in add/subtract/multiply/divide functions have different types, "
+                     "the output array type must be explicitly specified");
+            dtype = type1;
+        }
+    }
+    dtype = CV_MAT_DEPTH(dtype);
+
+    if (depth1 == depth2 && dtype == depth1)
+        wtype = dtype;
+    else if (!muldiv)
+    {
+        wtype = coerceTypes(depth1, depth2, false);
+        wtype = coerceTypes(wtype, dtype, false);
+        if (dtype < CV_32F && (depth1 < CV_32F || depth2 < CV_32F))
+            wtype = CV_32S;
+    }
+    else
+    {
+        wtype = coerceTypes(depth1, depth2, true);
+        wtype = coerceTypes(wtype, dtype, true);
+    }
+
+    // The scaled OpenCL kernels (mul/div by a scale, reciprocal, addWeighted) compute in float; the old
+    // same-type fast path forced max(depth, CV_32F). coerceTypes keeps same-type integer, so bump here.
+    if (oclop == OCL_OP_MUL_SCALE || oclop == OCL_OP_DIV_SCALE || oclop == OCL_OP_RDIV_SCALE ||
+        oclop == OCL_OP_RECIP_SCALE || oclop == OCL_OP_ADDW)
+        wtype = std::max(wtype, (int)CV_32F);
+
+    dtype = CV_MAKETYPE(dtype, cn);
+    wtype = CV_MAKETYPE(wtype, cn);
+
+    if (haveMask)
+    {
+        int mtype = _mask.type();
+        CV_Assert((mtype == CV_8UC1 || mtype == CV_8SC1 || mtype == CV_Bool) && _mask.sameSize(*psrc1));
+        reallocate = !_dst.sameSize(*psrc1) || _dst.type() != dtype;
+    }
+
+    _dst.createSameSize(*psrc1, dtype);
+    if (reallocate)
+        _dst.setTo(0.);
+
+    return ocl_arithm_op(*psrc1, *psrc2, _dst, _mask, wtype, usrdata, oclop, haveScalar);
+#endif
+181:#define EXTRA_INDEX_ADD
+183:#if defined OP_ADD
+295:#elif defined OP_ADDW
+371:#elif defined OP_SCALE_ADD
+463:    #undef EXTRA_INDEX_ADD
+464:    #define EXTRA_INDEX_ADD dst_index2 += dststep2
+469:#if defined OP_AND || defined OP_OR || defined OP_XOR || defined OP_ADD || defined OP_SAT_ADD || \
+511:            EXTRA_INDEX_ADD;
+340:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a + b); }
+353:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a - b); }   // see EwAdd::scl
+356:    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { return uint64_t(a >= b)*(a - b); }
+387:    template<typename W, typename ST> static W scl(W a, W b, ST s) { return a * s * b; }
+404:    template<typename W, typename ST> static W scl(W a, W b, ST s) { return b != W(0) ? a * s / b : W(0); }
+411:    template<typename W, typename ST> static W scl(W a, W b, ST s) { return a * s / b; }
+446:    template<typename W, typename ST> static W scl(W a, W b, ST) { return std::atan2(a, b); }
+456:    template<typename W, typename ST> static W scl(W a, W b, ST) { return std::sqrt(a*a + b*b); }
+468:    template<typename W, typename ST> static W scl(W a, W b, ST) { return std::min(a, b); }
+475:    template<typename W, typename ST> static W scl(W a, W b, ST) { return std::max(a, b); }
+488:    template<typename W, typename ST> static W scl(W a, W b, ST) { return a > b ? W(a - b) : W(b - a); }
+502:    template<typename W, typename ST> static W scl(W a, W b, ST) { return a > b ? W(a - b) : W(b - a); }
+507:    static int64_t scl(int64_t a, int64_t b, int64_t)
+536:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a & b); }
+543:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a | b); }
+550:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a ^ b); }
+563://   Op       = operation functor (vec()/scl()).
+593:                dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x], (WT)src1[x], scalar));
+598:                dst[x] = saturate_cast<Tr>(Op::scl(sc0, (WT)src1[x], scalar));
+603:                dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x], sc1, scalar));
+914://   Op       = operation functor (vec()/scl()).
+1065:            dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x*s0x], (WT)src1[x*s1x], scalar));

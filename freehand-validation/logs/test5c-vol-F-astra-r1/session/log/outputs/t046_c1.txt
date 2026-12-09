@@ -1,0 +1,90 @@
+$ python review.py 14 <<'EOF'
+タイル番号から ty/tx への変換、各タイルの読み出し範囲と出力先はそのままで、並列実行の粒度だけが変わります。出力値に関する新たな問題は見つかりません。
+正しさの面ではマージ可。性能変更としてはバックエンド別の測定を推奨。
+modules/imgproc/src/filter.simd.hpp|586|minor|performance|nstripes はスレッドへの固定割当ではなく分割数の上限|個々の Range は変更前から連続です。nthreads を渡しても同じワーカーが複数 Range を処理でき、各スレッドに連続区間が1つという保証はありません。一方で境界パディングが多いタイルや遅いワーカーがあると、残りの仕事を再分割しにくくなります。|コメントは「連続した粗い区間に分割」とし、偏った形状や異種コアで旧版・スレッド数の数倍の分割数と比較してください。
+EOF
+cd repo; git show q15-area-resize-channels; rg -n 'cn <= 4|cn > 4|area_tab|computeResizeAreaTab\(' modules/imgproc/src/resize.cpp
+commit 8645f414c0556945407f19eaf5f9c6bef94efb37
+Author: PR Author <pr-author@example.com>
+Date:   Mon Nov 23 09:20:00 2026 +0200
+
+    imgproc: forward-port C>4 fractional INTER_AREA resize
+    
+    The fractional INTER_AREA path asserted cn <= 4. The area functions are
+    generic over the channel count (the tables are built per element), so the
+    limit is not needed.
+    
+    - drop the cn <= 4 assertion
+    - test: 5-, 8- and 9-channel INTER_LINEAR and fractional INTER_AREA
+      resizes against per-channel resizes
+
+diff --git a/modules/imgproc/src/resize.cpp b/modules/imgproc/src/resize.cpp
+index bf40bb8..e27e332 100644
+--- a/modules/imgproc/src/resize.cpp
++++ b/modules/imgproc/src/resize.cpp
+@@ -3426,7 +3426,7 @@ void resize(int src_type,
+             }
+ 
+             ResizeAreaFunc func = area_tab[depth];
+-            CV_Assert( func != 0 && cn <= 4 );
++            CV_Assert( func != 0 );
+ 
+             AutoBuffer<DecimateAlpha> _xytab((src_width + src_height)*2);
+             DecimateAlpha* xtab = _xytab.data(), *ytab = xtab + src_width*2;
+diff --git a/modules/imgproc/test/test_imgwarp.cpp b/modules/imgproc/test/test_imgwarp.cpp
+index cdd1aad..f3e919c 100644
+--- a/modules/imgproc/test/test_imgwarp.cpp
++++ b/modules/imgproc/test/test_imgwarp.cpp
+@@ -640,6 +640,45 @@ TEST(Imgproc_resize_area, regression)
+     check_resize_area<ushort>(expected, actual, 1.0);
+ }
+ 
++CV_ENUM(MultiChannelResizeInter, cv::INTER_LINEAR, cv::INTER_AREA);
++typedef testing::TestWithParam<testing::tuple<MultiChannelResizeInter, int>> Imgproc_ResizeMultiChannel;
++
++TEST_P(Imgproc_ResizeMultiChannel, smoke)
++{
++    int mode = get<0>(GetParam());
++    int cn = get<1>(GetParam());
++
++    cv::Mat src(64, 64, CV_8UC(cn));
++    cv::randu(src, 0, 255);
++
++    std::vector<cv::Mat> srcChannels;
++    cv::split(src, srcChannels);
++
++    cv::Size dsize = (mode == cv::INTER_LINEAR) ? cv::Size(32, 32) : cv::Size(31, 31);
++
++    cv::Mat dstMulti;
++    ASSERT_NO_THROW(cv::resize(src, dstMulti, dsize, 0, 0, mode));
++    EXPECT_EQ(dstMulti.channels(), cn);
++    EXPECT_EQ(dstMulti.size(), dsize);
++
++    std::vector<cv::Mat> dstChannels(cn);
++    for (int i = 0; i < cn; i++)
++        cv::resize(srcChannels[i], dstChannels[i], dsize, 0, 0, mode);
++
++    cv::Mat dstMerged;
++    cv::merge(dstChannels, dstMerged);
++
++    EXPECT_LE(cv::norm(dstMulti, dstMerged, cv::NORM_INF), 1)
++        << "Multi-channel resize (cn=" << cn << ", mode=" << mode
++        << ") does not match per-channel resize";
++}
++
++INSTANTIATE_TEST_CASE_P(/**/,
++    Imgproc_ResizeMultiChannel,
++        testing::Combine(
++            testing::Values(cv::INTER_LINEAR, cv::INTER_AREA),
++            testing::Values(5, 8, 9)));
++
+ TEST(Imgproc_resize_area, regression_half_round)
+ {
+     static uchar input_data[32 * 32];
+2975:static int computeResizeAreaTab( int ssize, int dsize, int cn, double scale, DecimateAlpha* tab )
+3003:    if( !(cn <= 4 &&
+3325:    static ResizeAreaFunc area_tab[CV_DEPTH_MAX] =
+3423:            ResizeAreaFunc func = area_tab[depth];
+3424:            CV_Assert( func != 0 && cn <= 4 );
+3429:            int xtab_size = computeResizeAreaTab(src_width, dsize.width, cn, scale_x, xtab);
+3430:            int ytab_size = computeResizeAreaTab(src_height, dsize.height, 1, scale_y, ytab);

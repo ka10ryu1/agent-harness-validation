@@ -1,0 +1,124 @@
+$ cd repo; sed -n '45,68p' modules/imgproc/src/cornersubpix.cpp; rg -n 'get_rng\(\)' modules/ts/include/opencv2/ts.hpp; rg -n -C3 'nstripes <= 0|nstripes < 0' modules/core/src/parallel.cpp; cat modules/imgproc/perf/perf_precomp.hpp | tail -40; git show q09-cornersubpix-parallel:modules/imgproc/src/cornersubpix.cpp | nl -ba | tail -76
+                       Size win, Size zeroZone, TermCriteria criteria )
+{
+    CV_INSTRUMENT_REGION();
+
+    const int MAX_ITERS = 100;
+    int win_w = win.width * 2 + 1, win_h = win.height * 2 + 1;
+    int i, j, k;
+    int max_iters = (criteria.type & TermCriteria::MAX_ITER) ? MIN(MAX(criteria.maxCount, 1), MAX_ITERS) : MAX_ITERS;
+    double eps = (criteria.type & TermCriteria::EPS) ? MAX(criteria.epsilon, 0.) : 0;
+    eps *= eps; // use square of error in comparison operations
+
+    cv::Mat src = _image.getMat(), cornersmat = _corners.getMat();
+    int count = cornersmat.checkVector(2, CV_32F);
+    CV_Assert( count >= 0 );
+    Point2f* corners = cornersmat.ptr<Point2f>();
+
+    if( count == 0 )
+        return;
+
+    CV_Assert( win.width > 0 && win.height > 0 );
+    CV_Assert( src.cols >= win.width*2 + 5 && src.rows >= win.height*2 + 5 );
+    CV_Assert( src.channels() == 1 );
+
+    Mat maskm(win_h, win_w, CV_32F), subpix_buf(win_h+2, win_w+2, CV_32F);
+614:    RNG& get_rng() { return cv::theRNG(); }
+206-            body = &_body;
+207-            wholeRange = _r;
+208-            double len = wholeRange.end - wholeRange.start;
+209:            nstripes = cvRound(_nstripes <= 0 ? len : MIN(MAX(_nstripes, 1.), len));
+210-
+211-            // propagate main thread state
+212-            rng = cv::theRNG();
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+#ifndef __OPENCV_PERF_PRECOMP_HPP__
+#define __OPENCV_PERF_PRECOMP_HPP__
+
+#include "opencv2/ts.hpp"
+#include "opencv2/imgproc.hpp"
+#include "opencv2/geometry.hpp"
+
+namespace opencv_test {
+using namespace perf;
+} // namespace
+
+#endif
+    91	        }
+    92	    }
+    93	
+    94	    const Rect imageRect(0, 0, src.cols, src.rows);
+    95	    for( int pt_i = 0; pt_i < count; pt_i++ )
+    96	    {
+    97	        if( !imageRect.contains(corners[pt_i]) )
+    98	            CV_Error(Error::StsOutOfRange, "cornerSubPix: initial corner is outside the image.");
+    99	    }
+   100	
+   101	    const int MIN_CORNERS_FOR_PARALLEL = 50;
+   102	    const double nstripes = (count >= MIN_CORNERS_FOR_PARALLEL) ? -1. : 1.;
+   103	
+   104	    parallel_for_(Range(0, count), [&](const Range& range)
+   105	    {
+   106	        Mat subpix_buf(win_h+2, win_w+2, CV_32F);
+   107	        for( int pt_i = range.start; pt_i < range.end; pt_i++ )
+   108	        {
+   109	            Point2f cT = corners[pt_i], cI = cT;
+   110	            int iter = 0;
+   111	            double err = 0;
+   112	
+   113	            do
+   114	            {
+   115	                Point2f cI2;
+   116	                double a = 0, b = 0, c = 0, bb1 = 0, bb2 = 0;
+   117	
+   118	                getRectSubPix(src, Size(win_w+2, win_h+2), cI, subpix_buf, subpix_buf.type());
+   119	                const float* subpix = &subpix_buf.at<float>(1,1);
+   120	
+   121	                for( int i = 0, k = 0; i < win_h; i++, subpix += win_w + 2 )
+   122	                {
+   123	                    double py = i - win.height;
+   124	
+   125	                    for( int j = 0; j < win_w; j++, k++ )
+   126	                    {
+   127	                        double m = mask[k];
+   128	                        double tgx = subpix[j+1] - subpix[j-1];
+   129	                        double tgy = subpix[j+win_w+2] - subpix[j-win_w-2];
+   130	                        double gxx = tgx * tgx * m;
+   131	                        double gxy = tgx * tgy * m;
+   132	                        double gyy = tgy * tgy * m;
+   133	                        double px = j - win.width;
+   134	
+   135	                        a += gxx;
+   136	                        b += gxy;
+   137	                        c += gyy;
+   138	
+   139	                        bb1 += gxx * px + gxy * py;
+   140	                        bb2 += gxy * px + gyy * py;
+   141	                    }
+   142	                }
+   143	
+   144	                double det=a*c-b*b;
+   145	                if( fabs( det ) <= DBL_EPSILON*DBL_EPSILON )
+   146	                    break;
+   147	
+   148	                double scale=1.0/det;
+   149	                cI2.x = (float)(cI.x + c*scale*bb1 - b*scale*bb2);
+   150	                cI2.y = (float)(cI.y - b*scale*bb1 + a*scale*bb2);
+   151	                err = (cI2.x - cI.x) * (cI2.x - cI.x) + (cI2.y - cI.y) * (cI2.y - cI.y);
+   152	                if( !imageRect.contains(cI2) )
+   153	                    break;
+   154	                cI = cI2;
+   155	            }
+   156	            while( ++iter < max_iters && err > eps );
+   157	
+   158	            if( fabs( cI.x - cT.x ) > win.width || fabs( cI.y - cT.y ) > win.height )
+   159	                cI = cT;
+   160	
+   161	            corners[pt_i] = cI;
+   162	        }
+   163	    }, nstripes);
+   164	}
+   165	
+   166	/* End of file. */

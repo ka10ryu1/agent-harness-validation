@@ -1,0 +1,220 @@
+$ cd repo; rg -n 'promoteArith|promote2\(' modules/core/{test/test_new_arithm_extensive.cpp,src/arithm_expr.cpp}; rg -n 'int promoteArith|CV_IS_INT_TYPE' modules/core/{src,include} |head -35; sed -n '460,594p' modules/core/src/arithm_expr.cpp; head -60 modules/core/test/test_new_arithm_extensive.cpp
+modules/core/src/arithm_expr.cpp:155:int promoteArith(int a, int b)
+modules/core/src/arithm_expr.cpp:206:// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
+modules/core/src/arithm_expr.cpp:208:static int promote2(int a, int b)
+modules/core/src/arithm_expr.cpp:228:// Common type for a bit-pattern op (AND/OR/XOR). Unlike promoteArith there is NO numeric promotion:
+modules/core/src/arithm_expr.cpp:383:            Tt = promoteArith(arginfo[a].depth, arginfo[b].depth);
+modules/core/src/arithm_expr.cpp:472:    // result depth (auto unless forced): compare -> mask (u8); everything else -> promoteArith.
+modules/core/src/arithm_expr.cpp:478:               : promoteArith(nd0, nd1);
+modules/core/src/arithm_expr.cpp:487:    else base = promote2(nd0, nd1);
+modules/core/src/arithm_expr.cpp:582:                   : (nd1 == EW_DEPTH_NONE) ? nd0 : promoteArith(nd0, nd1);
+modules/core/src/arithm_expr.cpp:774:        int result = rdepth != EW_DEPTH_NONE ? rdepth : promoteArith(dep(b), dep(c));
+modules/core/src/arithm_expr.cpp:789:                                         : promoteArith(promoteArith(dep(a), dep(b)), dep(c));
+modules/core/src/arithm_expr.cpp:1624:            rdepth = promoteArith(depth0, depth1);
+modules/core/test/test_new_arithm_extensive.cpp:12:// (promoteArith / absdiffResultDepth) the reference needs to predict each op's auto result depth.
+modules/core/test/test_new_arithm_extensive.cpp:40:static int promote2(int a, int b)
+modules/core/test/test_new_arithm_extensive.cpp:209:    int C = (da == db) ? da : promote2(da, db);
+modules/core/test/test_new_arithm_extensive.cpp:255:    const int C = promoteArith(da, db);   // common compute/result type (auto), shared with the ref.
+modules/core/test/test_new_arithm_extensive.cpp:293:    // public op: min/max/absdiff auto-promote mixed input types to C (= promoteArith(da,db)) and
+modules/core/test/test_new_arithm_extensive.cpp:327:    const int C = (da == db) ? da : promote2(da, db);
+modules/core/test/test_new_arithm_extensive.cpp:445:    const int C = (da == db) ? da : promote2(da, db);
+modules/core/test/test_new_arithm_extensive.cpp:521:    int C = (da == db) ? da : promote2(da, db);
+modules/core/include/opencv2/core/hal/interface.h:74:#define CV_IS_INT_TYPE(flags)   (((1 << CV_MAT_DEPTH(flags)) & 0x1e1f) != 0)
+modules/core/src/rand.cpp:573:        if( CV_IS_INT_TYPE(depth) )
+modules/core/src/arithm_expr.hpp:106:CV_EXPORTS int promoteArith(int a, int b);
+modules/core/src/arithm_expr.cpp:155:int promoteArith(int a, int b)
+                (rdepth == EW_DEPTH_NONE || rdepth == arginfo[acc].depth))
+            {
+                prog[n-1].params[2] += gamma;
+                return acc;
+            }
+        }
+    }
+
+    const int nd0 = isFlexConst(*this, a) ? EW_DEPTH_NONE : arginfo[a].depth;
+    const int nd1 = isFlexConst(*this, b) ? EW_DEPTH_NONE : arginfo[b].depth;
+    const ElemwiseCategory cat = opCategory(op);
+
+    // result depth (auto unless forced): compare -> mask (u8); everything else -> promoteArith.
+    int result = rdepth;
+    if (result == EW_DEPTH_NONE)
+    {
+        result = (cat == CAT_COMPARE) ? CV_8U
+               : (cat == CAT_BITWISE) ? promoteBitwise(nd0, nd1)   // no numeric promotion for bit ops
+               : promoteArith(nd0, nd1);
+        if (result == EW_DEPTH_NONE) result = CV_32F;          // const (op) const
+    }
+
+    // common type over the CONCRETE operands (a flexible const does not force it).
+    int base;
+    if (nd0 == EW_DEPTH_NONE && nd1 == EW_DEPTH_NONE) base = result;
+    else if (nd0 == EW_DEPTH_NONE) base = nd1;
+    else if (nd1 == EW_DEPTH_NONE) base = nd0;
+    else base = promote2(nd0, nd1);
+
+    // COMPARE of an INTEGER array against a threshold that doesn't fit that type as-is (fractional,
+    // out-of-range, or EQ/NE of a non-representable value): emit a SINGLE NATIVE integer compare instead
+    // of widening both sides to f64. Per channel the relation is either a REAL boundary (a>=B / a<=B) or
+    // a CONSTANT (always-false / always-true). Boundaries: a>t==a>=floor(t)+1; a>=t==a>=ceil(t);
+    // a<t==a<=ceil(t)-1; a<=t==a<=floor(t); a==(non-rep) never true; a!=(non-rep) always true. One family
+    // op (GE for GT/GE, LE for LT/LE, else EQ/NE) runs with a placeholder threshold on const channels;
+    // the per-channel fix-up  result = (rawmask & M) | V  is FOLDED into the compare kernel via its flags
+    // (M=255 real / 0 const, V=255 always-true / 0 else) - no extra pass, no separate patch kernel.
+    if (cat == CAT_COMPARE && nd0 != EW_DEPTH_NONE && !isFloatDepth(nd0) &&
+        isFlexConst(*this, b) && !constFits(*this, b, base))
+    {
+        double lo, hi; intRange(nd0, lo, hi);
+        if (hi > lo)   // hi<=lo => a depth intRange doesn't model (CV_Bool ...): leave to the f64 path
+        {
+            enum { REAL, CFALSE, CTRUE };
+            AutoBuffer<double, MAX_LOCAL_CN> tv; int cn = constDoubles(*this, b, tv);
+            CV_Assert(cn <= 4);          // a CONST is <= 4 channels (addConst) - fixed arrays, no heap
+            int kind[4] = {}; double bound[4] = {};   // {} for -Wmaybe-uninitialized only
+                                                      // (filled for all cn used below)
+            const TOp fam = (op == OP_CMP_GT || op == OP_CMP_GE) ? OP_CMP_GE
+                          : (op == OP_CMP_LT || op == OP_CMP_LE) ? OP_CMP_LE : op;   // EQ/NE unchanged
+            for (int c = 0; c < cn; c++)
+            {
+                const double t = tv[c]; int k; double B = t;
+                switch (op)
+                {
+                case OP_CMP_GT: B = std::floor(t)+1; k = B > hi ? CFALSE : B <= lo ? CTRUE : REAL; break;
+                case OP_CMP_GE: B = std::ceil(t);    k = B > hi ? CFALSE : B <= lo ? CTRUE : REAL; break;
+                case OP_CMP_LT: B = std::ceil(t)-1;  k = B < lo ? CFALSE : B >= hi ? CTRUE : REAL; break;
+                case OP_CMP_LE: B = std::floor(t);   k = B < lo ? CFALSE : B >= hi ? CTRUE : REAL; break;
+                case OP_CMP_EQ: k = depthRepresents(t, nd0) ? REAL : CFALSE; break;   // a==non-rep -> false
+                default:        k = depthRepresents(t, nd0) ? REAL : CTRUE;  break;   // NE: a!=non-rep -> true
+                }
+                kind[c] = k; bound[c] = B;
+            }
+            // If every channel lands on ONE op (single-channel, all-real, all-false, all-true, or
+            // real+true for a GE/LE family) the compare ALONE yields the result - a plain native compare,
+            // no fix-up. REAL -> fam(bound); forced-TRUE -> the family's always-true form (GE lo / LE hi);
+            // forced-FALSE -> "a < lo".
+            auto ucOp  = [&](int c){ return kind[c]==REAL ? fam : kind[c]==CFALSE ? OP_CMP_LT
+                                          : (fam == OP_CMP_LE ? OP_CMP_LE : OP_CMP_GE); };
+            auto ucThr = [&](int c){ return kind[c]==REAL ? bound[c]
+                                          : (kind[c]==CTRUE && fam==OP_CMP_LE) ? hi : lo; };
+            const TOp u0 = ucOp(0);
+            bool uniform = true;
+            for (int c = 1; c < cn && uniform; c++) uniform = (ucOp(c) == u0);
+            if (uniform)
+            {
+                Scalar s; for (int c = 0; c < cn; c++) s[c] = ucThr(c);
+                b = addConst(EW_DEPTH_NONE, s, cn); op = u0;   // rewrite threshold + op -> fall through
+            }
+            else
+            {
+                // genuine per-channel op split (only a multi-channel scalar can cause it -> the executor
+                // lays it out as a short-row tile). One family compare with a placeholder threshold on
+                // const channels; the per-channel fix-up (rawmask & M) | V is FOLDED into the kernel via
+                // its flags (M=255 real / 0 const, V=255 always-true / 0 else) - no extra pass.
+                Scalar ts; int patchFlags = 0;
+                for (int c = 0; c < cn; c++)
+                {
+                    ts[c] = kind[c]==REAL ? bound[c] : lo;     // in-range placeholder for a const channel
+                    const int mbits = kind[c]==REAL  ? 3 : 0;  // M: real -> 255 (keep), const -> 0
+                    const int vbits = kind[c]==CTRUE ? 3 : 0;  // V: always-true -> 255, else 0
+                    patchFlags |= (mbits | (vbits << 2)) << (EW_CMP_PATCH_SHIFT + c*4);
+                }
+                TKernel kern = getElemwiseFunc(fam, base, base, EW_DEPTH_NONE, result);
+                kern.flags |= EW_CMP_PATCH | patchFlags;
+                const int out = addTemp(result);
+                addInsn(fam, a, addConst(base, ts, cn), 0, out, kern);
+                return out;
+            }
+        }
+    }
+
+    // compute depth + wide fallback per family:
+    //   MIN/MAX, AND/OR/XOR         : T x T -> T, never widen   (depth = result)
+    //   ABSDIFF                     : T x T -> unsigned same width for signed ints (8s->8u, ...)
+    //   COMPARE                     : common type -> mask        (depth = base)
+    //   MUL/DIV                     : float work (f64 if wide)   (matches cv::multiply/divide)
+    //   POW                         : float work
+    //   ADD/SUB                     : common type, signed wide fallback
+    int depth, wide;
+    bool divGuard = false;
+    switch (op)
+    {
+    case OP_MIN: case OP_MAX:
+    case OP_AND: case OP_OR: case OP_XOR:
+        depth = result; wide = result; break;
+    case OP_ABSDIFF:
+    {
+        // operands meet at the integer-preserving common type; |a-b| of a signed integer needs the
+        // UNSIGNED type of the same width (8s->8u, ...), which is both the result and the safe type.
+        int common = (nd0 == EW_DEPTH_NONE) ? nd1
+                   : (nd1 == EW_DEPTH_NONE) ? nd0 : promoteArith(nd0, nd1);
+        if (common == EW_DEPTH_NONE) common = result;          // both operands flexible consts
+        depth = common;
+        wide  = absdiffResultDepth(common);
+        if (rdepth == EW_DEPTH_NONE) result = wide;            // auto result: unsigned same width
+        break;
+    }
+    case OP_CMP_EQ: case OP_CMP_NE: case OP_CMP_LT:
+    case OP_CMP_LE: case OP_CMP_GT: case OP_CMP_GE:
+        // compare in the common operand type; if a flexible-const threshold does not FIT that type
+        // (out of range, e.g. u8 > -10, or fractional, e.g. u8 > 2.5) fall back to f64 so it is NOT
+        // saturated into the operand type (which would move the boundary). f64 is exact for every
+        // integer array up to 32-bit; only a 64-bit-int array vs an out-of-range threshold stays
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+
+// Randomized property-based accuracy tests for the broadcasting element-wise ops, exercised through
+// the PUBLIC cv:: entry points (add/subtract/multiply/divide/min/max/absdiff/compare with a mask,
+// dtype, in-place aliasing and mixed input types). For each caseidx a deterministic splitmix64 seed
+// picks random depths and broadcast-compatible shapes (ndims<=4, total<=100000) and every axis of each
+// operand independently keeps its size or drops to 1, so full/row/col/channel broadcast are all hit.
+// The reference decomposes each op into per-channel cv::broadcast + convertTo + the same op on aligned
+// same-shape single-channel arrays. The module-internal header is included only for the promotion rule
+// (promoteArith / absdiffResultDepth) the reference needs to predict each op's auto result depth.
+
+#include "test_precomp.hpp"
+#include "../src/arithm_expr.hpp"
+
+namespace opencv_test { namespace {
+
+using namespace cv::ew;
+
+static inline uint64_t mix64(uint64_t x)
+{
+    x += 0x9E3779B97F4A7C15ULL;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+    return x ^ (x >> 31);
+}
+static const uint64_t kSuiteSalt = 0x9ADD0CA57ULL;
+static const int kNumCases = 1000;
+static const int kMaxElems = 100000;
+
+// engine-supported depths
+static const int kDepths[] = { CV_8U, CV_8S, CV_16U, CV_16S, CV_32U, CV_32S,
+                               CV_64U, CV_64S, CV_16F, CV_16BF, CV_32F, CV_64F };
+static int sampleDepth(RNG& rng) { return kDepths[rng.uniform(0, (int)(sizeof(kDepths)/sizeof(kDepths[0])))]; }
+
+static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==CV_64F; }
+
+// numpy-ish promotion (must mirror ew_exec.cpp's promote2 so the reference adds the same values)
+static int promote2(int a, int b)
+{
+    if (a == b) return a;
+
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_a = unsigned((typelut >> (a*lbits)) & lmask);
+    unsigned pr_b = unsigned((typelut >> (b*lbits)) & lmask);
+    unsigned max_pr = std::max(pr_a, pr_b);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+                            (CV_32F << 3*dbits) | (CV_64F << 4*dbits));
+    return int((ctypelut >> (max_pr*dbits)) & dmask);
+}
+
+// data range per depth: 8/16-bit wide enough to exercise saturation; 32/64-bit kept modest.

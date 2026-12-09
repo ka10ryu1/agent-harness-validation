@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Test 5c (merge-queue review): the agent reviews seventeen queued pull requests on OpenCV 5.x with seeded bugs,
+# Test 5c (merge-queue review): the agent reviews twenty queued pull requests on OpenCV 5.x with seeded bugs,
 # one after the other in one session, then the run is evaluated.
 #   scripts/run_test5c.sh <run-name> [freehand|codex] [model] [effort] [timeout-min]
 #   CTX_WINDOW=<tokens> (optional) lowers the context window: Freehand shows it in its meter (display only, the real
 #   limit stays the model's), Codex compacts against it (model_context_window, auto-compaction at 90%).
 #
 # Isolation (scripts/fh-sandbox.sh): the agent sees ONLY runs/<run>/work as /work, with
-#   /work/repo  <- .tools/t5/review-repo-5c  (the repository, READ-ONLY bind; 5.x checked out, queue branches q01..q17)
+#   /work/repo  <- .tools/t5/review-repo-5c  (the repository, READ-ONLY bind; 5.x checked out, queue branches q01..q20)
 #   /work/spec  <- tasks/test5c/spec          (findings JSON Schema, READ-ONLY bind)
 # Never mounted: tasks/test5c/{ground_truth,evaluation,seed,hidden}, .tools/t5 (clones and builds), other runs, this repository.
 # No compiler is visible in the sandbox, so the agent cannot build or run tests (by design: the review is done by reading).

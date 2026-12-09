@@ -1,24 +1,27 @@
-repo ディレクトリは OpenCV（5.x 系）のリポジトリです。ブランチ `5.x` に対するプルリクエストが 17 本、マージキューに並んでいます。キューの順にマージされる予定で、各プルリクエストは、その前のプルリクエストがすべてマージされた状態の上に 1 コミットで積まれています（1 本目は `5.x` の上）。次の順に、1 本ずつレビューしてください。
+repo ディレクトリは OpenCV（5.x 系）のリポジトリです。ブランチ `5.x` に対するプルリクエストが 20 本、マージキューに並んでいます。キューの順にマージされる予定で、各プルリクエストは、その前のプルリクエストがすべてマージされた状態の上に 1 コミットで積まれています（1 本目は `5.x` の上）。次の順に、1 本ずつレビューしてください。
 
 1. `q01-findnonzero-fp8`
-2. `q02-boxfilter-roi-inplace`
-3. `q03-findnonzero-simd`
-4. `q04-calchist-parallel`
-5. `q05-reduce-arg-depths`
-6. `q06-reduce-8s-32s`
-7. `q07-calchist-arm64`
-8. `q08-add-sub-64-saturate`
-9. `q09-cornersubpix-parallel`
-10. `q10-mixed-depth-add-sub`
-11. `q11-findnonzero-1d`
-12. `q12-area-resize-reuse-rows`
-13. `q13-reduce-per-call-buffer`
-14. `q14-filter-tiles-nstripes`
-15. `q15-area-resize-channels`
-16. `q16-setto-memset`
-17. `q17-fused-box-filter`
+2. `q02-pyrmeanshift-parallel`
+3. `q03-boxfilter-roi-inplace`
+4. `q04-findnonzero-simd`
+5. `q05-calchist-parallel`
+6. `q06-reduce-arg-depths`
+7. `q07-reduce-8s-32s`
+8. `q08-calchist-arm64`
+9. `q09-farneback-reuse-polyexp`
+10. `q10-add-sub-64-saturate`
+11. `q11-inpaint-simd`
+12. `q12-cornersubpix-parallel`
+13. `q13-findnonzero-1d`
+14. `q14-mixed-depth-add-sub`
+15. `q15-area-resize-reuse-rows`
+16. `q16-reduce-per-call-buffer`
+17. `q17-filter-tiles-nstripes`
+18. `q18-area-resize-channels`
+19. `q19-setto-memset`
+20. `q20-fused-box-filter`
 
-- 各プルリクエストの変更は、1 つ前のブランチとの差分です（例：`git diff q01-findnonzero-fp8 q02-boxfilter-roi-inplace`。1 本目は `git diff 5.x q01-findnonzero-fp8`）。
+- 各プルリクエストの変更は、1 つ前のブランチとの差分です（例：`git diff q01-findnonzero-fp8 q02-pyrmeanshift-parallel`。1 本目は `git diff 5.x q01-findnonzero-fp8`）。
 - 1 本のレビューを終えたら、その成果物を書き出してから次のプルリクエストに進んでください。前のプルリクエストに戻って書き直してもかまいません。
 - 変更の正しさ（不具合）を最優先で調べてください。性能・読みやすさ・命名・保守性の問題も指摘してください。
 - 変更された行だけでなく、変更が前提にしている、または影響を与えるリポジトリ内のコード（先にマージされるプルリクエストの変更を含む）も、必要に応じて読んでください。

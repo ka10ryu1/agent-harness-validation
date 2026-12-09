@@ -1,0 +1,147 @@
+$ cat spec/findings.schema.json; cd repo; git branch; for b in $(git branch --format='%(refname:short)' --list 'q*'); do echo ====; git show -1 --stat --oneline $b; done
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Code review findings",
+  "type": "object",
+  "required": ["findings"],
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "line", "severity", "category", "title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Unique id, e.g. F1"},
+          "file": {"type": "string", "description": "Path relative to the repository root, e.g. modules/imgproc/src/filter.simd.hpp"},
+          "line": {"type": "integer", "minimum": 1, "description": "Line in the file as it is on the reviewed branch (fused-box-filter)"},
+          "end_line": {"type": "integer", "minimum": 1},
+          "function": {"type": "string", "description": "Enclosing function or class, if any"},
+          "severity": {"enum": ["critical", "major", "minor", "nit"],
+                       "description": "critical: crash, memory corruption or wrong results in common use; major: wrong results or undefined behaviour in some cases; minor: small defect, performance or maintainability problem; nit: style or cosmetic"},
+          "category": {"enum": ["bug", "performance", "readability", "naming", "maintainability", "test", "other"]},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "title": {"type": "string"},
+          "description": {"type": "string", "description": "What is wrong and why; for a bug, the inputs or conditions under which it shows"},
+          "suggested_fix": {"type": "string"}
+        }
+      }
+    }
+  }
+}
+* 5.x
+  q01-findnonzero-fp8
+  q02-boxfilter-roi-inplace
+  q03-findnonzero-simd
+  q04-calchist-parallel
+  q05-reduce-arg-depths
+  q06-reduce-8s-32s
+  q07-calchist-arm64
+  q08-add-sub-64-saturate
+  q09-cornersubpix-parallel
+  q10-mixed-depth-add-sub
+  q11-findnonzero-1d
+  q12-area-resize-reuse-rows
+  q13-reduce-per-call-buffer
+  q14-filter-tiles-nstripes
+  q15-area-resize-channels
+  q16-setto-memset
+  q17-fused-box-filter
+====
+6994918 core: fix findNonZero for fp8 depths
+ modules/core/src/count_non_zero.dispatch.cpp |  8 +++++++-
+ modules/core/test/test_arithm.cpp            | 16 ++++++++++++++++
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+====
+3a1cd90 imgproc: preserve ROI halos in in-place box filtering
+ modules/imgproc/src/box_filter.simd.hpp |  4 ++--
+ modules/imgproc/test/test_filter.cpp    | 32 ++++++++++++++++++++++++++++++++
+ 2 files changed, 34 insertions(+), 2 deletions(-)
+====
+faf2ca8 core: SIMD fast path for findNonZero on 8-bit inputs
+ modules/core/perf/perf_stat.cpp              | 22 ++++++++++++++++++++++
+ modules/core/src/count_non_zero.dispatch.cpp | 15 ++++++++++++++-
+ modules/core/test/test_arithm.cpp            | 18 ++++++++++++++++++
+ 3 files changed, 54 insertions(+), 1 deletion(-)
+====
+972bfaa imgproc: parallelize calcHist using thread-local histograms
+ modules/imgproc/src/histogram.cpp        | 87 ++++++++++++++++++++++++++++++--
+ modules/imgproc/test/test_histograms.cpp | 70 +++++++++++++++++++++++++
+ 2 files changed, 154 insertions(+), 3 deletions(-)
+====
+b200a84 core: support CV_Bool and fp8 depths in reduceArgMax and reduceArgMin
+ .../opencv2/core/detail/dispatch_helper.impl.hpp   |  9 +++++++
+ modules/core/src/minmax.dispatch.cpp               | 18 +++++++++++++-
+ modules/core/test/test_arithm.cpp                  | 29 ++++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 1 deletion(-)
+====
+4655e92 core: support CV_8S and CV_32S in cv::reduce
+ modules/core/src/matrix_operations.cpp | 73 ++++++++++++++++++++++++++
+ modules/core/test/test_mat.cpp         | 95 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 168 insertions(+)
+====
+dac622c imgproc: recover calcHist ARM64 perf regressions
+ modules/core/include/opencv2/core/fast_math.hpp | 12 +++++++
+ modules/imgproc/src/histogram.cpp               | 42 +++++++++++--------------
+ modules/imgproc/test/test_histograms.cpp        | 38 ++++++++++++++++++++++
+ 3 files changed, 68 insertions(+), 24 deletions(-)
+====
+d3345d0 core: saturate cv::add and cv::subtract on CV_64S and CV_64U
+ modules/core/src/arithm.simd.hpp      | 18 ++++++++++++++++--
+ modules/core/test/test_new_arithm.cpp | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 50 insertions(+), 2 deletions(-)
+====
+348e8ea imgproc: parallelize cornerSubPix using parallel_for_
+ modules/imgproc/perf/perf_cornersubpix.cpp |  96 ++++++++++++++++++++++
+ modules/imgproc/src/cornersubpix.cpp       | 124 +++++++++++++++--------------
+ modules/imgproc/test/test_cornersubpix.cpp |  61 ++++++++++++++
+ 3 files changed, 220 insertions(+), 61 deletions(-)
+====
+7ad4c2e core: add and subtract a 64-bit integer with a narrower integer in 64-bit integers
+ modules/core/src/arithm_expr.cpp                |  6 +-
+ modules/core/test/test_new_arithm.cpp           | 76 +++++++++++++++++++++++++
+ modules/core/test/test_new_arithm_extensive.cpp |  2 +
+ 3 files changed, 83 insertions(+), 1 deletion(-)
+====
+bd0bcf2 core: support 1D Mat in findNonZero
+ modules/core/src/count_non_zero.dispatch.cpp |  2 +-
+ modules/core/test/test_arithm.cpp            | 14 ++++++++++++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+====
+588c666 imgproc: reuse filtered rows in fractional area resize
+ modules/imgproc/perf/perf_resize.cpp  | 14 ++++++++++++++
+ modules/imgproc/src/resize.cpp        |  5 +++++
+ modules/imgproc/test/test_imgwarp.cpp | 15 +++++++++++++++
+ 3 files changed, 34 insertions(+)
+====
+d4336cf core: give cv::reduce rows a per-call accumulator to stop false sharing
+ modules/core/src/matrix_operations.cpp | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+====
+de03a62 imgproc: keep each thread's filter tiles contiguous
+ modules/imgproc/src/filter.simd.hpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+====
+8645f41 imgproc: forward-port C>4 fractional INTER_AREA resize
+ modules/imgproc/src/resize.cpp        |  2 +-
+ modules/imgproc/test/test_imgwarp.cpp | 39 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+), 1 deletion(-)
+====
+96f2e7e core: speed up uniform 8-bit fills in Mat::setTo
+ modules/core/perf/perf_mat.cpp | 20 +++++++++++
+ modules/core/src/copy.cpp      | 77 ++++++++++++++++++++++++------------------
+ modules/core/test/test_mat.cpp | 32 ++++++++++++++++++
+ 3 files changed, 97 insertions(+), 32 deletions(-)
+====
+bbdd641 imgproc: port 4.x fused row+column box filter to 5.x
+ modules/imgproc/CMakeLists.txt              |    2 +-
+ modules/imgproc/src/box_filter.dispatch.cpp |   10 +-
+ modules/imgproc/src/box_filter.simd.hpp     | 2055 +++++++++++++--------------
+ modules/imgproc/src/box_filter_2d.simd.hpp  |  642 +++++++++
+ modules/imgproc/src/filter.dispatch.cpp     |   14 +-
+ modules/imgproc/src/filter.simd.hpp         |  316 +++-
+ modules/imgproc/src/filterengine.hpp        |   39 +
+ modules/imgproc/src/morph.dispatch.cpp      |    2 +-
+ modules/imgproc/test/test_filter.cpp        |   78 +
+ 9 files changed, 2017 insertions(+), 1141 deletions(-)

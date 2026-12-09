@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 834,
+      "severity": "minor",
+      "category": "performance",
+      "title": "memset だけで終わる場合もブロック全体を確保する",
+      "description": "均一性を調べるには1画素で十分ですが、判定前に blockSize0*esz+32 の AutoBuffer を構築します。固定容量を超えた場合、即座に return するケースでもヒープ確保・解放が残ります。",
+      "suggested_fix": "まず1画素だけを変換して判定し、非一様またはマスク付きの場合にだけ展開用ブロックを確保してください。"
+    }
+  ]
+}

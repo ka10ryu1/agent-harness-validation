@@ -1,0 +1,107 @@
+$ python review.py 2 <<'EOF'
+通常幅の ROI では、実画素の区間と左右の補間列を合わせて width1 列になる修正は妥当です。ただし、保存する実画素が反射先をすべて含むとは限りません。
+狭い ROI の保存行を修正してからマージ。
+modules/imgproc/src/box_filter.simd.hpp|1548|major|bug|反射先が保存した列区間の外になる|例えば親画像の右下端の幅1の ROI、5×3、anchor=(0,1)、REFLECT_101 では実画素のコピーは右端1列だけです。下端の保存行を使うとき、右側の補間は btab の負のオフセットで左隣の列などを読みます。親行では有効でも inplaceSrc にはその列がなく、保存領域外の値を読みます。追加テストの幅19ではこの条件を通りません。|保存時に補間済みの行を作るか、反射先も含めた列範囲を保存し、狭い右下 ROI を親画像全体のフィルタ結果の切り出しと比較してください。
+EOF
+cd repo; git show q03-findnonzero-simd
+commit faf2ca8f7b561454358ae4613cafc8f86795597c
+Author: PR Author <pr-author@example.com>
+Date:   Thu Oct 22 11:45:00 2026 +0530
+
+    core: SIMD fast path for findNonZero on 8-bit inputs
+    
+    Sparse 8-bit masks spend most of findNonZero comparing zero bytes. Skip
+    whole SIMD blocks of zeros and scan only blocks that contain a non-zero
+    byte (same element order as before).
+    
+    - applies to the depths already scanned byte by byte
+    - perf: findNonZero on sparse and dense 8U masks
+    - test: a sparse 8U mask with 127 columns (SIMD loop and scalar tail)
+      against a per-pixel scan
+
+diff --git a/modules/core/perf/perf_stat.cpp b/modules/core/perf/perf_stat.cpp
+index 44482cd..61ebe8b 100644
+--- a/modules/core/perf/perf_stat.cpp
++++ b/modules/core/perf/perf_stat.cpp
+@@ -147,4 +147,26 @@ PERF_TEST_P(Size_MatType, hasNonZero, testing::Combine( testing::Values( TYPICAL
+     SANITY_CHECK_NOTHING();
+ }
+ 
++typedef tuple<Size, double> Size_Density_t;
++typedef perf::TestBaseWithParam<Size_Density_t> Size_Density;
++
++PERF_TEST_P(Size_Density, findNonZero, testing::Combine(
++                testing::Values(TYPICAL_MAT_SIZES),
++                testing::Values(0.0, 0.001, 0.01, 0.1, 0.5)))
++{
++    Size sz = get<0>(GetParam());
++    double density = get<1>(GetParam());
++
++    Mat r(sz, CV_32FC1);
++    randu(r, 0, 1);
++    Mat src = r < density;   // CV_8UC1: 255 where r < density, 0 elsewhere
++    std::vector<Point> idx;
++
++    declare.in(src);
++
++    TEST_CYCLE() findNonZero(src, idx);
++
++    SANITY_CHECK_NOTHING();
++}
++
+ } // namespace
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e9472a9..f4aa0d6 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -167,7 +167,20 @@ void findNonZero(InputArray _src, OutputArray _idx)
+         const uchar* ptr8 = src.ptr(i);
+         if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+         {
+-            for( j = 0; j < cols; j++ )
++            j = 0;
++#if (CV_SIMD || CV_SIMD_SCALABLE)
++            // skip whole SIMD blocks of zeros; only scan blocks that contain a non-zero byte
++            const int vlanes = VTraits<v_uint8>::vlanes();
++            const v_uint8 vzero = vx_setzero_u8();
++            for( ; j <= cols - vlanes; j += vlanes )
++            {
++                if( !v_check_any(v_ne(vx_load(ptr8 + j), vzero)) )
++                    continue;
++                for( int t = j; t < j + vlanes; t++ )
++                    if( ptr8[t] != 0 ) buf[k++] = t;
++            }
++#endif
++            for( ; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+         }
+         else if( depth == CV_16U || depth == CV_16S )
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index a5dc8e6..24f5526 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2413,6 +2413,24 @@ TEST(Core_FindNonZero, fp8)
+     }
+ }
+ 
++// 127 columns: every row runs both the SIMD loop and the scalar tail
++TEST(Core_FindNonZero, wide_rows_8u)
++{
++    Mat r(113, 127, CV_32FC1);
++    theRNG().fill(r, RNG::UNIFORM, 0, 1);
++    Mat src = r < 0.1;   // about 10% non-zero
++
++    std::vector<Point> expected;
++    for (int y = 0; y < src.rows; y++)
++        for (int x = 0; x < src.cols; x++)
++            if (src.at<uchar>(y, x) != 0)
++                expected.push_back(Point(x, y));
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;

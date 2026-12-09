@@ -1,0 +1,24 @@
+$ cd repo; rg -n '#define CV_ENUM\(' modules; rg -n 'CV_ENUM\(' modules/imgproc/test | head -25; git show q15-area-resize-channels:modules/imgproc/test/test_imgwarp.cpp | nl -ba | sed -n '650,663p'; rg -n 'enum.*INTER_LINEAR|INTER_LINEAR\s*=' modules/imgproc/include/opencv2/imgproc.hpp | head
+modules/ts/include/opencv2/ts/ts_perf.hpp:105:#define CV_ENUM(class_name, ...)                                                        \
+modules/imgproc/test/test_templmatchmask.cpp:9:CV_ENUM(MatchTemplType, cv::TM_CCORR,  cv::TM_CCORR_NORMED,
+modules/imgproc/test/test_templmatch.cpp:311:CV_ENUM(MatchModes, TM_SQDIFF, TM_SQDIFF_NORMED, TM_CCORR, TM_CCORR_NORMED, TM_CCOEFF, TM_CCOEFF_NORMED);
+modules/imgproc/test/test_smooth_bitexact.cpp:263:CV_ENUM(GaussInputType, CV_8U, CV_16S);
+modules/imgproc/test/test_smooth_bitexact.cpp:264:CV_ENUM(GaussBorder, BORDER_CONSTANT, BORDER_REPLICATE, BORDER_REFLECT_101);
+modules/imgproc/test/ocl/test_match_template.cpp:54:CV_ENUM(MatchTemplType, cv::TM_CCORR, cv::TM_CCORR_NORMED, cv::TM_SQDIFF, cv::TM_SQDIFF_NORMED, cv::TM_CCOEFF, cv::TM_CCOEFF_NORMED)
+modules/imgproc/test/test_cvtyuv.cpp:758:CV_ENUM(YUVCVTS, COLOR_YUV2RGB_NV12, COLOR_YUV2BGR_NV12, COLOR_YUV2RGB_NV21, COLOR_YUV2BGR_NV21,
+modules/imgproc/test/test_imgwarp_strict.cpp:1763:CV_ENUM(Interpolation, INTER_NEAREST, INTER_LINEAR, INTER_LINEAR_EXACT, INTER_CUBIC, INTER_AREA)
+   650	
+   651	    cv::Mat src(64, 64, CV_8UC(cn));
+   652	    cv::randu(src, 0, 255);
+   653	
+   654	    std::vector<cv::Mat> srcChannels;
+   655	    cv::split(src, srcChannels);
+   656	
+   657	    cv::Size dsize = (mode == cv::INTER_LINEAR) ? cv::Size(32, 32) : cv::Size(31, 31);
+   658	
+   659	    cv::Mat dstMulti;
+   660	    ASSERT_NO_THROW(cv::resize(src, dstMulti, dsize, 0, 0, mode));
+   661	    EXPECT_EQ(dstMulti.channels(), cn);
+   662	    EXPECT_EQ(dstMulti.size(), dsize);
+   663	
+253:    INTER_LINEAR         = 1,

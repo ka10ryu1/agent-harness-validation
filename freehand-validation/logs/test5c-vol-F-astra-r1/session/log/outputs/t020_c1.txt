@@ -1,0 +1,161 @@
+$ cd repo; sed -n '758,809p' modules/core/src/matrix_operations.cpp; rg -n 'CV_8S|CV_32S' modules/core/src/reduce*.cpp | head -70; cat modules/core/src/opencl/reduce.cl | tail -105
+}
+
+}
+
+#endif
+
+void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+{
+    CV_INSTRUMENT_REGION();
+
+    if (_src.dims() > 2 || op > REDUCE_SUM2)
+    {
+        CV_CheckGE(dim, -_src.dims(), "reduce: dim is out of range");
+        CV_CheckLT(dim, _src.dims(), "reduce: dim is out of range");
+        cv::reduce(_src, _dst, cv::ReduceParams(op, {dim}, true, dtype < 0 && _dst.fixedType() ? _dst.depth() : dtype));
+        return;
+    }
+    int op0 = op;
+    int stype = _src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+    if( dtype < 0 )
+        dtype = _dst.fixedType() ? _dst.type() : stype;
+    dtype = CV_MAKETYPE(dtype >= 0 ? dtype : stype, cn);
+    int ddepth = CV_MAT_DEPTH(dtype);
+
+    CV_Assert( cn == CV_MAT_CN(dtype) );
+    CV_Assert( op == REDUCE_SUM || op == REDUCE_MAX ||
+               op == REDUCE_MIN || op == REDUCE_AVG ||
+               op == REDUCE_SUM2);
+
+    CV_OCL_RUN(_dst.isUMat(),
+               ocl_reduce(_src, _dst, dim, op, op0, stype, dtype))
+
+    // Fake reference to source. Resolves issue 8693 in case of src == dst.
+    UMat srcUMat;
+    if (_src.isUMat())
+        srcUMat = _src.getUMat();
+
+    Mat src = _src.getMat();
+    if (src.empty()) {
+        src.convertTo(_dst, dtype);
+        return;
+    }
+    if (sdepth == CV_16F)
+    {
+        if (src.dims <= 1)
+        {
+            CV_CheckEQ(dim, 0, "1D input can only be reduced along dim 0");
+            src = src.reshape(cn, {1, src.cols});
+            dim = 1;
+        }
+        cv::reduce(src, _dst, cv::ReduceParams(op, {dim}, true, ddepth));
+        return;
+modules/core/src/reduce_nd.cpp:554:    case CV_8S:  runMinMax<schar>(pl, op, (schar*)res); break;
+modules/core/src/reduce_nd.cpp:558:    case CV_32S: runMinMax<int>(pl, op, (int*)res); break;
+modules/core/src/reduce_nd.cpp:574:    const bool wide = sdepth == CV_32S || sdepth == CV_32U || sdepth == CV_64S || sdepth == CV_64U ||
+    accumulator += value.s1 == zero ? zero : one; \
+    accumulator += value.s2 == zero ? zero : one; \
+    accumulator += value.s3 == zero ? zero : one; \
+    accumulator += value.s4 == zero ? zero : one; \
+    accumulator += value.s5 == zero ? zero : one; \
+    accumulator += value.s6 == zero ? zero : one; \
+    accumulator += value.s7 == zero ? zero : one
+#elif kercn == 16
+#define REDUCE_GLOBAL \
+    srcT value = loadpix(srcptr + src_index); \
+    accumulator += value.s0 == zero ? zero : one; \
+    accumulator += value.s1 == zero ? zero : one; \
+    accumulator += value.s2 == zero ? zero : one; \
+    accumulator += value.s3 == zero ? zero : one; \
+    accumulator += value.s4 == zero ? zero : one; \
+    accumulator += value.s5 == zero ? zero : one; \
+    accumulator += value.s6 == zero ? zero : one; \
+    accumulator += value.s7 == zero ? zero : one; \
+    accumulator += value.s8 == zero ? zero : one; \
+    accumulator += value.s9 == zero ? zero : one; \
+    accumulator += value.sA == zero ? zero : one; \
+    accumulator += value.sB == zero ? zero : one; \
+    accumulator += value.sC == zero ? zero : one; \
+    accumulator += value.sD == zero ? zero : one; \
+    accumulator += value.sE == zero ? zero : one; \
+    accumulator += value.sF == zero ? zero : one
+#endif
+
+#define SET_LOCAL_1 \
+    localmem[lid] = accumulator
+#define REDUCE_LOCAL_1 \
+    localmem[lid - WGS2_ALIGNED] += accumulator
+#define REDUCE_LOCAL_2 \
+    localmem[lid] += localmem[lid2]
+#define CALC_RESULT \
+    storepix(localmem[0], dstptr + dstTSIZE * gid)
+
+#else
+#error "No operation"
+#endif
+
+#ifdef OP_DOT
+#undef EXTRA_PARAMS
+#define EXTRA_PARAMS , __global uchar * src2ptr, int src2_step, int src2_offset
+#endif
+
+__kernel void reduce(__global const uchar * srcptr, int src_step, int src_offset, int cols,
+                     int total, int groupnum, __global uchar * dstptr EXTRA_PARAMS)
+{
+    int lid = get_local_id(0);
+    int gid = get_group_id(0);
+    int  id = get_global_id(0) * kercn;
+
+    srcptr += src_offset;
+#ifdef HAVE_SRC2
+    src2ptr += src2_offset;
+#endif
+
+    DECLARE_LOCAL_MEM;
+    DEFINE_ACCUMULATOR;
+
+    for (int grain = groupnum * WGS * kercn; id < total; id += grain)
+    {
+#ifdef HAVE_SRC_CONT
+        int src_index = id * srcTSIZE;
+#else
+        int src_index = mad24(id / cols, src_step, mul24(id % cols, srcTSIZE));
+#endif
+#ifdef HAVE_SRC2
+#ifdef HAVE_SRC2_CONT
+        int src2_index = id * srcTSIZE;
+#else
+        int src2_index = mad24(id / cols, src2_step, mul24(id % cols, srcTSIZE));
+#endif
+#endif
+        REDUCE_GLOBAL;
+    }
+
+    if (lid < WGS2_ALIGNED)
+    {
+        SET_LOCAL_1;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    if (lid >= WGS2_ALIGNED && total >= WGS2_ALIGNED)
+    {
+        REDUCE_LOCAL_1;
+    }
+    barrier(CLK_LOCAL_MEM_FENCE);
+
+    for (int lsize = WGS2_ALIGNED >> 1; lsize > 0; lsize >>= 1)
+    {
+        if (lid < lsize)
+        {
+           int lid2 = lsize + lid;
+           REDUCE_LOCAL_2;
+        }
+        barrier(CLK_LOCAL_MEM_FENCE);
+    }
+
+    if (lid == 0)
+    {
+        CALC_RESULT;
+    }
+}

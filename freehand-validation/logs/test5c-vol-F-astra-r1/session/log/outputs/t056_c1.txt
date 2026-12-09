@@ -1,0 +1,256 @@
+$ sed -n '648,727p;1266,1280p' box_filter.simd.hpp; cd repo; sed -n '178,205p' modules/imgproc/src/filter.dispatch.cpp; git grep -n -E '((new |makePtr<|make_shared<)FilterEngine|FilterEngine[ (][a-zA-Z_]+\()' q17-fused-box-filter | head -100; sed -n '205,251p;477,555p' modules/core/include/opencv2/core/hal/intrin.hpp; rg -n 'getElemSize\(int|Mat::size\(\)' modules/core/include/opencv2/core/mat.inl.hpp |head
+
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+struct ColumnSumVx
+{
+    typedef v_int32 vi;
+    typedef v_float32 vf;
+    typedef v_uint16 vu16;
+    typedef v_uint32 vu32;
+    static inline vi ld( const int* p ) { return vx_load(p); }
+    static inline vu16 ld( const ushort* p ) { return vx_load(p); }
+    static inline vf setf( float v ) { return vx_setall_f32(v); }
+    static inline vu16 setu16( ushort v ) { return vx_setall_u16(v); }
+    static inline vu32 setu32( unsigned v ) { return vx_setall_u32(v); }
+};
+
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+struct ColumnSumV4
+{
+    typedef v_int32x4 vi;
+    typedef v_float32x4 vf;
+    typedef v_uint16x8 vu16;
+    typedef v_uint32x4 vu32;
+    static inline vi ld( const int* p ) { return v_load(p); }
+    static inline vu16 ld( const ushort* p ) { return v_load(p); }
+    static inline vf setf( float v ) { return v_setall_f32(v); }
+    static inline vu16 setu16( ushort v ) { return v_setall_u16(v); }
+    static inline vu32 setu32( unsigned v ) { return v_setall_u32(v); }
+};
+#endif
+
+// Converts a window sum (int32 lanes) into the value written to D.
+struct ColumnSumNoScale
+{
+    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& ) { return s; }
+};
+struct ColumnSumMulRound
+{
+    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& vs ) { return v_round(v_mul(v_cvt_f32(s), vs)); }
+};
+struct ColumnSumCvtF
+{
+    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& ) { return v_cvt_f32(s); }
+};
+struct ColumnSumMulF
+{
+    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& vs ) { return v_mul(v_cvt_f32(s), vs); }
+};
+
+template<int SCALE_T, typename T> struct ColumnSumScale { typedef ColumnSumMulRound type; };
+template<typename T> struct ColumnSumScale<SKIP_SCALING, T> { typedef ColumnSumNoScale type; };
+template<> struct ColumnSumScale<APPLY_SCALING, float> { typedef ColumnSumMulF type; };
+template<> struct ColumnSumScale<SKIP_SCALING, float> { typedef ColumnSumCvtF type; };
+
+// How converted vectors are stored to D: narrowing types consume two int32 vectors per store.
+template<typename T> struct ColumnSumPack
+{
+    enum { nvec = 1 };
+    template<typename V> static inline void store( T* D, const V& a ) { v_store(D, a); }
+};
+template<> struct ColumnSumPack<uchar>
+{
+    enum { nvec = 2 };
+    template<typename VI> static inline void store( uchar* D, const VI& a, const VI& b )
+    { v_pack_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+};
+template<> struct ColumnSumPack<ushort>
+{
+    enum { nvec = 2 };
+    template<typename VI> static inline void store( ushort* D, const VI& a, const VI& b )
+    { v_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+};
+template<> struct ColumnSumPack<short>
+{
+    enum { nvec = 2 };
+    template<typename VI> static inline void store( short* D, const VI& a, const VI& b )
+    { v_store(D, v_pack(a, b)); }
+};
+
+template<class W>
+inline int columnAccumulateLoop( int* SUM, const int* Sp, int i, int width )
+        default:
+            CV_Error_( cv::Error::StsNotImplemented,
+                ("Unsupported kernel width (=%d)", kwidth));
+            break;
+    }
+    return i;
+}
+
+uchar* alignCore(uchar* ptr, int borderBytes) // align core region to VEC_ALIGN
+{
+    return alignPtr(ptr + borderBytes, VEC_ALIGN) - borderBytes;
+}
+
+template<typename ST, typename T>
+void blockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+    CV_CPU_DISPATCH(FilterEngine__start, (*this, _wholeSize, sz, ofs),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+
+
+int FilterEngine::start(const Mat& src, const Size &wsz, const Point &ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_Assert(!src.empty());
+    CV_Assert(!wsz.empty());
+
+    start( wsz, src.size(), ofs);
+    return startY - ofs.y;
+}
+
+int FilterEngine::remainingInputRows() const
+{
+    return endY - startY - rowCount;
+}
+
+int FilterEngine::remainingOutputRows() const
+{
+    return roi.height - dstY;
+}
+
+int FilterEngine::proceed(const uchar* src, int srcstep, int count,
+                          uchar* dst, int dststep)
+q17-fused-box-filter:modules/imgproc/src/box_filter.dispatch.cpp:444:    Ptr<FilterEngine> f = makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),
+q17-fused-box-filter:modules/imgproc/src/box_filter.simd.hpp:1624:    return makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, rowColumnFilter,
+q17-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp:402:    return Ptr<FilterEngine>( new FilterEngine(Ptr<BaseFilter>(), _rowFilter, _columnFilter,  Ptr<BaseRowColumnFilter>(),
+q17-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp:1175:    return makePtr<FilterEngine>(_filter2D, Ptr<BaseRowFilter>(),
+q17-fused-box-filter:modules/imgproc/src/morph.dispatch.cpp:131:    return makePtr<FilterEngine>(filter2D, rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),
+template <typename _VecTp> inline _VecTp v_setall_(uint64);
+template <typename _VecTp> inline _VecTp v_setall_(int64);
+template <typename _VecTp> inline _VecTp v_setall_(float);
+template <typename _VecTp> inline _VecTp v_setall_(double);
+template <typename _VecTp> inline _VecTp v_setall_(hfloat);
+
+CV_CPU_OPTIMIZATION_HAL_NAMESPACE_END
+using namespace CV_CPU_OPTIMIZATION_HAL_NAMESPACE;
+#endif
+}
+
+#ifdef CV_DOXYGEN
+#   undef CV_AVX2
+#   undef CV_SSE2
+#   undef CV_NEON
+#   undef CV_VSX
+#   undef CV_FP16
+#   undef CV_MSA
+#   undef CV_RVV
+#endif
+
+#if (CV_SSE2 || CV_NEON || CV_VSX || CV_MSA || CV_WASM_SIMD || CV_RVV071 || CV_LSX) && !defined(CV_FORCE_SIMD128_CPP)
+#define CV__SIMD_FORWARD 128
+#include "opencv2/core/hal/intrin_forward.hpp"
+#endif
+
+#if CV_SSE2 && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_sse_em.hpp"
+#include "opencv2/core/hal/intrin_sse.hpp"
+
+#elif CV_NEON && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_neon.hpp"
+
+#elif CV_RVV071 && !defined(CV_FORCE_SIMD128_CPP)
+#define CV_SIMD128_CPP 0
+#include "opencv2/core/hal/intrin_rvv071.hpp"
+
+#elif CV_VSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_vsx.hpp"
+
+#elif CV_MSA && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_msa.hpp"
+
+
+    #define VXPREFIX(func) v512##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif CV_SIMD256 && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 256)
+#define CV__SIMD_NAMESPACE simd256
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD 1
+    #define CV_SIMD_64F CV_SIMD256_64F
+    #define CV_SIMD_FP16 CV_SIMD256_FP16
+    #define CV_SIMD_WIDTH 32
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x32   v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x32    v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x16  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x16   v_int16;
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x8   v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x8    v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x4   v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x4    v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x8  v_float32;
+    #if CV_SIMD256_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x4  v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v256##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+#if defined CV_SIMD128_CPP
+#define CV__SIMD_NAMESPACE simd128_cpp
+#else
+#define CV__SIMD_NAMESPACE simd128
+#endif
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD CV_SIMD128
+    #define CV_SIMD_FP16 CV_SIMD128_FP16
+    #define CV_SIMD_64F CV_SIMD128_64F
+    #define CV_SIMD_WIDTH 16
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x16  v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x16   v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x8  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x8   v_int16;
+    #if CV_SIMD128_FP16
+    //! @brief Maximum available vector register capacity 16-bit floating point values (half precision)
+    typedef v_float16x8 v_float16;
+    #endif
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x4  v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x4   v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x2  v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x2   v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x4 v_float32;
+    #if CV_SIMD128_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x2 v_float64;
+    #endif
+2215:const int* SparseMat::size() const

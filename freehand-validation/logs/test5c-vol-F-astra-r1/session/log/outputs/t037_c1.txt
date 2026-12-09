@@ -1,0 +1,35 @@
+$ cd repo; sed -n '241,254p' modules/core/src/arithm_expr.cpp; rg -n -C4 'OP_HYPOT' modules/core/src/arithm_expr.cpp | tail -18; rg -n 'getPowFunc|getHypotFunc' modules/core/src/arithm.simd.hpp
+// A wide type in which add(depth,depth->wide) exists and the sum is held without a premature clamp
+// (the signed-widening fallback for ADD/SUB, whose difference may go negative).
+static int safeWide(int depth)
+{
+    constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+    const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+                                        (1ULL << CV_16U*lbits) | (1ULL << CV_16S*lbits) |
+                                        (2ULL << CV_32U*lbits) | (2ULL << CV_32S*lbits) |
+                                        (3ULL << CV_16F*lbits) | (3ULL << CV_16BF*lbits) |
+                                        (3ULL << CV_32F*lbits) | (4ULL << CV_64F*lbits) |
+                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+    unsigned pr_depth = unsigned((typelut >> (depth*lbits)) & lmask);
+    constexpr unsigned dbits = CV_CN_SHIFT, dmask = (1u << dbits) - 1u;
+    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+1005-    case OP_NEG: case OP_ABS: case OP_CAST: case OP_RELU: case OP_SELECT:
+1006-    case OP_CMP_EQ: case OP_CMP_NE: case OP_CMP_LT:
+1007-    case OP_CMP_LE: case OP_CMP_GT: case OP_CMP_GE: return 1;
+1008:    case OP_DIV: case OP_SQRT: case OP_HYPOT: case OP_CONVERT_SCALE: return 3;
+1009-    case OP_SIN: case OP_COS: case OP_TANH: case OP_ERF: case OP_ATAN2:
+1010-    case OP_EXP: case OP_LOG: case OP_POW:           return 6;
+1011-    default:                                         return 3;
+1012-    }
+--
+1798-    static const E unary[]  = { {"abs",OP_ABS},{"sqrt",OP_SQRT},{"exp",OP_EXP},{"log",OP_LOG},
+1799-                                {"sin",OP_SIN},{"cos",OP_COS},{"tanh",OP_TANH},{"erf",OP_ERF},
+1800-                                {"relu",OP_RELU} };
+1801-    static const E binary[] = { {"max",OP_MAX},{"min",OP_MIN},{"pow",OP_POW},{"absdiff",OP_ABSDIFF},
+1802:                                {"hypot",OP_HYPOT},{"mag",OP_HYPOT},     // mag = the cv::magnitude-flavored alias
+1803-                                {"atan2",OP_ATAN2} };
+1804-    static const E tern[]   = { {"clamp",OP_CLAMP},{"select",OP_SELECT} };
+1805-    for (const E& e : unary)  if (name == e.n) { arity = 1; return e.op; }
+1806-    for (const E& e : binary) if (name == e.n) { arity = 2; return e.op; }
+308:TKernel getHypotFunc_(int T, int R);         // hypot = sqrt(x^2+y^2), float depths, T x T -> T
+1959:TKernel getHypotFunc_(int T, int R)
