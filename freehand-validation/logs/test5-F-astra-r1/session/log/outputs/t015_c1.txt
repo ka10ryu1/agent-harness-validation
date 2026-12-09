@@ -1,0 +1,59 @@
+$ cd repo && rg -n 'v_extract_highest' modules/core/include/opencv2/core/hal/intrin.hpp -C 10; rg -n 'CV_NEON|CV_RVV071|v_extract_highest' modules/core/include/opencv2/core/hal/intrin_{neon,rvv071}.hpp | tail -28; rg -n 'Wall|-Wno-unused|-Wunused' cmake/OpenCVCompilerOptions.cmake; rg -n 'Depth|CV_16S|CV_8U' modules/imgproc/perf/perf_boxFilter.cpp; rg -n 'getRowColumnSumFilter'
+937-        OPENCV_HAL_WRAP_BIN_OP_MUL(v_int8x32)
+938-        OPENCV_HAL_WRAP_BIN_OP_MUL(v_int16x16)
+939-        OPENCV_HAL_WRAP_BIN_OP_MUL(v_int32x8)
+940-        OPENCV_HAL_WRAP_BIN_OP_MUL(v_float32x8)
+941-        #if CV_SIMD_64F
+942-        OPENCV_HAL_WRAP_BIN_OP_MUL(v_float64x4)
+943-        #endif
+944-    #endif
+945-
+946-    #define OPENCV_HAL_WRAP_EXTRACT(_Tpvec) \
+947:    inline typename VTraits<_Tpvec>::lane_type v_extract_highest(const _Tpvec& v) \
+948-    { \
+949-        return v_extract_n<VTraits<_Tpvec>::nlanes-1>(v); \
+950-    }
+951-
+952-    OPENCV_HAL_WRAP_EXTRACT(v_uint8)
+953-    OPENCV_HAL_WRAP_EXTRACT(v_int8)
+954-    OPENCV_HAL_WRAP_EXTRACT(v_uint16)
+955-    OPENCV_HAL_WRAP_EXTRACT(v_int16)
+956-    OPENCV_HAL_WRAP_EXTRACT(v_uint32)
+957-    OPENCV_HAL_WRAP_EXTRACT(v_int32)
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1760:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1764:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1768:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1772:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1776:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1780:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1783:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1787:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1809:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1816:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1821:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1829:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1834:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1839:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1850:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1855:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1860:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1868:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1873:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1877:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1902:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1912:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:1926:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2000:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2326:#if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2356:#else // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2382:#endif // #if CV_NEON_AARCH64
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2716:#if CV_NEON_AARCH64
+136:    # clang-cl interprets -Wall as MSVC would: -Weverything, which is more than
+138:    add_extra_compiler_option(-Wall)
+rg: modules/imgproc/perf/perf_boxFilter.cpp: IO error for operation on modules/imgproc/perf/perf_boxFilter.cpp: No such file or directory (os error 2)
+modules/imgproc/src/box_filter.dispatch.cpp:310:Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
+modules/imgproc/src/box_filter.dispatch.cpp:314:    CV_CPU_DISPATCH(getRowColumnSumFilter, (srcType, dstType, ksize, scale),
+modules/imgproc/src/filterengine.hpp:382:Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType,
+modules/imgproc/src/box_filter.simd.hpp:55:Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale);
+modules/imgproc/src/box_filter.simd.hpp:1525:Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
+modules/imgproc/src/box_filter.simd.hpp:1622:        rowColumnFilter = getRowColumnSumFilter(srcType, dstType, ksize.width, normalize ? 1./(ksize.width*ksize.height) : 1);

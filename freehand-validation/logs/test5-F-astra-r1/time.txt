@@ -1,0 +1,7 @@
+start: 2026-12-07T12:40:09+09:00
+end: 2026-12-07T12:46:35+09:00
+exit: 0
+wall_s: 385.883068259
+model: gpt-6.2-astra
+effort: high
+timeout_min: 120

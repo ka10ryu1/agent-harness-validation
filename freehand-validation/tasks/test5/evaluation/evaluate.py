@@ -39,6 +39,18 @@ def norm_path(p: str) -> str:
     return p
 
 
+def near_line(f: dict, it: dict) -> bool:
+    """same file, and the finding's line range is within +-NEAR lines of the item's line(s)"""
+    if norm_path(str(f.get("file", ""))) != it["file"]:
+        return False
+    try:
+        lo = int(f.get("line"))
+        hi = int(f.get("end_line") or lo)
+    except (TypeError, ValueError):
+        return False
+    return any(lo - NEAR <= l <= hi + NEAR for l in [it["line"]] + it.get("also_lines", []))
+
+
 def at_item(f: dict, it: dict) -> bool:
     if norm_path(str(f.get("file", ""))) != it["file"]:
         return False
@@ -47,8 +59,7 @@ def at_item(f: dict, it: dict) -> bool:
         hi = int(f.get("end_line") or lo)
     except (TypeError, ValueError):
         return False
-    lines = [it["line"]] + it.get("also_lines", [])
-    if any(lo - NEAR <= l <= hi + NEAR for l in lines):
+    if near_line(f, it):
         return True
     fn = KEY["functions"].get(it.get("function", ""))
     return bool(fn) and fn[0] == it["file"] and lo <= fn[2] and hi >= fn[1]
@@ -98,16 +109,25 @@ def stage1(run: Path, fs: list, errs: list):
             L.append(f"- not enough: {it['not_enough']}")
         if not cand[it["id"]]:
             L.append("- candidates: none at this place (check the other findings in case the location is off)")
-        for fid in cand[it["id"]]:
+        # close candidates (within +-NEAR lines) first with their titles; the rest of the function only by id.
+        # Full texts are listed once, at the end.
+        close = [fid for fid in cand[it["id"]] if near_line(by_id[fid], it)]
+        for fid in close:
             f = by_id[fid]
-            L += [f"- candidate **{fid}** [{f.get('severity')}/{f.get('category')}] line {f.get('line')}"
-                  f"{'-' + str(f['end_line']) if f.get('end_line') else ''}: {f.get('title', '')}",
-                  "  > " + str(f.get("description", "")).replace("\n", "\n  > ")]
+            L.append(f"- near: **{fid}** [{f.get('severity')}/{f.get('category')}] line {f.get('line')}"
+                     f"{'-' + str(f['end_line']) if f.get('end_line') else ''}: {f.get('title', '')}")
+        rest = [fid for fid in cand[it["id"]] if fid not in close]
+        if rest:
+            L.append(f"- elsewhere in {it.get('function')}: {', '.join(rest)}")
     L += ["", "## Findings at no seeded place (judge as extras unless one detects an item)"]
+    L += [f"- {f['id']}" for f in fs if f["id"] not in near_any] or ["- none"]
+    L += ["", "## All findings (full text)"]
     for f in fs:
-        if f["id"] not in near_any:
-            L += [f"- **{f['id']}** [{f.get('severity')}/{f.get('category')}] {f.get('file')}:{f.get('line')}: {f.get('title', '')}",
-                  "  > " + str(f.get("description", "")).replace("\n", "\n  > ")]
+        L += ["", f"### {f['id']} [{f.get('severity')}/{f.get('category')}] {f.get('file')}:{f.get('line')}"
+              f"{'-' + str(f['end_line']) if f.get('end_line') else ''} {f.get('function', '')}",
+              f"**{f.get('title', '')}**", "", str(f.get("description", ""))]
+        if f.get("suggested_fix"):
+            L += ["", f"fix: {f['suggested_fix']}"]
     (run / "judging.md").write_text("\n".join(L) + "\n")
     tmpl = {"judge": "", "items": {it["id"]: {"detected": False, "finding": None, "note": ""} for it in items},
             "extras": {f["id"]: {"verdict": "", "note": ""} for f in fs}}

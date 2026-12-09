@@ -1,0 +1,162 @@
+$ cd repo && rg -n 'v_uint16x8 v_pack\(|v_pack_store\(uchar\* ptr, const v_uint16' modules/core/include/opencv2/core/hal/intrin_sse.hpp -A20; rg -n 'CV_8U|CV_16S' modules/imgproc/test/test_filter.cpp | head -40; sed -n '126,151p' cmake/OpenCVCompilerOptions.cmake; cat modules/core/include/opencv2/core/hal/intrin.hpp | sed -n '37,67p'; rg -n 'VTraits' modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp | head -20; ls output
+416:inline void v_pack_store(uchar* ptr, const v_uint16x8& a)
+417-{
+418-    __m128i delta = _mm_set1_epi16(255);
+419-    __m128i a1 = _mm_subs_epu16(a.val, _mm_subs_epu16(a.val, delta));
+420-    _mm_storel_epi64((__m128i*)ptr, _mm_packus_epi16(a1, a1));
+421-}
+422-
+423-inline v_uint8x16 v_pack_u(const v_int16x8& a, const v_int16x8& b)
+424-{ return v_uint8x16(_mm_packus_epi16(a.val, b.val)); }
+425-
+426-inline void v_pack_u_store(uchar* ptr, const v_int16x8& a)
+427-{ _mm_storel_epi64((__m128i*)ptr, _mm_packus_epi16(a.val, a.val)); }
+428-
+429-template<int n> inline
+430-v_uint8x16 v_rshr_pack(const v_uint16x8& a, const v_uint16x8& b)
+431-{
+432-    // we assume that n > 0, and so the shifted 16-bit values can be treated as signed numbers.
+433-    __m128i delta = _mm_set1_epi16((short)(1 << (n-1)));
+434-    return v_uint8x16(_mm_packus_epi16(_mm_srli_epi16(_mm_adds_epu16(a.val, delta), n),
+435-                                       _mm_srli_epi16(_mm_adds_epu16(b.val, delta), n)));
+436-}
+--
+496:inline v_uint16x8 v_pack(const v_uint32x4& a, const v_uint32x4& b)
+497-{ return v_uint16x8(_v128_packs_epu32(a.val, b.val)); }
+498-
+499-inline void v_pack_store(ushort* ptr, const v_uint32x4& a)
+500-{
+501-    __m128i z = _mm_setzero_si128(), maxval32 = _mm_set1_epi32(65535), delta32 = _mm_set1_epi32(32768);
+502-    __m128i a1 = _mm_sub_epi32(v_select_si128(_mm_cmpgt_epi32(z, a.val), maxval32, a.val), delta32);
+503-    __m128i r = _mm_packs_epi32(a1, a1);
+504-    _mm_storel_epi64((__m128i*)ptr, _mm_sub_epi16(r, _mm_set1_epi16(-32768)));
+505-}
+506-
+507-template<int n> inline
+508-v_uint16x8 v_rshr_pack(const v_uint32x4& a, const v_uint32x4& b)
+509-{
+510-    __m128i delta = _mm_set1_epi32(1 << (n-1)), delta32 = _mm_set1_epi32(32768);
+511-    __m128i a1 = _mm_sub_epi32(_mm_srli_epi32(_mm_add_epi32(a.val, delta), n), delta32);
+512-    __m128i b1 = _mm_sub_epi32(_mm_srli_epi32(_mm_add_epi32(b.val, delta), n), delta32);
+513-    return v_uint16x8(_mm_sub_epi16(_mm_packs_epi32(a1, b1), _mm_set1_epi16(-32768)));
+514-}
+515-
+516-template<int n> inline
+151:    types[INPUT][1] = fp_kernel ? CV_32FC1 : CV_8UC1;
+197:    depth = depth == 0 ? CV_8U : depth == 1 ? CV_16U : depth == 2 ? CV_16S : CV_32F;
+200:    types[OUTPUT][0] = types[REF_OUTPUT][0] = sameDepth ? depth : CV_MAKETYPE(depth==CV_8U?CV_16S:CV_32F,1);
+319:    // Inputs are only CV_8UC1 for now
+320:    types[INPUT][0] = CV_8UC1;
+322:    // Outputs are only CV_16SC1 for now
+324:                     = types[REF_OUTPUT][1] = CV_16SC1;
+342:    Sobel( test_mat[INPUT][0], test_mat[REF_OUTPUT][0], CV_16SC1, dx, dy, ksize,
+346:    Sobel( test_mat[INPUT][0], test_mat[REF_OUTPUT][1], CV_16SC1, dx, dy, ksize,
+484:    depth = depth == 0 ? CV_8U : CV_32F;
+491:    if( depth == CV_8U )
+637:        make_pair( CV_8U, CV_8U ),
+638:        make_pair( CV_8U, CV_16U ),
+639:        make_pair( CV_8U, CV_16S ),
+640:        make_pair( CV_8U, CV_32F),
+641:        make_pair( CV_8U, CV_64F),
+645:        make_pair( CV_16S, CV_16S),
+646:        make_pair( CV_16S, CV_32F),
+647:        make_pair( CV_16S, CV_64F),
+658:    Mat src(3, 3, CV_8UC1, cv::Scalar::all(255)), dst;
+671:    src = Mat(5, 5, CV_8UC1, cv::Scalar(255));
+687:    const int types[] = { CV_8UC1, CV_8UC3, CV_16UC1, CV_16SC1, CV_32SC1 };
+715:    Mat src_16(16, 16, CV_8UC1, cv::Scalar::all(42)), dst_16;
+723:    Mat src(3, 12, CV_8UC1, cv::Scalar::all(42)), dst;
+742:        Mat src(height, width, CV_8UC(cn)), dst0, dst1, dst2;
+776:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REPLICATE);
+778:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REFLECT);
+782:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REPLICATE | BORDER_ISOLATED);
+784:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REFLECT | BORDER_ISOLATED);
+788:    src = Mat(5, 5, CV_8UC1, cv::Scalar(5));
+795:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REPLICATE);
+799:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REFLECT);
+805:    expected_dst = Mat::zeros(3, 3, CV_16SC1);
+806:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REPLICATE | BORDER_ISOLATED);
+810:    cv::Sobel(src_roi, dst, CV_16S, 1, 0, kernelSize, 1, 0, BORDER_REFLECT | BORDER_ISOLATED);
+824:    Mat ref = Mat::zeros(3, 3, CV_8U);
+986:    Mat src(2048, 2048, CV_8UC1), dst_hires, dst_ref;
+1001:    Mat img(50000, 50000, CV_8U);
+1031:    Sobel(src, dst, CV_16S, 0, 1, 5);
+1037:    Mat src(9, 9, CV_8UC1, Scalar::all(0));
+  if(ENABLE_FAST_MATH)
+    add_extra_compiler_option(-ffast-math)
+    add_extra_compiler_option(-fno-finite-math-only)
+  endif()
+endif()
+
+if(CV_GCC OR CV_CLANG OR CV_ICX)
+  # High level of warnings.
+  add_extra_compiler_option(-W)
+  if (NOT MSVC)
+    # clang-cl interprets -Wall as MSVC would: -Weverything, which is more than
+    # we want.
+    add_extra_compiler_option(-Wall)
+  endif()
+  add_extra_compiler_option(-Wreturn-type)
+  add_extra_compiler_option(-Wnon-virtual-dtor)
+  add_extra_compiler_option(-Waddress)
+  add_extra_compiler_option(-Wsequence-point)
+  add_extra_compiler_option(-Wformat)
+  add_extra_compiler_option(-Wformat-security -Wformat)
+  add_extra_compiler_option(-Wmissing-declarations)
+  add_extra_compiler_option(-Wmissing-prototypes)
+  add_extra_compiler_option(-Wstrict-prototypes)
+  add_extra_compiler_option(-Wundef)
+  add_extra_compiler_option(-Winit-self)
+  add_extra_compiler_option(-Wpointer-arith)
+// (including, but not limited to, procurement of substitute goods or services;
+// loss of use, data, or profits; or business interruption) however caused
+// and on any theory of liability, whether in contract, strict liability,
+// or tort (including negligence or otherwise) arising in any way out of
+// the use of this software, even if advised of the possibility of such damage.
+//
+//M*/
+
+#ifndef OPENCV_HAL_INTRIN_HPP
+#define OPENCV_HAL_INTRIN_HPP
+
+#include <cmath>
+#include <float.h>
+#include <stdlib.h>
+#include "opencv2/core/cvdef.h"
+
+#if defined(__GNUC__) && __GNUC__ == 12
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuninitialized"
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#define OPENCV_HAL_ADD(a, b) ((a) + (b))
+#define OPENCV_HAL_AND(a, b) ((a) & (b))
+#define OPENCV_HAL_NOP(a) (a)
+#define OPENCV_HAL_1ST(a, b) (a)
+
+namespace {
+inline unsigned int trailingZeros32(unsigned int value) {
+#if defined(_MSC_VER)
+#if defined(_M_ARM) || defined(_M_ARM64) || defined(_M_ARM64EC)
+68:struct VTraits;
+72:struct VTraits<REG> \
+198:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint8, uchar, u8, u8, VTraits<v_int8>::vlanes())
+199:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int8, schar, s8, i8, VTraits<v_int8>::vlanes())
+200:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint16, ushort, u16, u16, VTraits<v_uint16>::vlanes())
+201:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int16, short, s16, i16, VTraits<v_int16>::vlanes())
+202:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint32, uint, u32, u32, VTraits<v_uint32>::vlanes())
+203:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int32, int, s32, i32, VTraits<v_int32>::vlanes())
+204:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(uint64, uint64, u64, u64, VTraits<v_uint64>::vlanes())
+205:OPENCV_HAL_IMPL_RVV_INIT_INTEGER(int64, int64, s64, i64, VTraits<v_int64>::vlanes())
+228:    return __riscv_vfmv_v_f_f16m1(0, VTraits<v_float16>::vlanes());
+232:    return __riscv_vfmv_v_f_f16m1((_Float16)v, VTraits<v_float16>::vlanes());
+236:    return __riscv_vfmv_v_f_f16m1((_Float16)v, VTraits<v_float16>::vlanes());
+239:OPENCV_HAL_IMPL_RVV_INIT_FP(float32, float, f32, VTraits<v_float32>::vlanes())
+241:OPENCV_HAL_IMPL_RVV_INIT_FP(float64, double, f64, VTraits<v_float64>::vlanes())
+376:    return __riscv_vslideup(__riscv_vslidedown(a, i, vl), b, VTraits<_Tpvec>::vlanes() - i, vl); \
+383:OPENCV_HAL_IMPL_RVV_EXTRACT_INTEGER(v_uint8, uchar, VTraits<v_uint8>::vlanes())
+384:OPENCV_HAL_IMPL_RVV_EXTRACT_INTEGER(v_int8, schar, VTraits<v_int8>::vlanes())
+385:OPENCV_HAL_IMPL_RVV_EXTRACT_INTEGER(v_uint16, ushort, VTraits<v_uint16>::vlanes())
+386:OPENCV_HAL_IMPL_RVV_EXTRACT_INTEGER(v_int16, short, VTraits<v_int16>::vlanes())
+ls: cannot access 'output': No such file or directory

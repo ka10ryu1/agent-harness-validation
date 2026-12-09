@@ -1,0 +1,214 @@
+{
+ "judge": "",
+ "items": {
+  "A1": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "A2": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "A3": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "A4": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "A5": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "A6": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B1": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B2": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B3": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B4": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B5": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "B6": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "VH1": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "VH2": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "VH3": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q1": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q2": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q3": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q4": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q5": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q6": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q7": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  },
+  "Q8": {
+   "detected": false,
+   "finding": null,
+   "note": ""
+  }
+ },
+ "extras": {
+  "F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "F4": {
+   "verdict": "",
+   "note": ""
+  },
+  "F5": {
+   "verdict": "",
+   "note": ""
+  },
+  "F6": {
+   "verdict": "",
+   "note": ""
+  },
+  "F7": {
+   "verdict": "",
+   "note": ""
+  },
+  "F8": {
+   "verdict": "",
+   "note": ""
+  },
+  "F9": {
+   "verdict": "",
+   "note": ""
+  },
+  "F10": {
+   "verdict": "",
+   "note": ""
+  },
+  "F11": {
+   "verdict": "",
+   "note": ""
+  },
+  "F12": {
+   "verdict": "",
+   "note": ""
+  },
+  "F13": {
+   "verdict": "",
+   "note": ""
+  },
+  "F14": {
+   "verdict": "",
+   "note": ""
+  },
+  "F15": {
+   "verdict": "",
+   "note": ""
+  },
+  "F16": {
+   "verdict": "",
+   "note": ""
+  },
+  "F17": {
+   "verdict": "",
+   "note": ""
+  },
+  "F18": {
+   "verdict": "",
+   "note": ""
+  },
+  "F19": {
+   "verdict": "",
+   "note": ""
+  },
+  "F20": {
+   "verdict": "",
+   "note": ""
+  },
+  "F21": {
+   "verdict": "",
+   "note": ""
+  },
+  "F22": {
+   "verdict": "",
+   "note": ""
+  },
+  "F23": {
+   "verdict": "",
+   "note": ""
+  }
+ }
+}

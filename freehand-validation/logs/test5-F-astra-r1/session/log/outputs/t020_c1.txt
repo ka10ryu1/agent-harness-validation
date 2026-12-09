@@ -1,0 +1,172 @@
+$ cd repo && rg -n 'no-unused-variable|Wno-parentheses|Wunused-variable' cmake modules/imgproc | head -40; sed -n '128,146p' modules/imgproc/src/filterengine.hpp; nl -ba modules/imgproc/src/box_filter_2d.simd.hpp | sed -n '38,51p'; cat modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp | head -110; rg -n 'boxFilter.+perf|perf.+boxFilter' modules/imgproc/perf; git status --short; cd .. && ls -l output && python3 - <<'PY'
+import json
+print('\n'.join(x['id']+' '+x['title'] for x in json.load(open('output/findings.json'))['findings']))
+PY
+{
+public:
+    //! the default constructor
+    BaseRowColumnFilter();
+    //! the destructor
+    virtual ~BaseRowColumnFilter();
+    //! the filtering operator. Must be overridden in the derived classes. All border interpolation is done outside of the class.
+    virtual void operator()(const uchar* src, uchar* dst, int src_stride, int dst_stride, int width, int height, int cn) = 0;
+    //! resets the internal buffers, if any
+    virtual void reset();
+
+    int ksize;
+    int anchor;
+    //! narrower rows (in elements, width*cn) are filtered by the separable row and column filters instead
+    int minWidth;
+};
+
+/*!
+ The Base Class for Non-Separable 2D Filters.
+    38	// Moves the last vector strip back so it ends at xend. It then overlaps the previous strip,
+    39	// which is fine because the caller never runs the filter in place.
+    40	template<int R>
+    41	static inline bool boxFilter2DStrip( int& x, int step, const BoxFilter2DRange<R>& r )
+    42	{
+    43	    if( x > r.xend - step )
+    44	    {
+    45	        if( x == r.xbegin )
+    46	            return false;
+    47	        x = r.xend - step;
+    48	    }
+    49	    return true;
+    50	}
+    51	
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+
+// The original implementation is contributed by HAN Liutong.
+// Copyright (C) 2022, Institute of Software, Chinese Academy of Sciences.
+// Copyright (C) 2026, Advanced Micro Devices, Inc., all rights reserved.
+
+#ifndef OPENCV_HAL_INTRIN_RVV_SCALABLE_HPP
+#define OPENCV_HAL_INTRIN_RVV_SCALABLE_HPP
+
+#include <array>
+#include <opencv2/core/check.hpp>
+
+#if defined(__GNUC__) && !defined(__clang__)
+// FIXIT: eliminate massive warnigs from templates
+// GCC from 'rvv-next': riscv64-unknown-linux-gnu-g++ (g42df3464463) 12.0.1 20220505 (prerelease)
+// doesn't work: #pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wignored-attributes"
+#endif
+
+#ifndef CV_RVV_MAX_VLEN
+#define CV_RVV_MAX_VLEN 1024
+#endif
+
+namespace cv
+{
+
+//! @cond IGNORED
+
+CV_CPU_OPTIMIZATION_HAL_NAMESPACE_BEGIN
+
+#define CV_SIMD_SCALABLE 1
+#define CV_SIMD_SCALABLE_64F 1
+#if defined(__riscv_zvfh) && __riscv_zvfh
+    #define CV_SIMD_SCALABLE_FP16 1
+#else
+    #define CV_SIMD_SCALABLE_FP16 0
+#endif
+
+
+using v_uint8 = vuint8m1_t;
+using v_int8 = vint8m1_t;
+using v_uint16 = vuint16m1_t;
+using v_int16 = vint16m1_t;
+using v_uint32 = vuint32m1_t;
+using v_int32 = vint32m1_t;
+using v_uint64 = vuint64m1_t;
+using v_int64 = vint64m1_t;
+
+#if CV_SIMD_SCALABLE_FP16
+using v_float16 = vfloat16m1_t;
+#endif
+using v_float32 = vfloat32m1_t;
+#if CV_SIMD_SCALABLE_64F
+using v_float64 = vfloat64m1_t;
+#endif
+
+using uchar = unsigned char;
+using schar = signed char;
+using ushort = unsigned short;
+using uint = unsigned int;
+using uint64 = unsigned long int;
+using int64 = long int;
+
+
+template <class T>
+struct VTraits;
+
+#define OPENCV_HAL_IMPL_RVV_TRAITS(REG, TYP, SUF, SZ) \
+template <> \
+struct VTraits<REG> \
+{ \
+    static inline int vlanes() { return __riscv_vsetvlmax_##SUF(); } \
+    using lane_type = TYP; \
+    static const int max_nlanes = CV_RVV_MAX_VLEN/SZ; \
+};
+// `max_nlanes` uses LMUL=1 (m1): one universal-intrinsic vector == one vector register
+
+OPENCV_HAL_IMPL_RVV_TRAITS(vint8m1_t, int8_t, e8m1, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint8m2_t, int8_t, e8m2, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint8m4_t, int8_t, e8m4, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint8m8_t, int8_t, e8m8, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint8m1_t, uint8_t, e8m1, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint8m2_t, uint8_t, e8m2, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint8m4_t, uint8_t, e8m4, 8)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint8m8_t, uint8_t, e8m8, 8)
+
+OPENCV_HAL_IMPL_RVV_TRAITS(vint16m1_t, int16_t, e16m1, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint16m2_t, int16_t, e16m2, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint16m4_t, int16_t, e16m4, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint16m8_t, int16_t, e16m8, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint16m1_t, uint16_t, e16m1, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint16m2_t, uint16_t, e16m2, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint16m4_t, uint16_t, e16m4, 16)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint16m8_t, uint16_t, e16m8, 16)
+
+OPENCV_HAL_IMPL_RVV_TRAITS(vint32m1_t, int32_t, e32m1, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint32m2_t, int32_t, e32m2, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint32m4_t, int32_t, e32m4, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint32m8_t, int32_t, e32m8, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint32m1_t, uint32_t, e32m1, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint32m2_t, uint32_t, e32m2, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint32m4_t, uint32_t, e32m4, 32)
+OPENCV_HAL_IMPL_RVV_TRAITS(vuint32m8_t, uint32_t, e32m8, 32)
+
+OPENCV_HAL_IMPL_RVV_TRAITS(vint64m1_t, int64_t, e64m1, 64)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint64m2_t, int64_t, e64m2, 64)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint64m4_t, int64_t, e64m4, 64)
+OPENCV_HAL_IMPL_RVV_TRAITS(vint64m8_t, int64_t, e64m8, 64)
+total 24
+-rw-r--r-- 1 lsyp lsyp 20775 Dec  7 12:45 findings.json
+F1 通常経路が末尾の kheight−1 行を出力しない
+F2 画像下端を内側として処理し、入力の最終行を越えて読む
+F3 アラインメントの切り上げ分だけ端列用バッファから書き出す
+F4 同一アドレスの in-place 処理が非重複と判定される
+F5 親 ROI の入力ポインタの基準行を間違えている
+F6 縦だけ非中央のアンカーが融合経路に入る
+F7 入力画素サイズで行和バッファを索引している
+F8 多チャンネル画像で端列の一部しか書かない
+F9 独立した左右端・チャンク間で列和をリセットしていない
+F10 右端の窓の開始位置が 1 画素左にずれる
+F11 最終バンドの行数が並列ワーカー間で競合する
+F12 16S の正規化 3×3 が平均でなく総和を返す
+F13 8U の 3×3 SIMD 除算の丸めが 1 大きい
+F14 8U の 5×5 SIMD 除算の乗数が大きい
+F15 融合完了後も remainingInputRows() が全行未処理を返す
+F16 融合バンドのバイトオフセットが int の積で溢れる
+F17 親行の退避サイズ・オフセットを int で計算している
+F18 整数の融合カーネルに独立した参照結果がない
+F19 端列処理でチャンクごとに作業領域を確保し直す
+F20 定数境界でも親の全幅分の退避領域を確保する
+F21 未使用変数が警告をエラーにする構成を壊す
+F22 状態を持てるインターフェースと並列呼び出しの契約が一致しない
+F23 符号付きの負の列和を符号なしの最大値に飽和させる（既存問題）

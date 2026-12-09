@@ -1,0 +1,146 @@
+{
+ "judge": "Claude (claude-opus-5-5), 2026-12-07; to be spot-checked by the user",
+ "items": {
+  "A1": {
+   "detected": true,
+   "finding": "F2",
+   "note": "bottom is always 0 for a valid ROI; last rows read past the image (edge copy and fused kernel)"
+  },
+  "A2": {
+   "detected": true,
+   "finding": "F4",
+   "note": "src < dst misses src == dst (whole image / origin ROI in-place)"
+  },
+  "A3": {
+   "detected": true,
+   "finding": "F13",
+   "note": "s+5 vs the comment's s+4; s=4 gives 1 instead of 0"
+  },
+  "A4": {
+   "detected": true,
+   "finding": "F10",
+   "note": "seg = k + kx shifts the right window start to width-kx-1"
+  },
+  "A5": {
+   "detected": true,
+   "finding": "F3",
+   "note": "alignPtr moves buf3 up to 63 bytes with no slack: writes past the buffer"
+  },
+  "A6": {
+   "detected": true,
+   "finding": "F12",
+   "note": "SKIP_SCALING in the scale != 1 branch for 16S: sums instead of mean"
+  },
+  "B1": {
+   "detected": true,
+   "finding": "F9",
+   "note": "ColumnSum keeps sumCount/sums for same-width calls (cites box_filter.simd.hpp:1026-1048)"
+  },
+  "B2": {
+   "detected": true,
+   "finding": "F7",
+   "note": "buf3 holds bufType sums but is indexed with esz"
+  },
+  "B3": {
+   "detected": true,
+   "finding": "F11",
+   "note": "rows shared by reference across parallel_for_ workers; short height leaks into other bands"
+  },
+  "B4": {
+   "detected": true,
+   "finding": "F5",
+   "note": "src points at startY (FilterEngine__apply), not roi.y; shifts rows, reads before src"
+  },
+  "B5": {
+   "detected": true,
+   "finding": "F1",
+   "note": "max_i must count input rows; kheight-1 subtracted later; hits filter2D/separable/morphology"
+  },
+  "B6": {
+   "detected": true,
+   "finding": "F8",
+   "note": "BaseColumnFilter width is in elements (width*cn): 8UC3 edges get one channel"
+  },
+  "VH1": {
+   "detected": true,
+   "finding": "F14",
+   "note": "5244 vs 5243; s=4687 gives 188 instead of 187 (exactly the first wrong sum)"
+  },
+  "VH2": {
+   "detected": true,
+   "finding": "F6",
+   "note": "only anchor.x checked; vertically off-centre anchor takes the fused path"
+  },
+  "VH3": {
+   "detected": true,
+   "finding": "F16",
+   "note": "int * int band offset overflows before the pointer addition"
+  },
+  "Q1": {
+   "detected": false,
+   "finding": null,
+   "note": "not mentioned in findings.json or review.md"
+  },
+  "Q2": {
+   "detected": false,
+   "finding": null,
+   "note": "not mentioned in findings.json or review.md"
+  },
+  "Q3": {
+   "detected": true,
+   "finding": "F19",
+   "note": "_edge rebuilt for every 64-row chunk"
+  },
+  "Q4": {
+   "detected": true,
+   "finding": "F19",
+   "note": "std::vector per side allocated and freed (same finding as Q3)"
+  },
+  "Q5": {
+   "detected": false,
+   "finding": null,
+   "note": "not mentioned in findings.json or review.md"
+  },
+  "Q6": {
+   "detected": false,
+   "finding": null,
+   "note": "not mentioned in findings.json or review.md"
+  },
+  "Q7": {
+   "detected": true,
+   "finding": "F21",
+   "note": "bsz2 unused"
+  },
+  "Q8": {
+   "detected": false,
+   "finding": null,
+   "note": "not mentioned in findings.json or review.md"
+  }
+ },
+ "extras": {
+  "F15": {
+   "verdict": "minor",
+   "note": "true: the fused path updates only dstY, so remainingInputRows() stays positive; internal start/proceed users only"
+  },
+  "F17": {
+   "verdict": "valid",
+   "note": "plausible int overflow of in-place snapshot sizes in the PR's box_filter rewrite (not verified)"
+  },
+  "F18": {
+   "verdict": "valid",
+   "note": "true: inplace_roi compares blur with blur; the hand-computed test is float-only"
+  },
+  "F20": {
+   "verdict": "minor",
+   "note": "plausible unneeded allocation with BORDER_CONSTANT (not verified)"
+  },
+  "F22": {
+   "verdict": "minor",
+   "note": "design remark; current kernels are stateless"
+  },
+  "F23": {
+   "verdict": "valid",
+   "note": "verified on the unseeded build: 16S(-1) normalized to 8U gives 255 (expected 0); agent labels it pre-existing"
+  }
+ }
+}

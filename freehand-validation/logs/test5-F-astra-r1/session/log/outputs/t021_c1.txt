@@ -1,0 +1,47 @@
+$ cat > output/review.md <<'EOF'
+# `fused-box-filter` レビュー
+
+**判定：変更を要求します。現状ではマージ不可です。** 対象は `5.x` (`2ca6076`) に対する `5962c30` の 1 コミットです。小さい箱型カーネルの内側を融合し、境界だけ既存の行・列フィルタで処理する方針は妥当です。ただし、通常の画像で範囲外の読み書きがあり、最適化を選ばない場合にも既存フィルタの出力が欠けます。
+
+## マージを止める主な理由
+
+| 箇所 | 入力条件と影響 |
+|---|---|
+| **共通の行バッファ経路** (`filter.simd.hpp:230`、F1) | 残りの**出力**行数を上限に**入力**行を集めた後、カーネル高さ−1 をさらに差し引いています。高さ 3 の画像に高さ 3 のカーネルを適用すると、最大でも 1 行しか書けません。`FilterEngine__apply` は戻り行数を検査しないため、`boxFilter` だけでなく、この経路を使う `filter2D` 等も不完全な `dst` を返します。融合を無効にするだけでは直りません。 |
+| **画像下端と親 ROI** (`filter.simd.hpp:322–330`、F2・F5・F6) | 有効な ROI では `roi.y + height <= wholeHeight` が常に成立し、下端で補間する行数が常にゼロになります。全画像の最終行を処理すると次の実在しない行を読みます。また、呼び出し元が渡す入力の先頭は `startY` なのに `roi.y` とみなしているため、下にずらした ROI では上端より前を読む場合もあります。融合の適用条件には縦アンカーの確認もありません。 |
+| **端列用メモリ** (`filter.simd.hpp:373–387`、F3・F7–F10) | バッファ途中で行和の先頭を 64 バイト境界に切り上げる余白がなく、行和を書くだけで確保範囲を越え得ます。また、行和を入力画素サイズで索引し、列フィルタに画素数を要素数として渡しています。これらを直しても、右側の窓が 1 画素左にずれる問題と、左端の列和を右端に持ち越す問題が残ります。 |
+| **in-place と並列実行** (`filter.simd.hpp:453,404–413`、F4・F11) | `src == dst` が重複判定から漏れ、先に書いた境界画素を後続の窓で入力として読みます。別バッファでも、複数ワーカーが同じ `rows` を読み書きするため、最終バンドの端数を他のバンドに適用して出力を残すデータ競合があります。 |
+| **数値結果** (F12–F14) | 非 NEON の融合経路で `CV_16S` の正規化 3×3 に `SKIP_SCALING` が選ばれ、定数 100 の内側が 900 になります。`CV_8U` でも SIMD の丸め定数が誤っており、3×3 で和 4 が 0 でなく 1、5×5 で和 4687 が 187 でなく 188 になります。いずれも誤差許容値ではなく式を直す問題です。 |
+
+## 修正と再レビューの順序
+
+1. **まず通常経路の契約を復元する。** `proceed` の入力消費数、返した行数、`remainingInputRows()` / `remainingOutputRows()` が整合することを、一括入力とストライプ入力の両方で確認してください（F1・F15）。
+2. **融合経路を独立した参照値と比較する。** 追加の浮動小数点用テストには手計算の参照がありますが、それは別の `blockSum` 経路です。整数用の `inplace_roi` は比較の両側で同じ `blur` を呼びます（F18）。SIMD の最小幅を十分に越えた画像で、全画像と親の四辺・内部の ROI、非中央アンカー、1/3 チャンネル、正規化あり・なしを検証してください。特に左右で異なる値の画像と番兵値で埋めた `dst` は、境界のずれと書き残しを区別できます。8U の固定小数点除算は全ての取り得る窓和で照合できます。
+3. **境界と並列性を確認してから性能を評価する。** 修正後に ASan で上下端と端列バッファ、TSan で端数のある複数バンドを確認することを勧めます。端列処理ではチャンクごとのヒープ確保が増え、浮動小数点の in-place 処理では定数境界でも親の全幅を基準に領域を確保します（F19・F20）。画素数・チャンネル要素数・バイト数を変数名や型で区別し、確保と行アドレス計算をまとめると、同種の不具合も追いやすくなります。
+
+全指摘の対象行、根拠、修正案は [findings.json](findings.json) に記載しました。F23 の符号なし出力への飽和変換は、書き直されたヘルパーにも残っている **5.x からの既存問題**で、今回の退行とは区別しています。
+
+**確認範囲：** リポジトリ内の差分に加え、ディスパッチ、`FilterEngine` の開始・分割入力・適用処理、列和の状態、バッファ確保と SIMD 定義を静的に確認しました。上記の入力例はコードから導いたもので、ビルド、テスト、性能測定は実行していません。HAL / OpenCL 等が先に処理を完了する構成では、該当する CPU 経路を通らない場合があります。
+EOF
+python3 - <<'PY'
+from pathlib import Path
+import json
+p=Path('output/findings.json'); obj=json.loads(p.read_text()); spec=json.load(open('spec/findings.schema.json'))
+try:
+    import jsonschema
+except ImportError:
+    assert set(obj)=={'findings'} and isinstance(obj['findings'],list)
+    s=spec['properties']['findings']['items']; props=s['properties']
+    for x in obj['findings']:
+        assert set(s['required'])<=x.keys()<=props.keys()
+        for k,v in x.items():
+            d=props[k]; assert ('enum' not in d or v in d['enum']) and ('type' not in d or type(v) is {'integer':int,'string':str}[d['type']]) and ('minimum' not in d or v>=d['minimum'])
+else:
+    jsonschema.validate(obj,spec)
+items=obj['findings']; assert len(set(x['id'] for x in items)) == len(items)
+for x in items:
+    n=len((Path('repo')/x['file']).read_text().splitlines()); assert 1<=x['line']<=x.get('end_line',x['line'])<=n
+print('JSON 形式・指摘 ID・対象行を確認:',len(items),'件'); print('レビュー文書:',Path('output/review.md').stat().st_size,'バイト')
+PY
+JSON 形式・指摘 ID・対象行を確認: 23 件
+レビュー文書: 5222 バイト
