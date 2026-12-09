@@ -1,0 +1,149 @@
+$ sed -n '342,384p' box_filter.dispatch.cpp; sed -n '516,536p' repo/modules/core/include/opencv2/core/hal/intrin.hpp; rg -n 'CV_SIMD128_CPP' repo/modules/core/include/opencv2/core/hal/intrin.hpp |head -20; grep -n 'scaleSameType\|TODO' box_filter_2d.simd.hpp |head; cat output/setto-memset/findings.json|head -22; git -C repo show setto-memset:modules/core/src/copy.cpp|sed -n '803,848p'
+
+    CV_OCL_RUN(_dst.isUMat(), ocl_boxFilter(_src, _dst, ddepth, ksize, anchor, borderType, normalize))
+
+    Mat src = _src.getMat();
+    int stype = src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+    if( ddepth < 0 )
+        ddepth = sdepth;
+    _dst.create( src.size(), CV_MAKETYPE(ddepth, cn) );
+    Mat dst = _dst.getMat();
+    if( borderType != BORDER_CONSTANT && normalize && (borderType & BORDER_ISOLATED) != 0 )
+    {
+        if( src.rows == 1 )
+            ksize.height = 1;
+        if( src.cols == 1 )
+            ksize.width = 1;
+    }
+
+    Point ofs;
+    Size wsz(src.cols, src.rows);
+    if(!(borderType&BORDER_ISOLATED))
+        src.locateROI( wsz, ofs );
+
+    CALL_HAL(boxFilter, cv_hal_boxFilter, src.ptr(), src.step, dst.ptr(), dst.step, src.cols, src.rows, sdepth, ddepth, cn,
+             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+
+    borderType = (borderType&~BORDER_ISOLATED);
+
+    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+    {
+        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+            CV_CPU_DISPATCH_MODES_ALL);
+        return;
+    }
+
+    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+                        ksize, anchor, normalize, borderType );
+
+    f->apply( src, dst, wsz, ofs );
+}
+
+
+void blur(InputArray src, OutputArray dst,
+using namespace CV__SIMD_NAMESPACE;
+#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+#if defined CV_SIMD128_CPP
+#define CV__SIMD_NAMESPACE simd128_cpp
+#else
+#define CV__SIMD_NAMESPACE simd128
+#endif
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD CV_SIMD128
+    #define CV_SIMD_FP16 CV_SIMD128_FP16
+    #define CV_SIMD_64F CV_SIMD128_64F
+    #define CV_SIMD_WIDTH 16
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x16  v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x16   v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x8  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+241:#define CV_SIMD128_CPP 0
+316:#ifndef CV_SIMD128_CPP
+317:#define CV_SIMD128_CPP 0
+381:#if CV_SIMD128 || CV_SIMD128_CPP
+391:#if CV_SIMD128_64F || CV_SIMD128_CPP
+517:#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+518:#if defined CV_SIMD128_CPP
+20:static inline v_int32 scaleSameType(const v_int32& s, double, const v_float32& v_scale)
+364:                    b0 = scaleSameType(b0, _scale, _v_scale);
+365:                    b0v1 = scaleSameType(b0v1, _scale, _v_scale);
+366:                    b0v2 = scaleSameType(b0v2, _scale, _v_scale);
+367:                    b0v3 = scaleSameType(b0v3, _scale, _v_scale);
+617:                    out = scaleSameType(out, _scale, _v_scale);
+618:                    outv1 = scaleSameType(outv1, _scale, _v_scale);
+619:                    outv2 = scaleSameType(outv2, _scale, _v_scale);
+620:                    outv3 = scaleSameType(outv3, _scale, _v_scale);
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 838,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "マスク付きの setTo が未選択画素まで変更する",
+      "description": "IPP に処理されなかった場合、新しい条件は mask.empty() を確認せず memset して戻る。例えば CV_8UC1 の宛先に全ゼロの CV_8SC1 マスクと非ゼロ値を渡すと、本来何も変わらないのに全面が変わる。イテレータにマスクを渡すだけでは選択は行われない。",
+      "suggested_fix": "この経路は空マスクに限定し、他は従来の copymask に任せる。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/copy.cpp",
+      "line": 839,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16U はチャンネル数バイトの一致だけでは memset できない",
+      "description": "cn は画素のバイト長でない。CV_16UC1 は比較範囲が空なので値によらず通過する。例：0x1234 を設定すると先頭バイトを反復した値（リトルエンディアンなら0x3434）になる。",
+    CV_UNUSED(dst); CV_UNUSED(_val); CV_UNUSED(mask);
+    return false;
+#endif
+}
+#endif
+
+Mat& Mat::setTo(InputArray _value, InputArray _mask)
+{
+    CV_INSTRUMENT_REGION();
+
+    if( empty() )
+        return *this;
+
+    Mat value = _value.getMat(), mask = _mask.getMat();
+
+    CV_Assert( checkScalar(value, type(), _value.kind(), _InputArray::MAT ));
+    int cn = channels(), mcn = mask.channels();
+    CV_Assert( mask.empty() || ((mask.depth() == CV_8U || mask.depth() == CV_8S || mask.depth() == CV_Bool) &&
+               (mcn == 1 || mcn == cn) && size == mask.size) );
+
+    CV_IPP_RUN_FAST(ipp_Mat_setTo_Mat(*this, value, mask), *this)
+
+    const size_t pixelSize = elemSize();
+    size_t esz = mcn > 1 ? elemSize1() : pixelSize;
+
+    const Mat* arrays[] = { this, !mask.empty() ? &mask : 0, 0 };
+    uchar* ptrs[2]={0,0};
+    NAryMatIterator it(arrays, ptrs);
+    int totalsz = (int)it.size*mcn;
+    int blockSize0 = std::min(totalsz, (int)((BLOCK_SIZE + esz-1)/esz));
+    blockSize0 -= blockSize0 % mcn;    // must be divisible without remainder for unrolling and advancing
+    AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+    uchar* scbuf = alignPtr((uchar*)_scbuf.data(), (int)sizeof(double));
+    convertAndUnrollScalar(value, type(), scbuf, 1);
+
+    if ((depth() == CV_8U || depth() == CV_8S || depth() == CV_16U) &&
+        std::all_of(scbuf + 1, scbuf + cn, [scbuf](uchar v) { return v == scbuf[0]; }))
+    {
+        fillMatBytes(it, it.size * elemSize1(), scbuf[0]);
+        return *this;
+    }
+
+    unrollScalar(scbuf, pixelSize, blockSize0/mcn);
+    BinaryFunc copymask = getCopyMaskFunc(esz);
+
+    for( size_t i = 0; i < it.nplanes; i++, ++it )

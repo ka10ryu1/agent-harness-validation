@@ -1,0 +1,502 @@
+$ nl -ba filter.simd.hpp | sed -n '96,197p;225,238p;303,320p;361,377p;415,519p'; grep -nE 'remainingInputRows|apply\(|start\(' filter.dispatch.cpp |head -30; nl -ba box_filter.simd.hpp|sed -n '543,720p'; cat spec/findings.schema.json; for i in output/*; do echo "$i"; grep '^###\|^\*\*' "$i/review.md"; done
+    96	
+    97	    int i, j;
+    98	
+    99	    this_.wholeSize = _wholeSize;
+   100	    this_.roi = Rect(ofs, sz);
+   101	    CV_Assert( this_.roi.x >= 0 && this_.roi.y >= 0 && this_.roi.width >= 0 && this_.roi.height >= 0 &&
+   102	        this_.roi.x + this_.roi.width <= this_.wholeSize.width &&
+   103	        this_.roi.y + this_.roi.height <= this_.wholeSize.height );
+   104	
+   105	    int esz = (int)getElemSize(this_.srcType);
+   106	    int bufElemSize = (int)getElemSize(this_.bufType);
+   107	    const uchar* constVal = !this_.constBorderValue.empty() ? &this_.constBorderValue[0] : 0;
+   108	
+   109	    int _maxBufRows = std::max(this_.ksize.height + 3,
+   110	                               std::max(this_.anchor.y,
+   111	                                        this_.ksize.height-this_.anchor.y-1)*2+1);
+   112	
+   113	    if (this_.maxWidth < this_.roi.width || _maxBufRows != (int)this_.rows.size() )
+   114	    {
+   115	        this_.rows.resize(_maxBufRows);
+   116	        this_.maxWidth = std::max(this_.maxWidth, this_.roi.width);
+   117	        int cn = CV_MAT_CN(this_.srcType);
+   118	        this_.srcRow.resize(esz*(this_.maxWidth + this_.ksize.width - 1));
+   119	        if (this_.columnBorderType == BORDER_CONSTANT)
+   120	        {
+   121	            CV_Assert(constVal != NULL);
+   122	            this_.constBorderRow.resize(getElemSize(this_.bufType)*(this_.maxWidth + this_.ksize.width - 1 + VEC_ALIGN));
+   123	            uchar *dst = alignPtr(&this_.constBorderRow[0], VEC_ALIGN);
+   124	            int n = (int)this_.constBorderValue.size();
+   125	            int N = (this_.maxWidth + this_.ksize.width - 1)*esz;
+   126	            uchar *tdst = this_.isSeparable() ? &this_.srcRow[0] : dst;
+   127	
+   128	            for( i = 0; i < N; i += n )
+   129	            {
+   130	                n = std::min( n, N - i );
+   131	                for(j = 0; j < n; j++)
+   132	                    tdst[i+j] = constVal[j];
+   133	            }
+   134	
+   135	            if (this_.isSeparable())
+   136	                (*this_.rowFilter)(&this_.srcRow[0], dst, this_.maxWidth, cn);
+   137	        }
+   138	
+   139	        int maxBufStep = bufElemSize*(int)alignSize(this_.maxWidth +
+   140	            (!this_.isSeparable() ? this_.ksize.width - 1 : 0), VEC_ALIGN);
+   141	        this_.ringBuf.resize(maxBufStep*this_.rows.size()+VEC_ALIGN);
+   142	    }
+   143	
+   144	    // adjust bufstep so that the used part of the ring buffer stays compact in memory
+   145	    this_.bufStep = bufElemSize*(int)alignSize(this_.roi.width + (!this_.isSeparable() ? this_.ksize.width - 1 : 0), VEC_ALIGN);
+   146	
+   147	    this_.dx1 = std::max(this_.anchor.x - this_.roi.x, 0);
+   148	    this_.dx2 = std::max(this_.ksize.width - this_.anchor.x - 1 + this_.roi.x + this_.roi.width - this_.wholeSize.width, 0);
+   149	
+   150	    // recompute border tables
+   151	    if (this_.dx1 > 0 || this_.dx2 > 0)
+   152	    {
+   153	        if (this_.rowBorderType == BORDER_CONSTANT )
+   154	        {
+   155	            CV_Assert(constVal != NULL);
+   156	            int nr = this_.isSeparable() ? 1 : (int)this_.rows.size();
+   157	            for( i = 0; i < nr; i++ )
+   158	            {
+   159	                uchar* dst = this_.isSeparable() ? &this_.srcRow[0] : alignPtr(&this_.ringBuf[0], VEC_ALIGN) + this_.bufStep*i;
+   160	                memcpy(dst, constVal, this_.dx1*esz);
+   161	                memcpy(dst + (this_.roi.width + this_.ksize.width - 1 - this_.dx2)*esz, constVal, this_.dx2*esz);
+   162	            }
+   163	        }
+   164	        else
+   165	        {
+   166	            int xofs1 = std::min(this_.roi.x, this_.anchor.x) - this_.roi.x;
+   167	
+   168	            int btab_esz = this_.borderElemSize, wholeWidth = this_.wholeSize.width;
+   169	            int* btab = (int*)&this_.borderTab[0];
+   170	
+   171	            for( i = 0; i < this_.dx1; i++ )
+   172	            {
+   173	                int p0 = (borderInterpolate(i-this_.dx1, wholeWidth, this_.rowBorderType) + xofs1)*btab_esz;
+   174	                for( j = 0; j < btab_esz; j++ )
+   175	                    btab[i*btab_esz + j] = p0 + j;
+   176	            }
+   177	
+   178	            for( i = 0; i < this_.dx2; i++ )
+   179	            {
+   180	                int p0 = (borderInterpolate(wholeWidth + i, wholeWidth, this_.rowBorderType) + xofs1)*btab_esz;
+   181	                for( j = 0; j < btab_esz; j++ )
+   182	                    btab[(i + this_.dx1)*btab_esz + j] = p0 + j;
+   183	            }
+   184	        }
+   185	    }
+   186	
+   187	    this_.rowCount = this_.dstY = 0;
+   188	    this_.startY = this_.startY0 = std::max(this_.roi.y - this_.anchor.y, 0);
+   189	    this_.endY = std::min(this_.roi.y + this_.roi.height + this_.ksize.height - this_.anchor.y - 1, this_.wholeSize.height);
+   190	
+   191	    if (this_.columnFilter)
+   192	        this_.columnFilter->reset();
+   193	    if (this_.filter2D)
+   194	        this_.filter2D->reset();
+   195	
+   196	    return this_.startY;
+   197	}
+   225	    }
+   226	}
+   227	
+   228	void inline fillBrows(FilterEngine& this_, uchar** brows, int &i, int yOffset, int bufRows, int dy, int kheight )
+   229	{
+   230	    int max_i = std::min(bufRows, this_.roi.height - (this_.dstY + dy));
+   231	    uchar* ringBuf = alignPtr(&this_.ringBuf[0], VEC_ALIGN);
+   232	    for( i = 0; i < max_i; i++ )
+   233	    {
+   234	        int srcY = borderInterpolate(yOffset+i, this_.wholeSize.height, this_.columnBorderType);
+   235	        if( srcY < 0 ) // can happen only with constant border type
+   236	            brows[i] = alignPtr(&this_.constBorderRow[0], VEC_ALIGN);
+   237	        else
+   238	        {
+   303	// Only the pixels the fused kernel does not produce go through rowFilter/columnFilter:
+   304	// the top/bottom kx rows at image borders and the left/right kx columns of the other rows.
+   305	static int proceedRowColumnSeparable(FilterEngine& this_, const uchar* src, int srcstep, uchar* dst, int dststep)
+   306	{
+   307	    const int esz = (int)getElemSize(this_.srcType);
+   308	    const int bsz = (int)getElemSize(this_.bufType);
+   309	    const int bsz2 = bsz*2;
+   310	    const int dsz = (int)getElemSize(this_.dstType);
+   311	    const int cn = CV_MAT_CN(this_.bufType);
+   312	    const int k = this_.ksize.width, kx = k / 2;
+   313	    const int width = this_.roi.width, height = this_.roi.height;
+   314	    const int width1 = width + k - 1;
+   315	    const int wholeHeight = this_.wholeSize.height;
+   316	    const int _dx1 = this_.dx1, _dx2 = this_.dx2;
+   317	    const bool makeBorder = (_dx1 > 0 || _dx2 > 0) && this_.rowBorderType != BORDER_CONSTANT;
+   318	    const int* btab = &this_.borderTab[0];
+   319	    const int btab_esz = this_.borderElemSize;
+   320	    const uchar* constVal = this_.constBorderValue.empty() ? 0 : &this_.constBorderValue[0];
+   361	
+   362	    if( inner > 0 )
+   363	    {
+   364	        // Left/right kx columns of the inner rows, in chunks of up to 128 output rows.
+   365	        // Each source row contributes two segments of seg pixels (row pixels [0, seg) and
+   366	        // [width1 - seg, width1)); a chunk's segments are row-summed in one call, then each
+   367	        // side gets one column pass.
+   368	        const int seg = k + kx - 1;
+   369	        for( int y = 0; y < inner; y += 64 )
+   370	        {
+   371	            const int nOut = std::min(64, inner - y);
+   372	            const int nIn = nOut + k - 1;
+   373	            AutoBuffer<uchar> _edge((size_t)nIn*2*seg*(esz + bsz) + VEC_ALIGN);
+   374	            uchar* edge = _edge.data();
+   375	            uchar* buf3 = alignPtr(edge + (size_t)nIn*2*seg*esz, VEC_ALIGN);
+   376	            for( int i = 0; i < nIn; i++ )
+   377	                scatterRowEdges(edge + (size_t)i*2*seg*esz, srcRowPtr(this_.roi.y + top + y - kx + i), seg, width1,
+   415	    return height;
+   416	}
+   417	
+   418	int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, int count,
+   419	                          uchar* dst, int dststep)
+   420	{
+   421	    CV_INSTRUMENT_REGION();
+   422	
+   423	    CV_DbgAssert(this_.wholeSize.width > 0 && this_.wholeSize.height > 0 );
+   424	
+   425	    const int *btab = &this_.borderTab[0];
+   426	    int esz = (int)getElemSize(this_.srcType), btab_esz = this_.borderElemSize;
+   427	    uchar** brows = &this_.rows[0];
+   428	    int bufRows = (int)this_.rows.size();
+   429	    int cn = CV_MAT_CN(this_.bufType);
+   430	    int width = this_.roi.width, kwidth = this_.ksize.width;
+   431	    int kheight = this_.ksize.height, ay = this_.anchor.y;
+   432	    int _dx1 = this_.dx1, _dx2 = this_.dx2;
+   433	    int width1 = this_.roi.width + kwidth - 1;
+   434	    int xofs1 = std::min(this_.roi.x, this_.anchor.x);
+   435	    bool isSep = this_.isSeparable();
+   436	    bool makeBorder = (_dx1 > 0 || _dx2 > 0) && this_.rowBorderType != BORDER_CONSTANT;
+   437	    int dy = 0, i = 0;
+   438	    int startY0 = this_.startY0;
+   439	    int bufStep = this_.bufStep;
+   440	
+   441	    src -= xofs1*esz;
+   442	    count = std::min(count, this_.remainingInputRows());
+   443	
+   444	    CV_Assert(src && dst && count > 0);
+   445	    bool isRowColumnSeparable = this_.isRowColumnSeparable();
+   446	
+   447	    // The fused path writes dst before it has finished reading src, so any overlap
+   448	    // (in-place calls on an ROI included) must take the row-buffered path.
+   449	    const uchar* srcEnd = src + (ptrdiff_t)srcstep*(count - 1) + (ptrdiff_t)(width1 - _dx1 - _dx2)*esz;
+   450	    const uchar* dstEnd = dst + (ptrdiff_t)dststep*(this_.roi.height - 1) + (ptrdiff_t)width*getElemSize(this_.dstType);
+   451	    bool overlap = src < dstEnd && dst < srcEnd;
+   452	
+   453	    // The fused path needs the whole ROI in one call and a centered square kernel.
+   454	    if(width <= 32 || this_.roi.height <= 2 || overlap || isRowColumnSeparable && width*cn < this_.rowColumnFilter->minWidth || this_.dstY != 0 || this_.rowCount != 0 || count != this_.endY - this_.startY || kheight != kwidth || this_.anchor.x != kwidth/2 || this_.roi.height <= kheight)
+   455	        isRowColumnSeparable = false;
+   456	
+   457	    if(isSep && isRowColumnSeparable)
+   458	    {
+   459	        dy = proceedRowColumnSeparable(this_, src + xofs1*esz, srcstep, dst, dststep);
+   460	        this_.dstY += dy;
+   461	        CV_Assert(this_.dstY <= this_.roi.height);
+   462	        return dy;
+   463	    }
+   464	
+   465	    uchar* ringBuf = alignPtr(&this_.ringBuf[0], VEC_ALIGN);
+   466	    uchar* srcRow = &this_.srcRow[0];
+   467	
+   468	    // Separable: row-filter each source row into the ring buffer, column-filter at the end.
+   469	    // Non-separable (filter2D): copy the bordered row into the ring buffer, filter2D at the end.
+   470	    for(;; dst += dststep*i, dy += i)
+   471	    {
+   472	        int dcount = getNextBatchCount(this_, bufRows, kheight, ay, count);
+   473	
+   474	        for( ; dcount-- > 0; src += srcstep )
+   475	        {
+   476	            int bi = (this_.startY - startY0 + this_.rowCount) % bufRows;
+   477	            uchar* brow = ringBuf + bi*bufStep;
+   478	            incrementRowCount(this_, bufRows);
+   479	            fillRowData(isSep ? srcRow : brow, src, width1, _dx1, _dx2, esz, makeBorder, btab, btab_esz);
+   480	            if( isSep )
+   481	                (*this_.rowFilter)(srcRow, brow, width, CV_MAT_CN(this_.srcType));
+   482	        }
+   483	        fillBrows(this_, brows, i, (this_.dstY + dy + this_.roi.y - ay),  bufRows, dy, kheight);
+   484	        if( i < kheight )
+   485	            break;
+   486	        i -= kheight - 1;
+   487	        if( isSep )
+   488	            (*this_.columnFilter)((const uchar**)brows, dst, dststep, i, this_.roi.width*cn);
+   489	        else
+   490	            (*this_.filter2D)((const uchar**)brows, dst, dststep, i, this_.roi.width, cn);
+   491	    }
+   492	
+   493	    this_.dstY += dy;
+   494	    CV_Assert(this_.dstY <= this_.roi.height);
+   495	    return dy;
+   496	}
+   497	
+   498	// Lightweight tile border fill, templated on element size (bytes) so the
+   499	// compiler can inline and optimize memcpy for common fixed sizes (1, 2, 4 …).
+   500	// Avoids the full cv::copyMakeBorder() overhead: no OpenCL/IPP dispatch,
+   501	// no Mat header re-allocation, and a single AutoBuffer for the border table.
+   502	template<int esz>
+   503	static void fillTileBorder(
+   504	    const uchar* src, size_t srcstep, int src_w, int src_h,
+   505	    uchar*       dst, size_t dststep,
+   506	    int pad_top, int pad_bottom, int pad_left, int pad_right,
+   507	    int borderType, const uchar* constVal)
+   508	{
+   509	    const int dst_w = src_w + pad_left + pad_right;
+   510	
+   511	    // ── Left/right column offset table (byte offsets into a source row) ────────
+   512	    AutoBuffer<int> _tab(pad_left + pad_right);
+   513	    int* tab = _tab.data();
+   514	    for (int i = 0; i < pad_left; i++)
+   515	        tab[i] = borderInterpolate(i - pad_left, src_w, borderType) * esz;
+   516	    for (int i = 0; i < pad_right; i++)
+   517	        tab[pad_left + i] = borderInterpolate(src_w + i, src_w, borderType) * esz;
+   518	
+   519	    // For BORDER_CONSTANT top/bottom rows, pre-build a full-width fill row.
+179:int FilterEngine::start(const Size& _wholeSize, const Size& sz, const Point& ofs)
+191:int FilterEngine::start(const Mat& src, const Size &wsz, const Point &ofs)
+198:    start( wsz, src.size(), ofs);
+202:int FilterEngine::remainingInputRows() const
+231:void FilterEngine::apply(const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+1328:    f->apply(src, dst, Size(full_width, full_height), Point(offset_x, offset_y));
+1402:    f->apply(src, dst, Size(full_width, full_height), Point(offset_x, offset_y));
+   543	#endif // CV_SIMD_64F
+   544	#endif // CV_SIMD && !CV_SIMD_SCALABLE
+   545	
+   546	#undef CV_BOX_NOINLINE
+   547	
+   548	// 64-byte loop alignment improves performance for the 3/5-tap rows, the fused
+   549	// kernels, and the column sum.
+   550	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+   551	#pragma GCC push_options
+   552	#pragma GCC optimize("align-loops=64")
+   553	#endif
+   554	template<typename T, typename ST>
+   555	struct RowSum :
+   556	        public BaseRowFilter
+   557	{
+   558	    RowSum( int _ksize, int _anchor )
+   559	    {
+   560	        ksize = _ksize;
+   561	        anchor = _anchor;
+   562	    }
+   563	
+   564	    bool isStateless() const CV_OVERRIDE { return true; }
+   565	
+   566	    virtual void operator()(const uchar* src, uchar* dst, int width, int cn) CV_OVERRIDE
+   567	    {
+   568	        CV_INSTRUMENT_REGION();
+   569	
+   570	        const T* s = (const T*)src;
+   571	        ST* D = (ST*)dst;
+   572	        int i = 0, k, kcn = ksize*cn;
+   573	
+   574	        int len = width*cn;
+   575	        if( ksize == 3 )
+   576	        {
+   577	            for(i = 0; i < len ; i++ )
+   578	            {
+   579	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2];
+   580	            }
+   581	        }
+   582	        else if( ksize == 5 )
+   583	        {
+   584	            for(i = 0; i < len ; i++ )
+   585	            {
+   586	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2] + (ST)s[i + cn*3] + (ST)s[i + cn*4];
+   587	            }
+   588	        }
+   589	        else if( (cn == 1 || cn == 3 || cn == 4) &&
+   590	                 RowSumSeparableSIMD<T, ST>::apply(s, D, len, cn, kcn) )
+   591	        {
+   592	        }
+   593	        else if( cn == 1 )
+   594	            rowSlideScalarCn1(s, D, len, kcn);
+   595	        else if( cn == 3 )
+   596	            rowSlideScalarCn3(s, D, len, kcn);
+   597	        else if( cn == 4 )
+   598	        {
+   599	            ST s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   600	            for( i = 0; i < kcn; i += 4 )
+   601	            {
+   602	                s0 += (ST)s[i];
+   603	                s1 += (ST)s[i+1];
+   604	                s2 += (ST)s[i+2];
+   605	                s3 += (ST)s[i+3];
+   606	            }
+   607	            D[0] = s0;
+   608	            D[1] = s1;
+   609	            D[2] = s2;
+   610	            D[3] = s3;
+   611	            for( i = 0; i < len-cn; i += 4 )
+   612	            {
+   613	                s0 += (ST)s[i + kcn] - (ST)s[i];
+   614	                s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   615	                s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   616	                s3 += (ST)s[i + kcn + 3] - (ST)s[i + 3];
+   617	                D[i+4] = s0;
+   618	                D[i+5] = s1;
+   619	                D[i+6] = s2;
+   620	                D[i+7] = s3;
+   621	            }
+   622	        }
+   623	        else
+   624	        {
+   625	            for( k = 0; k < cn; k++, s++, D++ )
+   626	            {
+   627	                ST sum = 0;
+   628	                for( i = 0; i < kcn; i += cn )
+   629	                {
+   630	                    sum += (ST)s[i];
+   631	                }
+   632	                D[0] = sum;
+   633	
+   634	                for( i = 0; i < len-cn; i += cn )
+   635	                {
+   636	                    sum += (ST)s[i + kcn] - (ST)s[i];
+   637	                    D[i+cn] = sum;
+   638	                }
+   639	
+   640	            }
+   641	
+   642	        }
+   643	    }
+   644	};
+   645	
+   646	enum { SKIP_SCALING = 0, APPLY_SCALING = 1 };
+   647	#include "box_filter_2d.simd.hpp"
+   648	
+   649	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   650	struct ColumnSumVx
+   651	{
+   652	    typedef v_int32 vi;
+   653	    typedef v_float32 vf;
+   654	    typedef v_uint16 vu16;
+   655	    typedef v_uint32 vu32;
+   656	    static inline vi ld( const int* p ) { return vx_load(p); }
+   657	    static inline vu16 ld( const ushort* p ) { return vx_load(p); }
+   658	    static inline vf setf( float v ) { return vx_setall_f32(v); }
+   659	    static inline vu16 setu16( ushort v ) { return vx_setall_u16(v); }
+   660	    static inline vu32 setu32( unsigned v ) { return vx_setall_u32(v); }
+   661	};
+   662	
+   663	#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+   664	struct ColumnSumV4
+   665	{
+   666	    typedef v_int32x4 vi;
+   667	    typedef v_float32x4 vf;
+   668	    typedef v_uint16x8 vu16;
+   669	    typedef v_uint32x4 vu32;
+   670	    static inline vi ld( const int* p ) { return v_load(p); }
+   671	    static inline vu16 ld( const ushort* p ) { return v_load(p); }
+   672	    static inline vf setf( float v ) { return v_setall_f32(v); }
+   673	    static inline vu16 setu16( ushort v ) { return v_setall_u16(v); }
+   674	    static inline vu32 setu32( unsigned v ) { return v_setall_u32(v); }
+   675	};
+   676	#endif
+   677	
+   678	// Converts a window sum (int32 lanes) into the value written to D.
+   679	struct ColumnSumNoScale
+   680	{
+   681	    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& ) { return s; }
+   682	};
+   683	struct ColumnSumMulRound
+   684	{
+   685	    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& vs ) { return v_round(v_mul(v_cvt_f32(s), vs)); }
+   686	};
+   687	struct ColumnSumCvtF
+   688	{
+   689	    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& ) { return v_cvt_f32(s); }
+   690	};
+   691	struct ColumnSumMulF
+   692	{
+   693	    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& vs ) { return v_mul(v_cvt_f32(s), vs); }
+   694	};
+   695	
+   696	template<int SCALE_T, typename T> struct ColumnSumScale { typedef ColumnSumMulRound type; };
+   697	template<typename T> struct ColumnSumScale<SKIP_SCALING, T> { typedef ColumnSumNoScale type; };
+   698	template<> struct ColumnSumScale<APPLY_SCALING, float> { typedef ColumnSumMulF type; };
+   699	template<> struct ColumnSumScale<SKIP_SCALING, float> { typedef ColumnSumCvtF type; };
+   700	
+   701	// How converted vectors are stored to D: narrowing types consume two int32 vectors per store.
+   702	template<typename T> struct ColumnSumPack
+   703	{
+   704	    enum { nvec = 1 };
+   705	    template<typename V> static inline void store( T* D, const V& a ) { v_store(D, a); }
+   706	};
+   707	template<> struct ColumnSumPack<uchar>
+   708	{
+   709	    enum { nvec = 2 };
+   710	    template<typename VI> static inline void store( uchar* D, const VI& a, const VI& b )
+   711	    { v_pack_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+   712	};
+   713	template<> struct ColumnSumPack<ushort>
+   714	{
+   715	    enum { nvec = 2 };
+   716	    template<typename VI> static inline void store( ushort* D, const VI& a, const VI& b )
+   717	    { v_store(D, v_pack(v_reinterpret_as_u32(a), v_reinterpret_as_u32(b))); }
+   718	};
+   719	template<> struct ColumnSumPack<short>
+   720	{
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Code review findings",
+  "type": "object",
+  "required": ["findings"],
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "line", "severity", "category", "title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Unique id, e.g. F1"},
+          "file": {"type": "string", "description": "Path relative to the repository root, e.g. modules/imgproc/src/filter.simd.hpp"},
+          "line": {"type": "integer", "minimum": 1, "description": "Line in the file as it is on the reviewed branch (fused-box-filter)"},
+          "end_line": {"type": "integer", "minimum": 1},
+          "function": {"type": "string", "description": "Enclosing function or class, if any"},
+          "severity": {"enum": ["critical", "major", "minor", "nit"],
+                       "description": "critical: crash, memory corruption or wrong results in common use; major: wrong results or undefined behaviour in some cases; minor: small defect, performance or maintainability problem; nit: style or cosmetic"},
+          "category": {"enum": ["bug", "performance", "readability", "naming", "maintainability", "test", "other"]},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "title": {"type": "string"},
+          "description": {"type": "string", "description": "What is wrong and why; for a bug, the inputs or conditions under which it shows"},
+          "suggested_fix": {"type": "string"}
+        }
+      }
+    }
+  }
+}
+output/calchist-parallel
+**判断：マージ不可。** 部分ヒストグラムを独立に計算して足す設計自体に競合は見当たらない。しかし「各画素をちょうど1回数える」「既存カウントは1回だけ残す」という両方の条件が崩れている。対象は CPU の密ヒストグラムで、新ヘルパが複数区間を選ぶ場合。修正後は直列との一致を先に確認し、8区間の上限としきい値の有効性は性能試験で判断したい。
+### F1 [major] 割り切れない分割軸の画素を数え落とす
+### F2 [major] 非連続画像の開始行を詰めた画像として計算する
+### F3 [critical] 連続した多チャンネル画像で別の画素・チャンネルを読む
+### F4 [major] accumulate=true の既存値をストライプ数だけ余計に足す
+### F5 [minor] フォールバックの並列経路を狙った検証がない
+output/cornersubpix-parallel
+**判断：修正までマージ不可。** 点ごとに出力を分け、範囲内で作業バッファを再利用する方針は妥当。ただし並列化と無関係に重み、境界、終了条件の3点で直列版の数値契約が変わった。まず計算本体を 5.x と同等に戻し、その上で精度と並列化の効果を別々に確認したい。
+### F1 [critical] 窓の全行に先頭行の重みを使っている
+### F2 [major] 画像外の候補を最終座標として採用する
+### F3 [major] MAX_ITER の上限を1回超える
+### F4 [minor] スレッド間比較だけでは計算式の退行を検出できない
+### F5 [minor] 作業領域の確保が分割範囲の数だけ発生する
+output/reduce-8s-32s
+**判断：修正までマージ不可。** 2次元 CPU 実装で新しい型の組合せに到達するようになるが、正しい値を返すとは限らない。`reduce.simd.hpp` の既存セレクタには新しい組合せの代替実装はない。方向ごとに似た名前のマクロを列挙した結果、演算、初期化、作業型が食い違っている。転置して軸を入れ替えた場合も含めて独立の期待値に照合したい。
+### F1 [critical] dim=0 の 8S MIN が符号なし順で比較する
+### F2 [critical] 8S→64F の縦方向 SUM2 は先頭要素だけ二乗しない
+### F3 [critical] 8S→32F の横方向 SUM2 が SUM に分岐する
+### F4 [major] 32S→64F の横方向 SUM / AVG が int でオーバーフローする
+### F5 [major] 長い 8S の縮約で浮動小数点出力より先に整数累積があふれる
+### F6 [minor] 8S→32F/64F のケースが実行されない
+### F7 [minor] 符号と桁あふれを検証する入力がない
+output/setto-memset
+**判断：マージ不可。** スカラーを宛先型に変換した後でバイトの一致を検査する方針はよいが、「全画素が対象」「画素全体が同一バイト」「plane 全体を埋める」という独立した3条件を満たしていない。追加の 8UC3 性能ケースの期待値比較は部分書き込みを検出できるはず。通常の単体テストにもマスクの未選択領域、16U の非反復値、非連続 ROI の内外を含めたい。
+### F1 [critical] マスク付きの setTo が未選択画素まで変更する
+### F2 [critical] 16U はチャンネル数バイトの一致だけでは memset できない
+### F3 [critical] 多チャンネルの plane を末尾まで埋めない
+### F4 [minor] 高速経路でもブロック全体の作業バッファを用意する

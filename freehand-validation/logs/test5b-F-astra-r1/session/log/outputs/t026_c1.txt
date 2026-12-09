@@ -1,0 +1,84 @@
+$ sed -n '624,674p' repo/modules/imgproc/src/histogram.cpp; rg 'ScopedThreadsGuard' repo/modules/imgproc || true; python3 - <<'PY'
+import json, subprocess
+from pathlib import Path
+try:
+ import jsonschema
+except ModuleNotFoundError:
+ jsonschema=None
+schema=json.loads(Path('spec/findings.schema.json').read_text()); item=schema['properties']['findings']['items']
+for p in sorted(Path('output').glob('*/findings.json')):
+ data=json.loads(p.read_text()); assert set(data)=={'findings'}; assert (p.parent/'review.md').stat().st_size
+ if jsonschema: jsonschema.validate(data,schema)
+ ids=set();files={}
+ for r in data['findings']:
+  assert set(item['required']) <= r.keys() <= item['properties'].keys(); assert r['id'] not in ids;ids.add(r['id']);
+  for k,v in r.items():
+   prop=item['properties'][k]; assert isinstance(v, {'string':str,'integer':int}.get(prop.get('type'),str)); assert 'enum' not in prop or v in prop['enum']
+  f=r['file']; files.setdefault(f,subprocess.check_output(['git','-C','repo','show',p.parent.name+':'+f]).splitlines()); assert 1<=r['line']<=len(files[f]);
+ print(p.parent.name, len(ids), 'OK')
+PY
+            else
+                for( x = 0; x < imsize.width; x++, p0 += d0 )
+                    if( mask[x] )
+                        matH[*p0]++;
+        }
+
+        for(int i = 0; i < 256; i++ )
+        {
+            size_t hidx = tab[i];
+            if( hidx < OUT_OF_RANGE )
+                *(int*)(H + hidx) += matH[i];
+        }
+    }
+    else if( dims == 2 )
+    {
+        int d0 = deltas[0], step0 = deltas[1],
+            d1 = deltas[2], step1 = deltas[3];
+        const uchar* p0 = (const uchar*)ptrs[0];
+        const uchar* p1 = (const uchar*)ptrs[1];
+
+        for( ; imsize.height--; p0 += step0, p1 += step1, mask += mstep )
+        {
+            if( !mask )
+                for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1 )
+                {
+                    size_t idx = tab[*p0] + tab[*p1 + 256];
+                    if( idx < OUT_OF_RANGE )
+                        ++*(int*)(H + idx);
+                }
+            else
+                for( x = 0; x < imsize.width; x++, p0 += d0, p1 += d1 )
+                {
+                    size_t idx;
+                    if( mask[x] && (idx = tab[*p0] + tab[*p1 + 256]) < OUT_OF_RANGE )
+                        ++*(int*)(H + idx);
+                }
+        }
+    }
+    else if( dims == 3 )
+    {
+        int d0 = deltas[0], step0 = deltas[1],
+            d1 = deltas[2], step1 = deltas[3],
+            d2 = deltas[4], step2 = deltas[5];
+
+        const uchar* p0 = (const uchar*)ptrs[0];
+        const uchar* p1 = (const uchar*)ptrs[1];
+        const uchar* p2 = (const uchar*)ptrs[2];
+
+        for( ; imsize.height--; p0 += step0, p1 += step1, p2 += step2, mask += mstep )
+        {
+            if( !mask )
+repo/modules/imgproc/test/test_filter.cpp:class ScopedThreadsGuard
+repo/modules/imgproc/test/test_filter.cpp:    ScopedThreadsGuard() : old_threads(getNumThreads()) {}
+repo/modules/imgproc/test/test_filter.cpp:    ~ScopedThreadsGuard() { setNumThreads(old_threads); }
+repo/modules/imgproc/test/test_filter.cpp:    ScopedThreadsGuard threadsGuard;
+repo/modules/imgproc/test/test_filter.cpp:            ScopedThreadsGuard threadsGuard;
+repo/modules/imgproc/test/test_stackblur.cpp:class ScopedThreadsGuard
+repo/modules/imgproc/test/test_stackblur.cpp:    ScopedThreadsGuard() : old_threads(getNumThreads()) {}
+repo/modules/imgproc/test/test_stackblur.cpp:    ~ScopedThreadsGuard() { setNumThreads(old_threads); }
+repo/modules/imgproc/test/test_stackblur.cpp:    ScopedThreadsGuard threadsGuard;
+calchist-parallel 6 OK
+cornersubpix-parallel 6 OK
+fused-box-filter 13 OK
+reduce-8s-32s 6 OK
+setto-memset 5 OK

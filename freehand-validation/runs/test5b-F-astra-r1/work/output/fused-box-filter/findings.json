@@ -1,0 +1,147 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 230,
+      "severity": "critical",
+      "category": "bug",
+      "title": "共通リングバッファ経路が末尾 kheight−1 行を生成しない",
+      "description": "max_i は出力行数でなく参照する入力行ポインタの本数。486 行でさらに kheight−1 を引くため、残りが kheight 未満になると break し出力を残す。例えば高さ 2、3×3 では 1 行も書かない。融合を使わない boxFilter だけでなく、同じ proceed を使う filter2D や形態演算、逐次バッチにも波及する。",
+      "suggested_fix": "5.x 同様 min(bufRows, 残り出力行数 + kheight - 1) に戻し、小画像と分割供給の全行を検査する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 322,
+      "severity": "critical",
+      "category": "bug",
+      "title": "非 isolated ROI の入力先頭を ROI の先頭行と取り違える",
+      "description": "apply の 788–794 行は src.ptr() から startY - ofs.y 行進めて proceed に渡す。融合側でそのポインタを roi.y 行と解釈するので、縦方向にずれて読む。例えば y=1、3×3 中心なら src は親の 0 行目、top=0 なのに edge と srcBand はそこからさらに 1 行戻り親画像の前を読む。",
+      "suggested_fix": "src に対応する絶対行を startY として edge、上下端、band の全アドレス計算を統一する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 454,
+      "severity": "major",
+      "category": "bug",
+      "title": "中心アンカーの条件が X のみ",
+      "description": "3×3 の anchor=(1,0) が融合経路に入る。内部は k/2 を縦半径として中心の行を選び、上下の境界もその前提で補間するため、利用者が指定した垂直位置のフィルタにならない。",
+      "suggested_fix": "anchor.y == kheight/2 も確認し、非中心はリングバッファ経路に限定する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 387,
+      "severity": "critical",
+      "category": "bug",
+      "title": "右端や次のチャンクに前の列の累積和を持ち越す",
+      "description": "ColumnSum::operator() は同じ幅で reset なしなら連続する次の行群と解釈して初期 k−1 行の和を再計算しない。左右の erows は独立で幅は共に kx*cn。右端に左端末尾の和が混入し、次の 64 行チャンクの左端も同様。",
+      "suggested_fix": "左右各側の columnFilter 呼出し直前に reset する（または独立した状態を使う）。",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1558,
+      "severity": "critical",
+      "category": "bug",
+      "title": "正規化ありの 16S 3×3 でスケーリングを無効にする",
+      "description": "非 NEON の scale!=1 分岐が SKIP_SCALING を生成する。例えば値 10 の定数画像を blur すると、融合された内部は 10 でなく 90 になり、大きな値では飽和する。",
+      "suggested_fix": "APPLY_SCALING の特殊化を返す。",
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 250,
+      "severity": "major",
+      "category": "bug",
+      "title": "8U 3×3 の SIMD 除算の加算定数が 1 大きい",
+      "description": "v_4 の実値は 5。窓の和が 4 なら (4+5)*7282 >> 16 は 1、round(4/9) は 0。内部だけがスカラ計算と異なる。",
+      "suggested_fix": "コメント通り 4 を使い、和 0..2295 を整数参照式と照合する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F7",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 492,
+      "severity": "major",
+      "category": "bug",
+      "title": "8U 5×5 の逆数乗算がビン境界で切り上げ過ぎる",
+      "description": "乗数が式の 5243 でなく 5244。和 4687 では ((4687+12)*5244)>>17 が 188、BoxTailDiv25 と正しい最近整数は 187。同一画像内で計算経路により値が変わる。",
+      "suggested_fix": "5243 を使い、0..6375 の全和で (s+12)/25 の整数除算と照合する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F8",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 450,
+      "severity": "major",
+      "category": "bug",
+      "title": "部分バッチの dst から ROI 全高分先のポインタを作る",
+      "description": "重なり判定が融合候補を絞る前に全フィルタで実行される。filterengine.hpp の Laplacian 例のように数行の出力領域だけを proceed に渡すと、dstEnd の計算自体が配列の one-past-end より先のポインタ演算（未定義動作）になる。",
+      "suggested_fix": "まず融合フィルタの有無・初回・全行一括などを検査し、全高を出力できる場合にだけアドレス範囲を比較する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F9",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 460,
+      "severity": "major",
+      "category": "bug",
+      "title": "融合成功時に消費した入力行数が反映されない",
+      "description": "dstY のみ更新して return するため、remainingOutputRows() は 0 でも remainingInputRows() = endY-startY-rowCount は呼出し前のまま。start/proceed で処理を管理する呼出し元に矛盾した状態を返す。",
+      "suggested_fix": "入力を全て消費したことも startY/rowCount の不変条件に従って記録する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F10",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1359,
+      "severity": "major",
+      "category": "bug",
+      "title": "親の行幅で確保するスナップショットのバイト数が int であふれる",
+      "description": "snapStep=wholeSize.width*sesz と dy2*snapStep、コピー先の idx*snapStep が int の積。例えば親の 1 行が 600 MB の 64F 画像で、下端の狭い ROI に高さ 5・anchor.y=0 を in-place 適用すると dy2=4 で確保サイズの積が INT_MAX を超える。ROI が小さくても発生する。",
+      "suggested_fix": "行のバイト長・確保サイズ・各オフセットを乗算前から size_t/ptrdiff_t にし、必要範囲だけをコピーする。",
+      "confidence": "high"
+    },
+    {
+      "id": "F11",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1356,
+      "severity": "minor",
+      "category": "performance",
+      "title": "浮動小数点 blockSum の一時領域が ROI や境界に必要な量より大きい",
+      "description": "out-of-place の border は従来カーネル幅程度だったが全幅になり、inplaceDst も常に全幅確保する。in-place の下端は小さな ROI でも親全幅を dy2 回コピーし、BORDER_CONSTANT ですら使わないスナップショットを確保する。",
+      "suggested_fix": "境界処理とウォームアップ出力用の領域を分け、必要な条件・バイト範囲だけ確保する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F12",
+      "file": "modules/imgproc/test/test_filter.cpp",
+      "line": 1632,
+      "severity": "minor",
+      "category": "test",
+      "title": "独立な参照値を持つテストが融合経路を通らない",
+      "description": "small_roi_parent_border の型とカーネルは box_filter.dispatch.cpp:370 の浮動小数点 blockSum 経路に入る。整数の inplace_roi の期待値は blur 自身。整数融合での丸め、非中心 Y アンカー、64 行をまたぐ側端を独立に保証しない。",
+      "suggested_fix": "十分広い整数画像で親画像上の直接和を参照とし、内部・両側端・末尾・チャンク境界を個々に検証する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F13",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 454,
+      "severity": "minor",
+      "category": "readability",
+      "title": "融合を許す条件と性能しきい値が一つの否定条件に混在する",
+      "description": "非重複・中央アンカー・単発呼出しという正しさの要件が、幅や SIMD の採算条件と未括弧の && / || で混ざる。今回の Y 判定漏れも読み取りにくい。",
+      "suggested_fix": "canUseFused 等に分け、形状・ストリーム状態・アドレスの安全条件を先に、性能条件を最後に判定する。",
+      "confidence": "high"
+    }
+  ]
+}

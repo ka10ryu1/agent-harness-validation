@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 987,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "割り切れない分割軸の画素を数え落とす",
+      "description": "各区間の長さが常に floor(splitDim / nstripes) なので余りがどの区間にも属さない。例：高さ513のROIを2分割すると [0,256), [256,512) で512行目が欠落する。連続画像を横に分割した場合も同様。",
+      "suggested_fix": "end を (int64)(s + 1) * splitDim / nstripes から求める。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 998,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "非連続画像の開始行を詰めた画像として計算する",
+      "description": "histPrepareImages の deltas[2*i+1] は行末の余白（要素数）。ここで幅×チャンネル数だけを行長とするため、余白のあるROIの第2区間以降が本来より前から読み、別の画素を数える。マスクの開始位置は実ステップなので画素との対応もずれる。",
+      "suggested_fix": "画像ごとに (width * deltas[2*i] + deltas[2*i+1]) * esz1 を十分な幅の整数で計算する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1008,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "連続した多チャンネル画像で別の画素・チャンネルを読む",
+      "description": "連続画像は178–182行で一列に畳まれる。start は画素数だが開始ポインタを start * esz1 バイトしか進めない。例えば CV_8UC3 の色ヒストグラムでは必要なオフセットの1/3で、後続区間が先行画素と重なるうえ選択チャンネルまで変わり得る。",
+      "suggested_fix": "各入力の画素ストライド deltas[2*i] を掛ける。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1014,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "accumulate=true の既存値をストライプ数だけ余計に足す",
+      "description": "hist は1063行で既存のカウントを整数化したもの。各 clone に既存値 H が入り、それを元の H に足すので、S 分割なら結果は H + 新規カウントではなく (S+1)*H + 新規カウント。全ゼロのマスクでも結果が増える。",
+      "suggested_fix": "部分ヒストグラムは同じ形・型のゼロで初期化し、既存値は最終加算先にのみ残す。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 982,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "フォールバックの並列経路を狙った検証がない",
+      "description": "小画像、ビン数が多い場合、先行する IPP/HAL 経路では不具合のある分割に入らない。差分にこの経路に向けた正解値テストがない。",
+      "suggested_fix": "十分大きな奇数寸法・少数ビン・複数スレッドで、連続多チャンネル、パディングありROI、mask、非ゼロ初期値を直列結果と比較する。値の異なるチャンネルを使い、総和だけでなく全ビンを調べる。"
+    }
+  ]
+}

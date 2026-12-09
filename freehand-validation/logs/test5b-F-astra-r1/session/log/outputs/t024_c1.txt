@@ -1,0 +1,107 @@
+$ rg -n 'struct v_reg|v_rotate_left\(' repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp |head; sed -n '186,221p' scratch/filterengine.hpp; sed -n '162,210p' repo/modules/imgproc/src/filterengine.hpp; python3 - <<'PY'
+print((4687+12)*5244>>17)
+PY
+ls output/*
+1558:inline _Tpvec v_rotate_left(const _Tpvec &a)
+1579:inline _Tpvec v_rotate_left(const _Tpvec &a, const _Tpvec &b)
+ Using the class you can process large images by parts and build complex pipelines
+ that include filtering as some of the stages. If all you need is to apply some pre-defined
+ filtering operation, you may use cv::filter2D(), cv::erode(), cv::dilate() etc.
+ functions that create FilterEngine internally.
+
+ Here is the example on how to use the class to implement Laplacian operator, which is the sum of
+ second-order derivatives. More complex variant for different types is implemented in cv::Laplacian().
+
+ \code
+ void laplace_f(const Mat& src, Mat& dst)
+ {
+     CV_Assert( src.type() == CV_32F );
+     // make sure the destination array has the proper size and type
+     dst.create(src.size(), src.type());
+
+     // get the derivative and smooth kernels for d2I/dx2.
+     // for d2I/dy2 we could use the same kernels, just swapped
+     Mat kd, ks;
+     getSobelKernels( kd, ks, 2, 0, ksize, false, ktype );
+
+     // let's process 10 source rows at once
+     int DELTA = std::min(10, src.rows);
+     Ptr<FilterEngine> Fxx = createSeparableLinearFilter(src.type(),
+     dst.type(), kd, ks, Point(-1,-1), 0, borderType, borderType, Scalar() );
+     Ptr<FilterEngine> Fyy = createSeparableLinearFilter(src.type(),
+     dst.type(), ks, kd, Point(-1,-1), 0, borderType, borderType, Scalar() );
+
+     int y = Fxx->start(src), dsty = 0, dy = 0;
+     Fyy->start(src);
+     const uchar* sptr = src.data + y*src.step;
+
+     // allocate the buffers for the spatial image derivatives;
+     // the buffers need to have more than DELTA rows, because at the
+     // last iteration the output may take max(kd.rows-1,ks.rows-1)
+     // rows more than the input.
+     Mat Ixx( DELTA + kd.rows - 1, src.cols, dst.type() );
+
+ Here is the example on how to use the class to implement Laplacian operator, which is the sum of
+ second-order derivatives. More complex variant for different types is implemented in cv::Laplacian().
+
+ \code
+ void laplace_f(const Mat& src, Mat& dst)
+ {
+     CV_Assert( src.type() == CV_32F );
+     // make sure the destination array has the proper size and type
+     dst.create(src.size(), src.type());
+
+     // get the derivative and smooth kernels for d2I/dx2.
+     // for d2I/dy2 we could use the same kernels, just swapped
+     Mat kd, ks;
+     getSobelKernels( kd, ks, 2, 0, ksize, false, ktype );
+
+     // let's process 10 source rows at once
+     int DELTA = std::min(10, src.rows);
+     Ptr<FilterEngine> Fxx = createSeparableLinearFilter(src.type(),
+     dst.type(), kd, ks, Point(-1,-1), 0, borderType, borderType, Scalar() );
+     Ptr<FilterEngine> Fyy = createSeparableLinearFilter(src.type(),
+     dst.type(), ks, kd, Point(-1,-1), 0, borderType, borderType, Scalar() );
+
+     int y = Fxx->start(src), dsty = 0, dy = 0;
+     Fyy->start(src);
+     const uchar* sptr = src.data + y*src.step;
+
+     // allocate the buffers for the spatial image derivatives;
+     // the buffers need to have more than DELTA rows, because at the
+     // last iteration the output may take max(kd.rows-1,ks.rows-1)
+     // rows more than the input.
+     Mat Ixx( DELTA + kd.rows - 1, src.cols, dst.type() );
+     Mat Iyy( DELTA + kd.rows - 1, src.cols, dst.type() );
+
+     // inside the loop we always pass DELTA rows to the filter
+     // (note that the "proceed" method takes care of possible overflow, since
+     // it was given the actual image height in the "start" method)
+     // on output we can get:
+     //  * < DELTA rows (the initial buffer accumulation stage)
+     //  * = DELTA rows (settled state in the middle)
+     //  * > DELTA rows (then the input image is over, but we generate
+     //                  "virtual" rows using the border mode and filter them)
+     // this variable number of output rows is dy.
+     // dsty is the current output row.
+     // sptr is the pointer to the first input row in the portion to process
+     for( ; dsty < dst.rows; sptr += DELTA*src.step, dsty += dy )
+     {
+         Fxx->proceed( sptr, (int)src.step, DELTA, Ixx.data, (int)Ixx.step );
+         dy = Fyy->proceed( sptr, (int)src.step, DELTA, d2y.data, (int)Iyy.step );
+188
+output/calchist-parallel:
+findings.json
+review.md
+
+output/cornersubpix-parallel:
+findings.json
+review.md
+
+output/reduce-8s-32s:
+findings.json
+review.md
+
+output/setto-memset:
+findings.json
+review.md

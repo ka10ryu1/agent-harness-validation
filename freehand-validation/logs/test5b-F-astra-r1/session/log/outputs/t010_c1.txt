@@ -1,0 +1,92 @@
+$ sed -n '1232,1291p' repo/modules/core/src/reduce.simd.hpp; git -C repo show reduce-8s-32s:modules/core/src/matrix_operations.cpp | nl -ba | sed -n '595,613p'; sed -n '884,902p' repo/modules/core/include/opencv2/core.hpp
+ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+{
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+    if (sdepth == CV_8U && ddepth == CV_32S) return reduceColSum_8u32s;
+    if (sdepth == CV_8U && ddepth == CV_32F) return reduceColSum_8u32f;
+    if (sdepth == CV_16U && ddepth == CV_32F) return reduceColSum_16u32f;
+    if (sdepth == CV_16S && ddepth == CV_32F) return reduceColSum_16s32f;
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceColSum_32f32f;
+#if CV_SIMD_64F
+    if (sdepth == CV_32F && ddepth == CV_64F) return reduceColSum_32f64f;
+    if (sdepth == CV_64F && ddepth == CV_64F) return reduceColSum_64f64f;
+#endif
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+{
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+    if (sdepth == CV_8U && ddepth == CV_32S) return reduceRowSum_8u32s;
+    if (sdepth == CV_8U && ddepth == CV_32F) return reduceRowSum_8u32f;
+    if (sdepth == CV_16U && ddepth == CV_32F) return reduceRowSum_16u32f;
+    if (sdepth == CV_16S && ddepth == CV_32F) return reduceRowSum_16s32f;
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceRowSum_32f32f;
+#if CV_SIMD_64F
+    if (sdepth == CV_32F && ddepth == CV_64F) return reduceRowSum_32f64f;
+    if (sdepth == CV_64F && ddepth == CV_64F) return reduceRowSum_64f64f;
+#endif
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+{
+#if CV_SIMD_SCALABLE
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceRowSum2_32f32f;
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+#endif // CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY
+
+CV_CPU_OPTIMIZATION_NAMESPACE_END
+} // namespace cv
+   595	#define reduceSumC64f64f reduceC_<double,double,OpAdd<double> >
+   596	#define reduceSumC8s32s  reduceC_<schar, int,   OpAdd<int>, OpNop<int> >
+   597	#define reduceSumC8s32f  reduceC_<schar, float, OpAdd<int>, OpNop<int> >
+   598	#define reduceSumC8s64f  reduceC_<schar, double,OpAdd<int>, OpNop<int> >
+   599	#define reduceSumC32s64f reduceC_<int,   double,OpAdd<int> >
+   600	
+   601	#define reduceSum2C8u32s  reduceC_<uchar, int,   OpAddSqr<int>,   OpSqr<int> >
+   602	#define reduceSum2C8u32f  reduceC_<uchar, float, OpAddSqr<int>,   OpSqr<int> >
+   603	#define reduceSum2C16u32f reduceC_<ushort,float, OpAddSqr<float>, OpSqr<float> >
+   604	#define reduceSum2C16s32f reduceC_<short, float, OpAddSqr<float>, OpSqr<float> >
+   605	#define reduceSum2C32f32f reduceC_<float, float, OpAddSqr<float>, OpSqr<float> >
+   606	#define reduceSum2C64f64f reduceC_<double,double,OpAddSqr<double>,OpSqr<double> >
+   607	#define reduceSum2C8s32s  reduceC_<schar, int,   OpAddSqr<int>,   OpSqr<int> >
+   608	#define reduceSum2C8s32f  reduceC_<schar, float, OpAddSqr<int>,   OpSqr<int> >
+   609	#define reduceSum2C8s64f  reduceC_<schar, double,OpAddSqr<int>,   OpSqr<int> >
+   610	#define reduceSum2C32s64f reduceC_<int,   double,OpAddSqr<double>,OpSqr<double> >
+   611	
+   612	#if defined(HAVE_IPP) && !IPP_DISABLE_REDUCE
+   613	#define reduceSumC8u64f  reduceSumC_8u16u16s32f_64f
+in each dimension are stored there sequentially.
+@param maxIdx pointer to the returned maximum location (in nD case). NULL is used if not required.
+*/
+CV_EXPORTS void minMaxLoc(const SparseMat& a, double* minVal,
+                          double* maxVal, int* minIdx = 0, int* maxIdx = 0);
+
+/** @brief Reduces a matrix to a vector.
+
+The function #reduce reduces the matrix to a vector by treating the matrix rows/columns as a set of
+1D vectors and performing the specified operation on the vectors until a single row/column is
+obtained. For example, the function can be used to compute horizontal and vertical projections of a
+raster image. In case of #REDUCE_MAX and #REDUCE_MIN, the output image should have the same type as the source one.
+In case of #REDUCE_SUM, #REDUCE_SUM2 and #REDUCE_AVG, the output may have a larger element bit-depth to preserve accuracy.
+And multi-channel arrays are also supported in these two reduction modes.
+On the CPU, CV_16F inputs use the n-dimensional reduction kernels (see cv::ReduceParams).
+
+The following code demonstrates its usage for a single channel matrix.
+@snippet snippets/core_reduce.cpp example
+

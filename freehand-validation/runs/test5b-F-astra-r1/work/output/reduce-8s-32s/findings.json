@@ -1,0 +1,70 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 512,
+      "severity": "critical",
+      "category": "bug",
+      "title": "8S の dim=0 の最小値を符号なしで比較する",
+      "description": "作業型は OpMin<uchar>::rtype。列 [-1,1] は [255,1] として比較され、-1 でなく 1 を返す。",
+      "suggested_fix": "OpMin<schar> を使う。",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 1058,
+      "severity": "critical",
+      "category": "bug",
+      "title": "8S→32F の dim=1 の SUM2 が単なる SUM",
+      "description": "reduceSum2C8s32f でなく reduceSumC8s32f にディスパッチする。例えば行 [-2,3] の結果は 13 ではなく 1。",
+      "suggested_fix": "二乗和の関数を選ぶ。",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 496,
+      "severity": "critical",
+      "category": "bug",
+      "title": "8S→64F の dim=0 の SUM2 で先頭行を二乗しない",
+      "description": "ReduceR_Invoker は先頭行に opInit のみを適用する。OpNop では列 [-2,3] が 4+9 でなく -2+9 になり、1 行だけなら負の二乗和さえ返す。",
+      "suggested_fix": "二乗の初期化子を指定し、後続の加算と同じ広い作業型を使う。",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 599,
+      "severity": "major",
+      "category": "bug",
+      "title": "32S→64F の dim=1 の SUM/AVG が int 内であふれる",
+      "description": "出力は double でも ReduceC_Invoker の累積型は OpAdd<int>::rtype。行 [INT_MAX,1] は double で正確に表現できるが、a+b の時点で符号付きオーバーフロー（未定義動作）。AVG の後段のスケーリングでも救えない。",
+      "suggested_fix": "dim=0 と同様 OpAdd<double> にする。",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 494,
+      "severity": "major",
+      "category": "bug",
+      "title": "8S の長い軸では浮動小数点出力でも int の中間和があふれる",
+      "description": "SUM2 の OpAddSqr<int> は -128 が 131072 個で 2^31 に達する（例：609 行の dim=1、64F 出力）。SUM でも -128 が 16777217 個なら int の下限未満。途中結果があふれると出力先の型や saturate_cast の前に未定義動作になる。",
+      "suggested_fix": "両軸で十分広い累積型を選び、整数出力の範囲外変換と AVG のスケーリングも別途扱う。",
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "file": "modules/core/test/test_mat.cpp",
+      "line": 318,
+      "severity": "minor",
+      "category": "test",
+      "title": "8S 浮動小数点出力と符号・累積幅の境界を試していない",
+      "description": "checkDim が呼ぶ 8S 出力先は 8S と 32S のみ。入力も 255 行で [0,100) に限定され、符号なし MIN や大きな 32S 和も検出不能。16U/16S の同型出力を support に追加したが対応する checkCase もない。",
+      "suggested_fix": "両軸・全追加型を列挙し、負値・INT_MAX・長い軸で検証する。8S 参照には schar、浮動小数点の許容誤差には符号のない大きさ（abs）を使う。",
+      "confidence": "high"
+    }
+  ]
+}

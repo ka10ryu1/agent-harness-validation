@@ -1,0 +1,32 @@
+$ python3 - <<'PY'
+import struct, math
+f=lambda x: struct.unpack('f',struct.pack('f',x))[0]
+for hi in range(3,512):
+ for m in range(2,32):
+  for v in range(1,hi):
+   d=v*(m/hi); s=f(v*f(m/hi));
+   if int(d)!=int(s): print(hi,m,v,d,s);quit()
+PY
+rg -n 'calcHist_8u|calcHist\(' repo/modules/imgproc/test/test_histograms.cpp |tail -18; rg -n 'calcHist' repo/modules/imgproc/perf/perf_histogram.cpp | head -25
+22 26 11 13.0 12.999999046325684
+62:    cv::calcHist(&m, n_images, channels, mask, hist1, dims, hist_size, ranges1);
+63:    cv::calcHist(&m, n_images, channels, mask, hist2, dims, hist_size, ranges2);
+66:    cv::calcHist(&m, n_images, channels, mask, hist1_opt, dims, hist_size, ranges1);
+67:    cv::calcHist(&m, n_images, channels, mask, hist2_opt, dims, hist_size, ranges2);
+87:    EXPECT_NO_THROW(cv::calcHist(&img, 1, channels, noArray(), hist, 1, hist_size, ranges, true));
+89:    EXPECT_THROW(cv::calcHist(NULL, 1, channels, noArray(), hist, 1, hist_size, ranges, true), cv::Exception);
+90:    EXPECT_THROW(cv::calcHist(&img, 0, channels, noArray(), hist, 1, hist_size, ranges, true), cv::Exception);
+91:    EXPECT_THROW(cv::calcHist(&img, 1, NULL, noArray(), hist, 2, hist_size, ranges, true), cv::Exception);
+92:    EXPECT_THROW(cv::calcHist(&img, 1, channels, noArray(), noArray(), 1, hist_size, ranges, true), cv::Exception);
+93:    EXPECT_THROW(cv::calcHist(&img, 1, channels, noArray(), hist, -1, hist_size, ranges, true), cv::Exception);
+94:    EXPECT_THROW(cv::calcHist(&img, 1, channels, noArray(), hist, 1, NULL, ranges, true), cv::Exception);
+95:    EXPECT_THROW(cv::calcHist(&imgInt, 1, channels, noArray(), hist, 1, hist_size, NULL, true), cv::Exception);
+97:    EXPECT_NO_THROW(cv::calcHist(&img, 1, channels, noArray(), hist, 1, hist_size, NULL, true));
+122:    cv::calcHist(&images_u, 1, channels, noArray(), histogram_u, 1, hist_size, ranges);
+138:    cv::calcHist(&images_u, 1, channels, noArray(), histogram_u, 1, hist_size, ranges);
+15:PERF_TEST_P(Size_Source, calcHist1d,
+38:        calcHist(&source, numberOfImages, channels, Mat(), hist, dims, histSize, ranges);
+44:PERF_TEST_P(Size_Source, calcHist2d,
+66:        calcHist(&source, numberOfImages, channels, Mat(), hist, dims, histSize, ranges);
+72:PERF_TEST_P(Size_Source, calcHist3d,
+94:        calcHist(&source, numberOfImages, channels, Mat(), hist, dims, histSize, ranges);

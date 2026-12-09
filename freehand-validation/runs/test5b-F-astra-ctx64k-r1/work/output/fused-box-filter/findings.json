@@ -1,0 +1,136 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 230,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "共通の行バッファ経路が下端の kheight−1 行を出力しない",
+      "description": "fillBrows が用意するのは残り出力行数までだが、486行で入力行数からさらに kheight−1 を引く。最後の kheight−1 行では i < kheight となって終了する。例えば高さ2のROIに縦3タップなら1行も出ない。apply は戻り値を検査しないため未書き込みの宛先が返る。boxFilter の in-place・狭幅だけでなく同じ proceed を使う filter2D、モルフォロジー等にも及ぶ。",
+      "suggested_fix": "旧式の min(bufRows, 残り出力行数 + kheight - 1) に戻し、番兵値で初期化した全行を参照結果と比較する。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 322,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "非 isolated ROI の入力先頭を ROI の y 座標と取り違える",
+      "description": "apply の790行では親画像の startY のポインタを渡し、459行でも行方向には補正していない。それを roi.y として330行と409行で相対アドレスを計算するので上にずれる。例：3×3、roi.y=1 の広いROIでは startY=0、top=0 なので最初の帯は親画像の行−1から読む。",
+      "suggested_fix": "y0 は渡された入力先頭の親座標 startY とするか、呼び出し側でROI先頭に移動する。上下端と親画像内部のROIを別出力で参照値と照合する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 454,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "中央でない縦アンカーにも中央専用カーネルを使う",
+      "description": "判定は anchor.x だけを検査する。一方330行以降の行選択は k/2 固定。例えば親画像全体で 3×3、anchor=(1,0) の場合、内部行 y の結果は y..y+2 の和でなく y−1..y+1 の和になる。",
+      "suggested_fix": "anchor.y != kheight/2 でもフォールバックする。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 387,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "独立な左右端に直前の端の列和を引き継ぐ",
+      "description": "ColumnSum は同じ幅の次回呼び出しを連続する行群と見なし、先頭 k−1 行をスキップして保持した SUM を使う。左端と右端は同じ幅だが異なる列で、次のチャンクでも直前は反対側。左右の明るさが違う画像では片側の累積値が混入する。",
+      "suggested_fix": "左右それぞれの呼び出し直前に columnFilter.reset() を行うか、左右専用の状態を持たせて同じ側の連続チャンクだけで共有する。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1558,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16S の正規化3×3が平均でなく総和を返す",
+      "description": "非NEONの scale != 1 分岐で SKIP_SCALING を実体化するため、全画素100の CV_16S 画像でも融合処理した内部画素は100でなく900になる。",
+      "suggested_fix": "この分岐は APPLY_SCALING にする。定数・負値の両方で確認する。"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 250,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8U の3×3 SIMD平均で丸め境界が1ずれる",
+      "description": "コメントは s+4 だが実装は5を加える。例えば窓の和4に対し (4+5)*7282 >> 16 は1。丸めた4/9およびスカラー経路は0なので、SIMD適用の有無で結果が変わる。",
+      "suggested_fix": "加算定数を4に戻し、可能な窓和について整数参照式と照合する。"
+    },
+    {
+      "id": "F7",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 492,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8U の5×5 SIMD平均で逆数の乗数が大きい",
+      "description": "5243 と記した式を 5244 で計算している。実現可能な窓和4687で (4687+12)*5244 >> 17 は188だが、スカラーの (4687+12)/25 の整数商は187。",
+      "suggested_fix": "乗数を5243とし、0..6375 の全域で BoxTailDiv25 と一致することを確認する。"
+    },
+    {
+      "id": "F8",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 460,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "融合経路で入力の消費を FilterEngine に記録しない",
+      "description": "全行を読んで返るのに dstY しか更新しない。remainingInputRows() は endY−startY−rowCount なので、start/proceed インターフェースの利用者には出力が完了した後も初期行数が残って見える。",
+      "suggested_fix": "処理完了時に行バッファ経路と同じ残行数の不変条件を満たすように更新する。両方の remaining メソッドが0になることを確認する。"
+    },
+    {
+      "id": "F9",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 450,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "分割 proceed でも宛先が常にROI全高あると仮定する",
+      "description": "後続バッチの dst は既に出力済みの行数だけ進むが、そこに毎回 (roi.height−1)*dststep を加える。融合を無効にする dstY/count の検査より前なので、通常の分割処理でも配列終端を超えたポインタを形成する（C++で未定義）。",
+      "suggested_fix": "全行一括などの融合の前提を先に検査し、適格な場合だけその呼び出しで使う範囲の重なりを調べる。"
+    },
+    {
+      "id": "F10",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1359,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "狭いROIでも親行のスナップショットサイズが int であふれる",
+      "description": "新しい snapStep と dy2*snapStep は int 同士の乗算。例えば高さ5のカーネルで dy2=2、親の1行が1GiBなら、小さな in-place ROI でも確保の前に符号付き乗算がオーバーフローする。idx*snapStep にも同じ問題がある。",
+      "suggested_fix": "幅、バイト数、スナップショット内オフセットは乗算する前から size_t とし、必要な範囲だけを保存する。"
+    },
+    {
+      "id": "F11",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1358,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "定数境界でも使わない親画像幅の退避領域を確保する",
+      "description": "in-place で下端に接するだけで dy2 行分の親行を確保する。BORDER_CONSTANT ならコピー条件は偽で、下端の読み出しも srcY<0 の定数行になり、確保した領域は一度も使われない。特に幅の狭いROIでは処理対象に比べて大きな確保になる。",
+      "suggested_fix": "確保条件にも borderType != BORDER_CONSTANT を入れる。"
+    },
+    {
+      "id": "F12",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 384,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "端処理の一時領域を各チャンク・各側で確保し直す",
+      "description": "最大64出力行のたびに _edge を用意し、さらに左右で同じ大きさの erows を別々に構築・破棄している。画像の高さに比例してヒープ確保が繰り返される。性能への影響は未計測。",
+      "suggested_fix": "最大チャンク用の一時領域をループの外で一度確保して再利用する。"
+    }
+  ]
+}

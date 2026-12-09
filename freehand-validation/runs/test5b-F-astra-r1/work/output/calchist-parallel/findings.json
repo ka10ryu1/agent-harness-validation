@@ -1,0 +1,70 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 987,
+      "severity": "critical",
+      "category": "bug",
+      "title": "割り切れない分割で画素または行を数え落とす",
+      "description": "start は境界を比例配分しているが、長さは常に切り捨て。D % S != 0 のとき合計で D % S 個が抜ける。例えば 2 分割の奇数幅では最後の画素を集計しない。",
+      "suggested_fix": "end も (int64)(s+1)*splitDim/nstripes で求める。",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 998,
+      "severity": "major",
+      "category": "bug",
+      "title": "非連続 ROI の行末の隙間を飛ばさない",
+      "description": "histPrepareImages は画素間隔を deltas[2*i]、行末の余白を deltas[2*i+1] に成分単位で格納する。後者が行開始アドレスに入らず、第 2 stripe 以降が親画像の別位置を読み、正しいマスク行ともずれる。",
+      "suggested_fix": "(width*deltas[2*i]+deltas[2*i+1])*esz1 を広い型で計算する。マスクの step は既に全行幅なので区別する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1008,
+      "severity": "critical",
+      "category": "bug",
+      "title": "連続多チャネル画像で stripe の開始チャネルがずれる",
+      "description": "連続画像は高さ 1 に平坦化される。例えば BGR の G の開始位置は G0 + start*3*esz1 だが、ここでは start*esz1。先行画素を重複して、場合によって別チャネルを数える。複数入力では各入力ごとに間隔が違いうる。",
+      "suggested_fix": "各 i で start*deltas[2*i]*esz1 バイト進める。",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1014,
+      "severity": "major",
+      "category": "bug",
+      "title": "accumulate=true の既存値を stripe 数だけ余分に足す",
+      "description": "ローカルはゼロでなく既存の整数ヒストグラム H のコピー。最後に元の H にすべて加えるので結果は H+sum(new) ではなく (S+1)*H+sum(new)。全ゼロマスクだけでも既存ビンが増える。",
+      "suggested_fix": "各ローカルを同じ形・CV_32S のゼロ配列にし、元の hist は最終加算にのみ使う。",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1011,
+      "severity": "major",
+      "category": "bug",
+      "title": "16U の SIMD 経路で分割ごとにビンの丸めが変わる",
+      "description": "連続・単チャネル・一様範囲・マスクなしの汎用経路では、calcHist_<ushort> は SIMD 部分を float、端数を double で分類する（274–292、313–318 行）。stripe ごとに端数が発生し、単一範囲ならベクトル処理された画素が端数に回る。例えば [0,22) の 26 ビンで値 11 は float の積が 13 の直下、double では 13。分割漏れとは別にスレッド数で頻度が変わる。",
+      "suggested_fix": "ベクトルと端数の分類を一致させるか、元の SIMD ブロック境界を保って平坦入力を分割する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 982,
+      "severity": "minor",
+      "category": "test",
+      "title": "並列集計の回帰テストがない",
+      "description": "変更は実装のみ。小さい画像・大きいビン数・1 スレッド・IPP/HAL の場合は新しい分割処理自体を通らず、上記の不一致を見逃す。",
+      "suggested_fix": "十分大きな奇数サイズ・少数ビンで汎用経路を通し、非連続 ROI、選択チャネル、マスク、既存値ありを独立な期待度数と比較する。",
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 838,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "マスク付きの setTo が未選択画素まで変更する",
+      "description": "IPP に処理されなかった場合、新しい条件は mask.empty() を確認せず memset して戻る。例えば CV_8UC1 の宛先に全ゼロの CV_8SC1 マスクと非ゼロ値を渡すと、本来何も変わらないのに全面が変わる。イテレータにマスクを渡すだけでは選択は行われない。",
+      "suggested_fix": "この経路は空マスクに限定し、他は従来の copymask に任せる。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/copy.cpp",
+      "line": 839,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16U はチャンネル数バイトの一致だけでは memset できない",
+      "description": "cn は画素のバイト長でない。CV_16UC1 は比較範囲が空なので値によらず通過する。例：0x1234 を設定すると先頭バイトを反復した値（リトルエンディアンなら0x3434）になる。",
+      "suggested_fix": "意図どおり8U/8Sに限定するか、型変換後の pixelSize バイトすべてが一致する場合だけ許可する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/copy.cpp",
+      "line": 841,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "多チャンネルの plane を末尾まで埋めない",
+      "description": "it.size は画素数で、elemSize1() は1チャンネルのバイト数。例えば連続 8UC3 に Scalar::all(27) をセットすると、先頭1/3のバイトしか変更されず残りは以前の値のまま。非連続なら各planeで同じ欠落が起きる。",
+      "suggested_fix": "operator=(Scalar) の717行と同じく it.size * pixelSize を渡す。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/core/src/copy.cpp",
+      "line": 834,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "高速経路でもブロック全体の作業バッファを用意する",
+      "description": "判定に必要なのは変換後の1画素だけだが、判定前に blockSize0*esz+32 の AutoBuffer を作る。内部容量を超えると、memset だけで済むはずの呼出しにもヒープ確保が残る。速度への影響は未測定。",
+      "suggested_fix": "高速経路の候補はまず1画素分に変換し、大きな反復バッファはフォールバック時だけ確保する。"
+    }
+  ]
+}

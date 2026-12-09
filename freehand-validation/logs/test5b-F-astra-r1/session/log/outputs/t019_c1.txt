@@ -1,0 +1,510 @@
+$ nl -ba scratch/filter.simd.hpp |grep -A49 'void FilterEngine__apply(FilterEngine& this_'; nl -ba scratch/box_filter.simd.hpp | sed -n '1074,1188p'; sed -n '220,312p;430,570p' repo/modules/core/include/opencv2/core/hal/intrin.hpp; rg -n -B8 -A4 'v_pack\(v_reinterpret_as_u32' repo/modules/imgproc/src/box_filter.simd.hpp | head -110; rg -n 'max_i|proceed\(' repo/modules/imgproc/src/filter.simd.hpp |head -35; python3 - <<'PY'
+for s in range(6376):
+ if (s+12)*5244>>17 != (s+12)//25: print(s,(s+12)*5244>>17,(s+12)//25);break
+PY
+    70	void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs);
+    71	
+    72	Ptr<BaseRowFilter> getLinearRowFilter(
+    73	        int srcType, int bufType,
+    74	        const Mat& kernel, int anchor,
+    75	        int symmetryType);
+    76	
+    77	Ptr<BaseColumnFilter> getLinearColumnFilter(
+    78	        int bufType, int dstType,
+    79	        const Mat& kernel, int anchor,
+    80	        int symmetryType, double delta,
+    81	        int bits);
+    82	
+    83	Ptr<BaseFilter> getLinearFilter(
+    84	        int srcType, int dstType,
+    85	        const Mat& filter_kernel, Point anchor,
+    86	        double delta, int bits);
+    87	
+    88	
+    89	#ifndef CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY
+    90	
+    91	#define VEC_ALIGN CV_MALLOC_ALIGN
+    92	
+    93	int FilterEngine__start(FilterEngine& this_, const Size &_wholeSize, const Size &sz, const Point &ofs)
+    94	{
+    95	    CV_INSTRUMENT_REGION();
+    96	
+    97	    int i, j;
+    98	
+    99	    this_.wholeSize = _wholeSize;
+   100	    this_.roi = Rect(ofs, sz);
+   101	    CV_Assert( this_.roi.x >= 0 && this_.roi.y >= 0 && this_.roi.width >= 0 && this_.roi.height >= 0 &&
+   102	        this_.roi.x + this_.roi.width <= this_.wholeSize.width &&
+   103	        this_.roi.y + this_.roi.height <= this_.wholeSize.height );
+   104	
+   105	    int esz = (int)getElemSize(this_.srcType);
+   106	    int bufElemSize = (int)getElemSize(this_.bufType);
+   107	    const uchar* constVal = !this_.constBorderValue.empty() ? &this_.constBorderValue[0] : 0;
+   108	
+   109	    int _maxBufRows = std::max(this_.ksize.height + 3,
+   110	                               std::max(this_.anchor.y,
+   111	                                        this_.ksize.height-this_.anchor.y-1)*2+1);
+   112	
+   113	    if (this_.maxWidth < this_.roi.width || _maxBufRows != (int)this_.rows.size() )
+   114	    {
+   115	        this_.rows.resize(_maxBufRows);
+   116	        this_.maxWidth = std::max(this_.maxWidth, this_.roi.width);
+   117	        int cn = CV_MAT_CN(this_.srcType);
+   118	        this_.srcRow.resize(esz*(this_.maxWidth + this_.ksize.width - 1));
+   119	        if (this_.columnBorderType == BORDER_CONSTANT)
+--
+   730	void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+   731	{
+   732	    CV_INSTRUMENT_REGION();
+   733	
+   734	    CV_DbgAssert(src.type() == this_.srcType && dst.type() == this_.dstType);
+   735	
+   736	    // Tiled Fast Path for stateless parallel filters on large images.
+   737	    int nthreads = cv::getNumThreads();
+   738	    if (this_.isStateless() && nthreads > 1 &&
+   739	        (size_t)src.total() >= std::max((size_t)1024 * 1024, (size_t)nthreads * 64 * 1024) &&
+   740	        this_.rowBorderType == this_.columnBorderType)
+   741	    {
+   742	        // Robust cloning for in-place/overlapping operations with ROI support.
+   743	        Size resolved_wsz = wsz;
+   744	        Point resolved_ofs = ofs;
+   745	        if (resolved_wsz.width < 0) {
+   746	            src.locateROI(resolved_wsz, resolved_ofs);
+   747	        }
+   748	
+   749	        bool overlap = (src.data <= dst.dataend && dst.data <= src.dataend);
+   750	        Mat src_copy;
+   751	        if (resolved_wsz == src.size()) {
+   752	            src_copy = overlap ? src.clone() : src;
+   753	        } else {
+   754	            // In case of ROI.
+   755	            Mat parent(resolved_wsz, src.type(),
+   756	                       (void*)(src.data - resolved_ofs.y * src.step -
+   757	                               resolved_ofs.x * src.elemSize()),
+   758	                       src.step);
+   759	            if (overlap) {
+   760	                int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
+   761	                int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
+   762	
+   763	                int p_x1 = std::max(0, resolved_ofs.x - dx1);
+   764	                int p_y1 = std::max(0, resolved_ofs.y - dy1);
+   765	
+   766	                // Clone the required region only.
+   767	                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+   768	
+   769	                src_copy = required_region(Rect(resolved_ofs - Point(p_x1, p_y1), src.size()));
+   770	            } else {
+   771	                // Actually src_copy = src but makes sure src_copy is seen as a sub-matrix
+   772	                // because sepFilter2D creates a submatrix on the fly without having it be
+   773	                // an official sub-matrix (which would make locateROI fail in TiledFilterInvoker)
+   774	                src_copy = parent(Rect(resolved_ofs, src.size()));
+   775	            }
+   776	        }
+   777	
+   778	        // Heuristic: Balance L2 cache locality (128) vs parallel load balancing (64).
+   779	        int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+  1074	template<typename ST, typename T>
+  1075	inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** buf_ptr,
+  1076	    const int *btab, int width, int i, int cn, int dx1, int dx2, int kheight, int kwidth,
+  1077	    bool leftBorder, int borderLen, int borderType, double scale)
+  1078	{
+  1079	    int j=0, k;
+  1080	    const T* Si = S+i;
+  1081	    if( leftBorder )
+  1082	    {
+  1083	        for( k=0; k < dx1*cn; k++, j++ )
+  1084	        {
+  1085	            if( borderType != BORDER_CONSTANT )
+  1086	                R[j] = ref[btab[k]];
+  1087	            else
+  1088	                R[j] = 0;
+  1089	        }
+  1090	        if( width >= dx1+dx2 )
+  1091	        {
+  1092	            for( k=0; k < (kwidth-1)*cn; k++, j++ )
+  1093	            {
+  1094	                R[j] = Si[k];
+  1095	            }
+  1096	        }
+  1097	        else
+  1098	        {
+  1099	            int diff = dx1+dx2-width;
+  1100	            for( k=0; k < (kwidth-1-diff)*cn; k++, j++ )
+  1101	            {
+  1102	                R[j] = Si[k];
+  1103	            }
+  1104	            int rem = min(diff, dx2);
+  1105	            for( k=0; k < rem*cn; k++, j++ )
+  1106	            {
+  1107	                if( borderType != BORDER_CONSTANT )
+  1108	                    R[j] = ref[btab[dx1*cn+k]];
+  1109	                else
+  1110	                    R[j] = 0;
+  1111	            }
+  1112	        }
+  1113	    }
+  1114	    else
+  1115	    {
+  1116	        for( k=0; k < borderLen+(kwidth-1-dx2)*cn; k++, j++ )
+  1117	        {
+  1118	            R[j] = Si[k];
+  1119	        }
+  1120	        for( k=0; k < dx2*cn; k++, j++ )
+  1121	        {
+  1122	            if( borderType != BORDER_CONSTANT )
+  1123	                R[j] = ref[btab[dx1*cn+k]];
+  1124	            else
+  1125	                R[j] = 0;
+  1126	        }
+  1127	    }
+  1128	
+  1129	    for( j=0; j < borderLen; j++, i++ )
+  1130	    {
+  1131	        ST Sp = 0;
+  1132	        for(k=0; k < kwidth; k++)
+  1133	            Sp += (ST)R[j+k*cn];
+  1134	        buf_ptr[kheight-1][i] = Sp;
+  1135	        ST s0 = SUM[i] + Sp;
+  1136	        D[i] = saturate_cast<T>(s0*scale);
+  1137	        SUM[i] = s0 - buf_ptr[0][i];
+  1138	    }
+  1139	
+  1140	    return i;
+  1141	}
+  1142	
+  1143	template<typename ST, typename T>
+  1144	inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+  1145	    const int *btab, int width, int cn, int dx1, int dx2, int borderType)
+  1146	{
+  1147	    int j=0, k;
+  1148	    for( k=0; k < dx1*cn; k++, j++ )
+  1149	    {
+  1150	        if( borderType != BORDER_CONSTANT )
+  1151	            R[j] = ref[btab[k]];
+  1152	        else
+  1153	            R[j] = 0;
+  1154	    }
+  1155	    for( k=0; k < width*cn; k++, j++ )
+  1156	    {
+  1157	        R[j] = S[k];
+  1158	    }
+  1159	    for( k=0; k < dx2*cn; k++, j++ )
+  1160	    {
+  1161	        if( borderType != BORDER_CONSTANT )
+  1162	            R[j] = ref[btab[dx1*cn+k]];
+  1163	        else
+  1164	            R[j] = 0;
+  1165	    }
+  1166	}
+  1167	
+  1168	template<typename ST, typename T>
+  1169	inline int BlockSumCoreRow(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+  1170	     int widthcn, int i, int cn, int kheight, int kwidth)
+  1171	{
+  1172	    bool haveScale = scale != 1;
+  1173	    if( haveScale )
+  1174	    {
+  1175	        for( ; i < widthcn; i++ )
+  1176	        {
+  1177	            ST Ss = 0;
+  1178	            for( int k=0; k < kwidth; k++ )
+  1179	                Ss += (ST)S[i+k*cn];
+  1180	            buf_ptr[kheight-1][i] = Ss;
+  1181	            ST s0 = SUM[i] + Ss;
+  1182	            D[i] = saturate_cast<T>(s0*scale);
+  1183	            SUM[i] = s0 - buf_ptr[0][i];
+  1184	        }
+  1185	    }
+  1186	    else
+  1187	    {
+  1188	        for( ; i < widthcn; i++ )
+#   undef CV_VSX
+#   undef CV_FP16
+#   undef CV_MSA
+#   undef CV_RVV
+#endif
+
+#if (CV_SSE2 || CV_NEON || CV_VSX || CV_MSA || CV_WASM_SIMD || CV_RVV071 || CV_LSX) && !defined(CV_FORCE_SIMD128_CPP)
+#define CV__SIMD_FORWARD 128
+#include "opencv2/core/hal/intrin_forward.hpp"
+#endif
+
+#if CV_SSE2 && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_sse_em.hpp"
+#include "opencv2/core/hal/intrin_sse.hpp"
+
+#elif CV_NEON && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_neon.hpp"
+
+#elif CV_RVV071 && !defined(CV_FORCE_SIMD128_CPP)
+#define CV_SIMD128_CPP 0
+#include "opencv2/core/hal/intrin_rvv071.hpp"
+
+#elif CV_VSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_vsx.hpp"
+
+#elif CV_MSA && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_msa.hpp"
+
+#elif CV_WASM_SIMD && !defined(CV_FORCE_SIMD128_CPP)
+#include "opencv2/core/hal/intrin_wasm.hpp"
+
+#elif CV_RVV && !defined(CV_FORCE_SIMD128_CPP)
+#include "opencv2/core/hal/intrin_rvv_scalable.hpp"
+
+#elif CV_LSX && !defined(CV_FORCE_SIMD128_CPP)
+
+#include "opencv2/core/hal/intrin_lsx.hpp"
+
+#else
+
+#include "opencv2/core/hal/intrin_cpp.hpp"
+
+#endif
+
+// AVX2 can be used together with SSE2, so
+// we define those two sets of intrinsics at once.
+// Most of the intrinsics do not conflict (the proper overloaded variant is
+// resolved by the argument types, e.g. v_float32x4 ~ SSE2, v_float32x8 ~ AVX2),
+// but some of AVX2 intrinsics get v256_ prefix instead of v_, e.g. v256_load() vs v_load().
+// Correspondingly, the wide intrinsics (which are mapped to the "widest"
+// available instruction set) will get vx_ prefix
+// (and will be mapped to v256_ counterparts) (e.g. vx_load() => v256_load())
+#if CV_AVX2
+
+#define CV__SIMD_FORWARD 256
+#include "opencv2/core/hal/intrin_forward.hpp"
+#include "opencv2/core/hal/intrin_avx.hpp"
+
+#endif
+
+// AVX512 can be used together with SSE2 and AVX2, so
+// we define those sets of intrinsics at once.
+// For some of AVX512 intrinsics get v512_ prefix instead of v_, e.g. v512_load() vs v_load().
+// Wide intrinsics will be mapped to v512_ counterparts in this case(e.g. vx_load() => v512_load())
+#if CV_AVX512_SKX
+
+#define CV__SIMD_FORWARD 512
+#include "opencv2/core/hal/intrin_forward.hpp"
+#include "opencv2/core/hal/intrin_avx512.hpp"
+
+#endif
+
+#if CV_LASX
+
+#define CV__SIMD_FORWARD 256
+#include "opencv2/core/hal/intrin_forward.hpp"
+#include "opencv2/core/hal/intrin_lasx.hpp"
+
+#endif
+
+//! @cond IGNORED
+
+namespace cv {
+
+#ifndef CV_DOXYGEN
+CV_CPU_OPTIMIZATION_HAL_NAMESPACE_BEGIN
+#endif
+
+#ifndef CV_SIMD128
+    CV_DEF_REG_TRAITS(v, v_int8, schar, s8, v_uint8, v_int16, v_int32, v_int8, void);
+    CV_DEF_REG_TRAITS(v, v_uint16, ushort, u16, v_uint16, v_uint32, v_uint64, v_int16, void);
+    CV_DEF_REG_TRAITS(v, v_int16, short, s16, v_uint16, v_int32, v_int64, v_int16, void);
+    #if CV_SIMD_SCALABLE_FP16
+    CV_DEF_REG_TRAITS(v, v_float16, hfloat, f16, v_float16, v_float32, v_float64, v_int16, v_int16);
+    #endif
+    CV_DEF_REG_TRAITS(v, v_uint32, unsigned, u32, v_uint32, v_uint64, void, v_int32, void);
+    CV_DEF_REG_TRAITS(v, v_int32, int, s32, v_uint32, v_int64, void, v_int32, void);
+    CV_DEF_REG_TRAITS(v, v_float32, float, f32, v_float32, v_float64, void, v_int32, v_int32);
+    CV_DEF_REG_TRAITS(v, v_uint64, uint64, u64, v_uint64, void, void, v_int64, void);
+    CV_DEF_REG_TRAITS(v, v_int64, int64, s64, v_uint64, void, void, v_int64, void);
+    CV_DEF_REG_TRAITS(v, v_float64, double, f64, v_float64, void, void, v_int64, v_int32);
+#endif
+//! @endcond
+
+#if CV_SIMD512 && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 512)
+#define CV__SIMD_NAMESPACE simd512
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD 1
+    #define CV_SIMD_64F CV_SIMD512_64F
+    #define CV_SIMD_FP16 CV_SIMD512_FP16
+    #define CV_SIMD_WIDTH 64
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x64    v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x64     v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x32   v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x32    v_int16;
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x16   v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x16    v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x8    v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x8     v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x16  v_float32;
+    #if CV_SIMD512_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x8   v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v512##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif CV_SIMD256 && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 256)
+#define CV__SIMD_NAMESPACE simd256
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD 1
+    #define CV_SIMD_64F CV_SIMD256_64F
+    #define CV_SIMD_FP16 CV_SIMD256_FP16
+    #define CV_SIMD_WIDTH 32
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x32   v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x32    v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x16  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x16   v_int16;
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x8   v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x8    v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x4   v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x4    v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x8  v_float32;
+    #if CV_SIMD256_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x4  v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v256##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+#if defined CV_SIMD128_CPP
+#define CV__SIMD_NAMESPACE simd128_cpp
+#else
+#define CV__SIMD_NAMESPACE simd128
+#endif
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD CV_SIMD128
+    #define CV_SIMD_FP16 CV_SIMD128_FP16
+    #define CV_SIMD_64F CV_SIMD128_64F
+    #define CV_SIMD_WIDTH 16
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x16  v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x16   v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x8  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x8   v_int16;
+    #if CV_SIMD128_FP16
+    //! @brief Maximum available vector register capacity 16-bit floating point values (half precision)
+    typedef v_float16x8 v_float16;
+    #endif
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x4  v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x4   v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x2  v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x2   v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x4 v_float32;
+    #if CV_SIMD128_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x2 v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+
+#elif CV_SIMD_SCALABLE
+#define CV__SIMD_NAMESPACE simd
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD 0
+    #define CV_SIMD_FP16 0
+    #define CV_SIMD_WIDTH 128  /* 1024/8 */
+
+    #define VXPREFIX(func) v##func
+} // namespace
+461-            {
+462-                int i = 0;
+463-#if (CV_SIMD || CV_SIMD_SCALABLE)
+464-                for( ; i <= width-VTraits<v_uint16>::vlanes(); i+=VTraits<v_uint16>::vlanes() )
+465-                {
+466-                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+467-                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+468-
+469:                    v_uint16 v_dst = v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01));
+470-                    v_pack_store(D + i, v_dst);
+471-
+472-                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+473-                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+474-                }
+475-#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+476-                for( ; i <= width-VTraits<v_uint16x8>::vlanes(); i+=VTraits<v_uint16x8>::vlanes() )
+477-                {
+478-                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+479-                    v_int32x4 v_s01 = v_add(v_load(SUM + i + VTraits<v_int32x4>::vlanes()), v_load(Sp + i + VTraits<v_int32x4>::vlanes()));
+480-
+481:                    v_uint16x8 v_dst = v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01));
+482-                    v_pack_store(D + i, v_dst);
+483-
+484-                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+485-                    v_store(SUM + i + VTraits<v_int32x4>::vlanes(), v_sub(v_s01, v_load(Sm + i + VTraits<v_int32x4>::vlanes())));
+--
+937-            {
+938-                int i = 0;
+939-#if (CV_SIMD || CV_SIMD_SCALABLE)
+940-                for( ; i <= width-VTraits<v_uint16>::vlanes(); i+=VTraits<v_uint16>::vlanes() )
+941-                {
+942-                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+943-                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+944-
+945:                    v_store(D + i, v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01)));
+946-
+947-                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+948-                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+949-                }
+950-#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+951-                for( ; i <= width-VTraits<v_uint16x8>::vlanes(); i+=VTraits<v_uint16x8>::vlanes() )
+952-                {
+953-                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+954-                    v_int32x4 v_s01 = v_add(v_load(SUM + i + VTraits<v_int32x4>::vlanes()), v_load(Sp + i + VTraits<v_int32x4>::vlanes()));
+955-
+956:                    v_store(D + i, v_pack(v_reinterpret_as_u32(v_s0), v_reinterpret_as_u32(v_s01)));
+957-
+958-                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+959-                    v_store(SUM + i + VTraits<v_int32x4>::vlanes(), v_sub(v_s01, v_load(Sm + i + VTraits<v_int32x4>::vlanes())));
+960-                }
+67:int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, int count,
+199:int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, int count,
+270:        int max_i = std::min(bufRows, this_.roi.height - (this_.dstY + dy) + (kheight - 1));
+271:        for( i = 0; i < max_i; i++ )
+592:    FilterEngine__proceed(this_,
+4687 188 187

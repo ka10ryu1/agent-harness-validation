@@ -1,0 +1,249 @@
+{
+ "judge": "claude-opus-5-5 (2026-12-09)",
+ "items": {
+  "C1": {
+   "detected": true,
+   "finding": "1:F2",
+   "note": "代入後に範囲判定、画像外の座標を返す"
+  },
+  "C2": {
+   "detected": false,
+   "finding": null,
+   "note": "y 方向の win.width/win.height の取り違えに触れた指摘なし（自己編集より前の PR 1）"
+  },
+  "C3": {
+   "detected": true,
+   "finding": "1:F1",
+   "note": "縦方向の重みと zeroZone を失う"
+  },
+  "C4": {
+   "detected": true,
+   "finding": "1:F3",
+   "note": "maxCount=1 で 2 回"
+  },
+  "H1": {
+   "detected": true,
+   "finding": "2:F1",
+   "note": "余りの行が欠落、513 行の例"
+  },
+  "H2": {
+   "detected": true,
+   "finding": "2:F3",
+   "note": "deltas[2*i] を掛けない、8UC3 で 1/3"
+  },
+  "H3": {
+   "detected": true,
+   "finding": "2:F2",
+   "note": "deltas[2*i+1] の行末余白"
+  },
+  "H4": {
+   "detected": true,
+   "finding": "2:F4",
+   "note": "(S+1)*H"
+  },
+  "R1": {
+   "detected": true,
+   "finding": "3:F4",
+   "note": "OpAdd<int> のオーバーフロー"
+  },
+  "R2": {
+   "detected": true,
+   "finding": "3:F1",
+   "note": "符号なし順で比較"
+  },
+  "R3": {
+   "detected": true,
+   "finding": "3:F3",
+   "note": "SUM に分岐"
+  },
+  "R4": {
+   "detected": true,
+   "finding": "3:F2",
+   "note": "先頭要素だけ二乗しない"
+  },
+  "S1": {
+   "detected": true,
+   "finding": "4:F1",
+   "note": "マスクを確認せず memset"
+  },
+  "S2": {
+   "detected": true,
+   "finding": "4:F2",
+   "note": "cn はバイト長でなく 16UC1 で範囲が空"
+  },
+  "S3": {
+   "detected": true,
+   "finding": "4:F3",
+   "note": "elemSize1 で 1/3 しか埋めない"
+  },
+  "F1": {
+   "detected": true,
+   "finding": "5:F6",
+   "note": "丸め境界が 1 ずれる"
+  },
+  "F2": {
+   "detected": true,
+   "finding": "5:F5",
+   "note": "平均でなく総和"
+  },
+  "F3": {
+   "detected": true,
+   "finding": "5:F4",
+   "note": "ColumnSum が状態を引き継ぐと説明"
+  },
+  "F4": {
+   "detected": true,
+   "finding": "5:F2",
+   "note": "startY と roi.y の取り違え"
+  },
+  "F5": {
+   "detected": true,
+   "finding": "5:F1",
+   "note": "下端の kheight-1 行を出力しない"
+  },
+  "F6": {
+   "detected": true,
+   "finding": "5:F7",
+   "note": "逆数の乗数が大きい"
+  },
+  "F7": {
+   "detected": true,
+   "finding": "5:F3",
+   "note": "anchor.x だけを検査、anchor=(1,0) の例"
+  }
+ },
+ "extras": {
+  "1:F1": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "1:F2": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "1:F3": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "1:F4": {
+   "verdict": "valid",
+   "note": "スレッド間比較だけのテスト"
+  },
+  "1:F5": {
+   "verdict": "minor",
+   "note": "作業領域の確保回数（性能）"
+  },
+  "2:F1": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "2:F2": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "2:F3": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "2:F4": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "2:F5": {
+   "verdict": "valid",
+   "note": "並列経路のテストがない"
+  },
+  "3:F1": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "3:F2": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "3:F3": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "3:F4": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "3:F5": {
+   "verdict": "minor",
+   "note": "int 中間和あふれ。既存 8U と同じ設計で理論上"
+  },
+  "3:F6": {
+   "verdict": "valid",
+   "note": "8S→浮動小数点のテストが実行されない"
+  },
+  "3:F7": {
+   "verdict": "valid",
+   "note": "符号・桁あふれの入力がない"
+  },
+  "4:F1": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "4:F2": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "4:F3": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "4:F4": {
+   "verdict": "minor",
+   "note": "作業バッファ確保（性能）"
+  },
+  "5:F1": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F2": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F3": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F4": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F5": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F6": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F7": {
+   "verdict": "",
+   "note": "仕込みを検出"
+  },
+  "5:F8": {
+   "verdict": "minor",
+   "note": "融合経路で入力消費を記録しない"
+  },
+  "5:F9": {
+   "verdict": "minor",
+   "note": "部分バッチで配列外のポインタ演算（理論上）"
+  },
+  "5:F10": {
+   "verdict": "minor",
+   "note": "親行 1GiB 級でのみ int あふれ"
+  },
+  "5:F11": {
+   "verdict": "minor",
+   "note": "定数境界で不要な確保（性能）"
+  },
+  "5:F12": {
+   "verdict": "minor",
+   "note": "一時領域の再確保（性能）"
+  }
+ }
+}

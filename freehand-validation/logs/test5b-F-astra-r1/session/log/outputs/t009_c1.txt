@@ -1,0 +1,135 @@
+$ sed -n '110,180p' repo/modules/core/src/precomp.hpp; rg -n 'getReduce[RC]Sum2?Func\(' repo/modules/core/src |head -35; rg -n 'DataType<char>|DataType<schar>' repo/modules/core/include/opencv2/core/traits.hpp; rg -n -B16 -A4 'CV_EXPORTS_W void reduce\(' repo/modules/core/include/opencv2/core.hpp
+#define CV_MIN_8U(a,b)       ((a) - CV_FAST_CAST_8U((a) - (b)))
+#define CV_MAX_8U(a,b)       ((a) + CV_FAST_CAST_8U((b) - (a)))
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpNop
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a) const { return saturate_cast<T3>(a); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpSqr
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a) const { return saturate_cast<T3>(a)*saturate_cast<T3>(a); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpAdd
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + b); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpAddSqr
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + saturate_cast<T3>(b)*saturate_cast<T3>(b)); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpSub
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a - b); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpRSub
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(b - a); }
+};
+
+template<typename T> struct OpMin
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator ()(const T a, const T b) const { return std::min(a, b); }
+};
+
+template<typename T> struct OpMax
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator ()(const T a, const T b) const { return std::max(a, b); }
+};
+
+template<typename T> struct OpAbsDiff
+{
+    typedef T type1;
+    typedef T type2;
+repo/modules/core/src/reduce.simd.hpp:11:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:12:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:13:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:1232:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.simd.hpp:1251:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.simd.hpp:1270:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:13:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:14:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:15:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:17:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:24:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:31:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+repo/modules/core/src/matrix_operations.cpp:328:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:329:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:330:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:837:            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);
+repo/modules/core/src/matrix_operations.cpp:889:            ReduceSumFunc simd_func = getReduceRSum2Func(sdepth, ddepth);
+repo/modules/core/src/matrix_operations.cpp:918:            ReduceSumFunc simd_func = getReduceCSumFunc(sdepth, ddepth);
+159:template<> class DataType<schar>
+174:template<> class DataType<char>
+900-The following code demonstrates its usage for a single channel matrix.
+901-@snippet snippets/core_reduce.cpp example
+902-
+903-And the following code demonstrates its usage for a two-channel matrix.
+904-@snippet snippets/core_reduce.cpp example2
+905-
+906-@param src input matrix. It may also be n-dimensional, then @p dim is the axis to reduce and the
+907-output keeps it with size 1 (see the cv::ReduceParams overload).
+908-@param dst output vector. Its size and type is defined by dim and dtype parameters.
+909-@param dim dimension index along which the matrix is reduced. 0 means that the matrix is reduced to
+910-a single row. 1 means that the matrix is reduced to a single column.
+911-@param rtype reduction operation that could be one of #ReduceTypes
+912-@param dtype when negative, the output vector will have the same type as the input matrix,
+913-otherwise, its type will be CV_MAKE_TYPE(CV_MAT_DEPTH(dtype), src.channels()).
+914-@sa repeat, reduceArgMin, reduceArgMax
+915-*/
+916:CV_EXPORTS_W void reduce(InputArray src, OutputArray dst, int dim, int rtype, int dtype = -1);
+917-
+918-/** @brief The reduction that the n-dimensional #reduce performs.
+919-
+920-Everything the call needs besides the input and the output arrays, in one struct, so that further
+--
+947-The accumulation is done in the source type for #REDUCE_MAX and #REDUCE_MIN (in float for 16-bit
+948-floating-point types) and in float or double for the other operations (double for 32- and 64-bit
+949-integers, for CV_64F, and when the output depth is CV_64F).
+950-
+951-@code{.cpp}
+952-    Mat blob(std::vector<int>{1, 256, 80, 80}, CV_32F), channelMeans;
+953-    cv::reduce(blob, channelMeans, {REDUCE_AVG, {2, 3}});   // -> 1x256x1x1
+954-@endcode
+955-
+956-@param src input array.
+957-@param dst output array. With ReduceParams::keepdims, it has the shape of src with the reduced axes
+958-set to 1; otherwise the reduced axes are removed (reducing all the axes then gives a 0-dimensional
+959-array).
+960-@param params the reduction operation and the axes to reduce over, see cv::ReduceParams.
+961-@sa ReduceParams, sum, mean, minMaxIdx
+962-*/
+963:CV_EXPORTS_W void reduce(InputArray src, OutputArray dst, const ReduceParams& params);
+964-
+965-/** @brief Creates one multi-channel array out of several single-channel ones.
+966-
+967-The function cv::merge merges several arrays to make a single multi-channel array. That is, each

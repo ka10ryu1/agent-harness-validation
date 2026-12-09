@@ -1,0 +1,37 @@
+{
+ "run": "test5b-D-codex-astra-ctx64k-r1",
+ "source": "measured from codex exec --json events",
+ "start": "2026-12-09T12:03:45+09:00",
+ "end": "2026-12-09T12:14:23+09:00",
+ "exit": "0",
+ "wall_s": 638.1,
+ "model": "gpt-6.2-astra",
+ "effort": "high",
+ "timeout_min": "240",
+ "agent": "codex codex-cli 0.173.0-alpha.4.1",
+ "status": "done",
+ "usage": {
+  "input_tokens": 1244970,
+  "cached_input_tokens": 1086592,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 15290,
+  "reasoning_output_tokens": 279
+ },
+ "tool_calls_completed": 98,
+ "items_by_type": {
+  "agent_message": 6,
+  "command_execution": 92,
+  "file_change": 6
+ },
+ "event_types": {
+  "thread.started": 1,
+  "turn.started": 1,
+  "item.completed": 104,
+  "item.started": 98,
+  "turn.completed": 1
+ },
+ "tool_calls_nonzero_exit": 3,
+ "errors": 0,
+ "model_calls": "not reported by codex exec --json",
+ "human_interventions": 0
+}

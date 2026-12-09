@@ -1,0 +1,104 @@
+$ sed -n '110,175p' repo/modules/core/src/precomp.hpp; rg -n 'getReduce[RC]Sum(2)?Func' repo/modules/core/src | head -40; rg -n -C3 'CV_8S.*CV_32S|REDUCE_SUM2' repo/modules/core/include/opencv2/core.hpp | grep -C5 -E 'reduce|REDUCE_SUM2' | tail -60; rg -n 'DataType<char>' repo/modules/core/include/opencv2/core/traits.hpp
+#define CV_MIN_8U(a,b)       ((a) - CV_FAST_CAST_8U((a) - (b)))
+#define CV_MAX_8U(a,b)       ((a) + CV_FAST_CAST_8U((b) - (a)))
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpNop
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a) const { return saturate_cast<T3>(a); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpSqr
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a) const { return saturate_cast<T3>(a)*saturate_cast<T3>(a); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpAdd
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + b); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpAddSqr
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a + saturate_cast<T3>(b)*saturate_cast<T3>(b)); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpSub
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(a - b); }
+};
+
+template<typename T1, typename T2=T1, typename T3=T1> struct OpRSub
+{
+    typedef T1 type1;
+    typedef T2 type2;
+    typedef T3 rtype;
+    T3 operator ()(const T1 a, const T2 b) const { return saturate_cast<T3>(b - a); }
+};
+
+template<typename T> struct OpMin
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator ()(const T a, const T b) const { return std::min(a, b); }
+};
+
+template<typename T> struct OpMax
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator ()(const T a, const T b) const { return std::max(a, b); }
+};
+repo/modules/core/src/matrix_operations.cpp:328:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:329:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:330:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:837:            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);
+repo/modules/core/src/matrix_operations.cpp:889:            ReduceSumFunc simd_func = getReduceRSum2Func(sdepth, ddepth);
+repo/modules/core/src/matrix_operations.cpp:918:            ReduceSumFunc simd_func = getReduceCSumFunc(sdepth, ddepth);
+repo/modules/core/src/reduce.simd.hpp:11:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:12:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:13:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:1232:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.simd.hpp:1251:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.simd.hpp:1270:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:13:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:14:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:15:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:17:ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:20:    CV_CPU_DISPATCH(getReduceCSumFunc, (sdepth, ddepth),
+repo/modules/core/src/reduce.dispatch.cpp:24:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:27:    CV_CPU_DISPATCH(getReduceRSumFunc, (sdepth, ddepth),
+repo/modules/core/src/reduce.dispatch.cpp:31:ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+repo/modules/core/src/reduce.dispatch.cpp:34:    CV_CPU_DISPATCH(getReduceRSum2Func, (sdepth, ddepth),
+166-                   REDUCE_AVG = 1, //!< the output is the mean vector of all rows/columns of the matrix.
+167-                   REDUCE_MAX = 2, //!< the output is the maximum (column/row-wise) of all rows/columns of the matrix.
+168-                   REDUCE_MIN = 3,  //!< the output is the minimum (column/row-wise) of all rows/columns of the matrix.
+169:                   REDUCE_SUM2 = 4, //!< the output is the sum of all squared rows/columns of the matrix.
+170-                   REDUCE_PROD = 5, //!< the output is the product of the elements.
+171-                   REDUCE_L1 = 6,   //!< the output is the sum of the absolute values.
+172-                   REDUCE_L2 = 7,   //!< the output is the square root of the sum of the squares.
+--
+893-1D vectors and performing the specified operation on the vectors until a single row/column is
+894-obtained. For example, the function can be used to compute horizontal and vertical projections of a
+895-raster image. In case of #REDUCE_MAX and #REDUCE_MIN, the output image should have the same type as the source one.
+896:In case of #REDUCE_SUM, #REDUCE_SUM2 and #REDUCE_AVG, the output may have a larger element bit-depth to preserve accuracy.
+897-And multi-channel arrays are also supported in these two reduction modes.
+898-On the CPU, CV_16F inputs use the n-dimensional reduction kernels (see cv::ReduceParams).
+899-
+174:template<> class DataType<char>

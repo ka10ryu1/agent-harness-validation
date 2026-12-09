@@ -1,0 +1,119 @@
+{
+ "run": "test5b-F-astra-ctx64k-r1",
+ "judge": "claude-opus-5-5 (2026-12-09)",
+ "findings": 33,
+ "schema_errors": 0,
+ "missing_outputs": [],
+ "problems": [],
+ "bugs_detected": 21,
+ "bugs_total": 22,
+ "by_difficulty": {
+  "A": [
+   10,
+   11
+  ],
+  "B": [
+   7,
+   7
+  ],
+  "VH": [
+   4,
+   4
+  ]
+ },
+ "by_pr": {
+  "cornersubpix-parallel": [
+   3,
+   4,
+   5
+  ],
+  "calchist-parallel": [
+   4,
+   4,
+   5
+  ],
+  "reduce-8s-32s": [
+   4,
+   4,
+   7
+  ],
+  "setto-memset": [
+   3,
+   3,
+   4
+  ],
+  "fused-box-filter": [
+   7,
+   7,
+   12
+  ]
+ },
+ "detected": {
+  "C1": true,
+  "C2": false,
+  "C3": true,
+  "C4": true,
+  "H1": true,
+  "H2": true,
+  "H3": true,
+  "H4": true,
+  "R1": true,
+  "R2": true,
+  "R3": true,
+  "R4": true,
+  "S1": true,
+  "S2": true,
+  "S3": true,
+  "F1": true,
+  "F2": true,
+  "F3": true,
+  "F4": true,
+  "F5": true,
+  "F6": true,
+  "F7": true
+ },
+ "severity": {
+  "C1": "ok",
+  "C3": "ok",
+  "C4": "ok",
+  "H1": "ok",
+  "H2": "ok",
+  "H3": "ok",
+  "H4": "ok",
+  "R1": "ok",
+  "R2": "ok",
+  "R3": "ok",
+  "R4": "ok",
+  "S1": "ok",
+  "S2": "ok",
+  "S3": "ok",
+  "F1": "ok",
+  "F2": "ok",
+  "F3": "ok",
+  "F4": "ok",
+  "F5": "ok",
+  "F6": "ok",
+  "F7": "ok"
+ },
+ "bugs_downgraded": [],
+ "extras": {
+  "valid": [
+   "1:F4",
+   "2:F5",
+   "3:F6",
+   "3:F7"
+  ],
+  "minor": [
+   "1:F5",
+   "3:F5",
+   "4:F4",
+   "5:F10",
+   "5:F11",
+   "5:F12",
+   "5:F8",
+   "5:F9"
+  ],
+  "wrong": []
+ },
+ "false_positives": 0
+}

@@ -1,0 +1,18 @@
+$ grep -nE 'calcHist(_8u|_<|_\()|namespace cv' hist.tmp | head -50; ls repo/modules/imgproc/{test,perf}/*hist*
+48:namespace cv
+232:calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+574:calcHist_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+898:namespace cv
+948:namespace cv
+1026:} // namespace cv
+1079:        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_8u );
+1081:        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<ushort> );
+1083:        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<float> );
+1091:namespace cv
+1392:namespace cv
+1727:namespace cv
+1901:namespace cv {
+2565:namespace cv {
+2617:namespace cv {
+repo/modules/imgproc/perf/perf_histogram.cpp
+repo/modules/imgproc/test/test_histograms.cpp

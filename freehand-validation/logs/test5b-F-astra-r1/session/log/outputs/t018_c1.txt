@@ -1,0 +1,503 @@
+$ git -C repo diff 5.x fused-box-filter -- modules/imgproc/CMakeLists.txt modules/imgproc/src/filter.dispatch.cpp modules/imgproc/src/filterengine.hpp modules/imgproc/src/box_filter.dispatch.cpp; nl -ba scratch/filter.simd.hpp | sed -n '481,532p'; nl -ba scratch/filter.dispatch.cpp | sed -n '85,224p'; nl -ba scratch/box_filter.dispatch.cpp | sed -n '311,414p'; rg -n 'typedef .*v_(int32|uint8);' repo/modules/core/include/opencv2/core/hal/intrin.hpp; rg -n '\bFilterEngine\s*[<(]|\.init\(.*Ptr<BaseFilter>' repo | grep -v imgproc/src/ |head -60
+diff --git a/modules/imgproc/CMakeLists.txt b/modules/imgproc/CMakeLists.txt
+index d94b0ce..2ff7c5c 100644
+--- a/modules/imgproc/CMakeLists.txt
++++ b/modules/imgproc/CMakeLists.txt
+@@ -2,7 +2,7 @@ set(the_description "Image Processing")
+ 
+ ocv_add_dispatched_file(accum SSE4_1 AVX AVX2)
+ ocv_add_dispatched_file(bilateral_filter SSE2 AVX2 AVX512_SKX AVX512_ICL)
+-ocv_add_dispatched_file(box_filter SSE2 SSE4_1 AVX2 AVX512_SKX)
++ocv_add_dispatched_file(box_filter SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+ ocv_add_dispatched_file(filter SSE2 SSE4_1 AVX2)
+ ocv_add_dispatched_file(color_hsv SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+ ocv_add_dispatched_file(color_rgb SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+diff --git a/modules/imgproc/src/box_filter.dispatch.cpp b/modules/imgproc/src/box_filter.dispatch.cpp
+index 915067a..4306ea1 100644
+--- a/modules/imgproc/src/box_filter.dispatch.cpp
++++ b/modules/imgproc/src/box_filter.dispatch.cpp
+@@ -307,6 +307,14 @@ Ptr<BaseColumnFilter> getColumnSumFilter(int sumType, int dstType, int ksize, in
+         CV_CPU_DISPATCH_MODES_ALL);
+ }
+ 
++Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
++{
++    CV_INSTRUMENT_REGION();
++
++    CV_CPU_DISPATCH(getRowColumnSumFilter, (srcType, dstType, ksize, scale),
++        CV_CPU_DISPATCH_MODES_ALL);
++}
++
+ 
+ Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+                                   Point anchor, bool normalize, int borderType)
+@@ -433,7 +441,7 @@ void sqrBoxFilter(InputArray _src, OutputArray _dst, int ddepth,
+                                                             dstType, ksize.height, anchor.y,
+                                                             normalize ? 1./(ksize.width*ksize.height) : 1);
+ 
+-    Ptr<FilterEngine> f = makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter,
++    Ptr<FilterEngine> f = makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),
+                                                 srcType, dstType, sumType, borderType );
+     Point ofs;
+     Size wsz(src.cols, src.rows);
+diff --git a/modules/imgproc/src/filter.dispatch.cpp b/modules/imgproc/src/filter.dispatch.cpp
+index 090e11b..ed9c034 100644
+--- a/modules/imgproc/src/filter.dispatch.cpp
++++ b/modules/imgproc/src/filter.dispatch.cpp
+@@ -12,6 +12,7 @@
+ //
+ // Copyright (C) 2000-2008, Intel Corporation, all rights reserved.
+ // Copyright (C) 2009, Willow Garage Inc., all rights reserved.
++// Copyright (C) 2025, Advanced Micro Devices, all rights reserved.
+ // Third party copyrights are property of their respective owners.
+ //
+ // Redistribution and use in source and binary forms, with or without modification,
+@@ -70,6 +71,10 @@ BaseColumnFilter::BaseColumnFilter() : ksize(-1), anchor(-1) {}
+ BaseColumnFilter::~BaseColumnFilter() {}
+ void BaseColumnFilter::reset() {}
+ 
++BaseRowColumnFilter::BaseRowColumnFilter() { ksize = anchor = -1; minWidth = 0; }
++BaseRowColumnFilter::~BaseRowColumnFilter() {}
++void BaseRowColumnFilter::reset() {}
++
+ BaseFilter::BaseFilter() : ksize(-1, -1), anchor(-1, -1) {}
+ BaseFilter::~BaseFilter() {}
+ void BaseFilter::reset() {}
+@@ -85,6 +90,7 @@ FilterEngine::FilterEngine()
+ FilterEngine::FilterEngine( const Ptr<BaseFilter>& _filter2D,
+                             const Ptr<BaseRowFilter>& _rowFilter,
+                             const Ptr<BaseColumnFilter>& _columnFilter,
++                            const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+                             int _srcType, int _dstType, int _bufType,
+                             int _rowBorderType, int _columnBorderType,
+                             const Scalar& _borderValue )
+@@ -92,7 +98,7 @@ FilterEngine::FilterEngine( const Ptr<BaseFilter>& _filter2D,
+       rowBorderType(BORDER_REPLICATE), columnBorderType(BORDER_REPLICATE),
+       borderElemSize(0), bufStep(0), startY(0), startY0(0), endY(0), rowCount(0), dstY(0)
+ {
+-    init(_filter2D, _rowFilter, _columnFilter, _srcType, _dstType, _bufType,
++    init(_filter2D, _rowFilter, _columnFilter, _rowColumnFilter, _srcType, _dstType, _bufType,
+          _rowBorderType, _columnBorderType, _borderValue);
+ }
+ 
+@@ -104,6 +110,7 @@ FilterEngine::~FilterEngine()
+ void FilterEngine::init( const Ptr<BaseFilter>& _filter2D,
+                          const Ptr<BaseRowFilter>& _rowFilter,
+                          const Ptr<BaseColumnFilter>& _columnFilter,
++                         const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+                          int _srcType, int _dstType, int _bufType,
+                          int _rowBorderType, int _columnBorderType,
+                          const Scalar& _borderValue )
+@@ -120,6 +127,7 @@ void FilterEngine::init( const Ptr<BaseFilter>& _filter2D,
+     filter2D = _filter2D;
+     rowFilter = _rowFilter;
+     columnFilter = _columnFilter;
++    rowColumnFilter = _rowColumnFilter;
+ 
+     if( _columnBorderType < 0 )
+         _columnBorderType = _rowBorderType;
+@@ -391,7 +399,7 @@ Ptr<FilterEngine> createSeparableLinearFilter(
+     Ptr<BaseColumnFilter> _columnFilter = getLinearColumnFilter(
+         _bufType, _dstType, columnKernel, _anchor.y, ctype, _delta, bits );
+ 
+-    return Ptr<FilterEngine>( new FilterEngine(Ptr<BaseFilter>(), _rowFilter, _columnFilter,
++    return Ptr<FilterEngine>( new FilterEngine(Ptr<BaseFilter>(), _rowFilter, _columnFilter,  Ptr<BaseRowColumnFilter>(),
+         _srcType, _dstType, _bufType, _rowBorderType, _columnBorderType, _borderValue ));
+ }
+ 
+@@ -1165,7 +1173,7 @@ Ptr<cv::FilterEngine> createLinearFilter(
+         kernel, _anchor, _delta, bits);
+ 
+     return makePtr<FilterEngine>(_filter2D, Ptr<BaseRowFilter>(),
+-        Ptr<BaseColumnFilter>(), _srcType, _dstType, _srcType,
++        Ptr<BaseColumnFilter>(), Ptr<BaseRowColumnFilter>(), _srcType, _dstType, _srcType,
+         _rowBorderType, _columnBorderType, _borderValue );
+ }
+ 
+diff --git a/modules/imgproc/src/filterengine.hpp b/modules/imgproc/src/filterengine.hpp
+index 21df0fb..32f2fb8 100644
+--- a/modules/imgproc/src/filterengine.hpp
++++ b/modules/imgproc/src/filterengine.hpp
+@@ -113,6 +113,34 @@ public:
+     int anchor;
+ };
+ 
++/*!
++ The Base Class for Row-Column Filters
++
++ This is the base class for linear or non-linear filters that process both rows and columns of 2D arrays.
++ Such filters are used for smaller kernels 3x3 and 5x5 with combined separable Row filtering followed by Column filtering without intermediate buffer.
++
++ Several functions in OpenCV return Ptr<BaseRowColumnFilter> for the specific types of filters,
++ and those pointers can be used directly or within cv::FilterEngine.
++
++ Unlike cv::BaseFilter, cv::BaseRowColumnFilter takes separable packed row and column kernels instead of full 2D kernel.
++ */
++class BaseRowColumnFilter
++{
++public:
++    //! the default constructor
++    BaseRowColumnFilter();
++    //! the destructor
++    virtual ~BaseRowColumnFilter();
++    //! the filtering operator. Must be overridden in the derived classes. All border interpolation is done outside of the class.
++    virtual void operator()(const uchar* src, uchar* dst, int src_stride, int dst_stride, int width, int height, int cn) = 0;
++    //! resets the internal buffers, if any
++    virtual void reset();
++
++    int ksize;
++    int anchor;
++    //! narrower rows (in elements, width*cn) are filtered by the separable row and column filters instead
++    int minWidth;
++};
+ 
+ /*!
+  The Base Class for Non-Separable 2D Filters.
+@@ -226,6 +254,7 @@ public:
+     FilterEngine(const Ptr<BaseFilter>& _filter2D,
+                  const Ptr<BaseRowFilter>& _rowFilter,
+                  const Ptr<BaseColumnFilter>& _columnFilter,
++                 const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+                  int srcType, int dstType, int bufType,
+                  int _rowBorderType = BORDER_REPLICATE,
+                  int _columnBorderType = -1,
+@@ -236,6 +265,7 @@ public:
+     void init(const Ptr<BaseFilter>& _filter2D,
+               const Ptr<BaseRowFilter>& _rowFilter,
+               const Ptr<BaseColumnFilter>& _columnFilter,
++              const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+               int srcType, int dstType, int bufType,
+               int _rowBorderType = BORDER_REPLICATE,
+               int _columnBorderType = -1,
+@@ -253,6 +283,8 @@ public:
+ 
+     //! returns true if the filter is separable
+     bool isSeparable() const { return !filter2D; }
++    bool isRowColumnSeparable() const { return rowColumnFilter != nullptr; }
++
+     //! returns the number
+     int remainingInputRows() const;
+     int remainingOutputRows() const;
+@@ -289,6 +321,7 @@ public:
+     Ptr<BaseFilter> filter2D;
+     Ptr<BaseRowFilter> rowFilter;
+     Ptr<BaseColumnFilter> columnFilter;
++    Ptr<BaseRowColumnFilter> rowColumnFilter;
+ };
+ 
+ 
+@@ -344,6 +377,12 @@ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType,
+ Ptr<BaseColumnFilter> getColumnSumFilter( int sumType, int dstType,
+                                                      int ksize, int anchor = -1,
+                                                      double scale = 1);
++
++//! returns combined Row-column separable filter
++Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType,
++                                                     int ksize,
++                                                     double scale);
++
+ //! returns box filter engine
+ Ptr<FilterEngine> createBoxFilter( int srcType, int dstType, Size ksize,
+                                               Point anchor = Point(-1,-1),
+   481	                (*this_.rowFilter)(srcRow, brow, width, CV_MAT_CN(this_.srcType));
+   482	        }
+   483	        fillBrows(this_, brows, i, (this_.dstY + dy + this_.roi.y - ay),  bufRows, dy, kheight);
+   484	        if( i < kheight )
+   485	            break;
+   486	        i -= kheight - 1;
+   487	        if( isSep )
+   488	            (*this_.columnFilter)((const uchar**)brows, dst, dststep, i, this_.roi.width*cn);
+   489	        else
+   490	            (*this_.filter2D)((const uchar**)brows, dst, dststep, i, this_.roi.width, cn);
+   491	    }
+   492	
+   493	    this_.dstY += dy;
+   494	    CV_Assert(this_.dstY <= this_.roi.height);
+   495	    return dy;
+   496	}
+   497	
+   498	// Lightweight tile border fill, templated on element size (bytes) so the
+   499	// compiler can inline and optimize memcpy for common fixed sizes (1, 2, 4 …).
+   500	// Avoids the full cv::copyMakeBorder() overhead: no OpenCL/IPP dispatch,
+   501	// no Mat header re-allocation, and a single AutoBuffer for the border table.
+   502	template<int esz>
+   503	static void fillTileBorder(
+   504	    const uchar* src, size_t srcstep, int src_w, int src_h,
+   505	    uchar*       dst, size_t dststep,
+   506	    int pad_top, int pad_bottom, int pad_left, int pad_right,
+   507	    int borderType, const uchar* constVal)
+   508	{
+   509	    const int dst_w = src_w + pad_left + pad_right;
+   510	
+   511	    // ── Left/right column offset table (byte offsets into a source row) ────────
+   512	    AutoBuffer<int> _tab(pad_left + pad_right);
+   513	    int* tab = _tab.data();
+   514	    for (int i = 0; i < pad_left; i++)
+   515	        tab[i] = borderInterpolate(i - pad_left, src_w, borderType) * esz;
+   516	    for (int i = 0; i < pad_right; i++)
+   517	        tab[pad_left + i] = borderInterpolate(src_w + i, src_w, borderType) * esz;
+   518	
+   519	    // For BORDER_CONSTANT top/bottom rows, pre-build a full-width fill row.
+   520	    AutoBuffer<uchar> _constRow;
+   521	    uchar* constRow = nullptr;
+   522	    if (borderType == BORDER_CONSTANT && (pad_top > 0 || pad_bottom > 0))
+   523	    {
+   524	        _constRow.allocate(dst_w * esz);
+   525	        constRow = _constRow.data();
+   526	        for (int x = 0; x < dst_w; x++)
+   527	            memcpy(constRow + x * esz, constVal, esz);
+   528	    }
+   529	
+   530	    // ── Interior rows ─────────────────────────────────────────────────────────
+   531	    uchar* dstRow = dst + pad_top * dststep;
+   532	    for (int r = 0; r < src_h; r++, dstRow += dststep, src += srcstep)
+    85	      borderElemSize(0), bufStep(0), startY(0), startY0(0), endY(0), rowCount(0), dstY(0)
+    86	{
+    87	}
+    88	
+    89	
+    90	FilterEngine::FilterEngine( const Ptr<BaseFilter>& _filter2D,
+    91	                            const Ptr<BaseRowFilter>& _rowFilter,
+    92	                            const Ptr<BaseColumnFilter>& _columnFilter,
+    93	                            const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+    94	                            int _srcType, int _dstType, int _bufType,
+    95	                            int _rowBorderType, int _columnBorderType,
+    96	                            const Scalar& _borderValue )
+    97	    : srcType(-1), dstType(-1), bufType(-1), maxWidth(0), wholeSize(-1, -1), dx1(0), dx2(0),
+    98	      rowBorderType(BORDER_REPLICATE), columnBorderType(BORDER_REPLICATE),
+    99	      borderElemSize(0), bufStep(0), startY(0), startY0(0), endY(0), rowCount(0), dstY(0)
+   100	{
+   101	    init(_filter2D, _rowFilter, _columnFilter, _rowColumnFilter, _srcType, _dstType, _bufType,
+   102	         _rowBorderType, _columnBorderType, _borderValue);
+   103	}
+   104	
+   105	FilterEngine::~FilterEngine()
+   106	{
+   107	}
+   108	
+   109	
+   110	void FilterEngine::init( const Ptr<BaseFilter>& _filter2D,
+   111	                         const Ptr<BaseRowFilter>& _rowFilter,
+   112	                         const Ptr<BaseColumnFilter>& _columnFilter,
+   113	                         const Ptr<BaseRowColumnFilter>& _rowColumnFilter,
+   114	                         int _srcType, int _dstType, int _bufType,
+   115	                         int _rowBorderType, int _columnBorderType,
+   116	                         const Scalar& _borderValue )
+   117	{
+   118	    _srcType = CV_MAT_TYPE(_srcType);
+   119	    _bufType = CV_MAT_TYPE(_bufType);
+   120	    _dstType = CV_MAT_TYPE(_dstType);
+   121	
+   122	    srcType = _srcType;
+   123	    int srcElemSize = (int)getElemSize(srcType);
+   124	    dstType = _dstType;
+   125	    bufType = _bufType;
+   126	
+   127	    filter2D = _filter2D;
+   128	    rowFilter = _rowFilter;
+   129	    columnFilter = _columnFilter;
+   130	    rowColumnFilter = _rowColumnFilter;
+   131	
+   132	    if( _columnBorderType < 0 )
+   133	        _columnBorderType = _rowBorderType;
+   134	
+   135	    rowBorderType = _rowBorderType;
+   136	    columnBorderType = _columnBorderType;
+   137	
+   138	    CV_Assert( columnBorderType != BORDER_WRAP );
+   139	
+   140	    if( isSeparable() )
+   141	    {
+   142	        CV_Assert( rowFilter && columnFilter );
+   143	        ksize = Size(rowFilter->ksize, columnFilter->ksize);
+   144	        anchor = Point(rowFilter->anchor, columnFilter->anchor);
+   145	    }
+   146	    else
+   147	    {
+   148	        CV_Assert( bufType == srcType );
+   149	        ksize = filter2D->ksize;
+   150	        anchor = filter2D->anchor;
+   151	    }
+   152	
+   153	    CV_Assert( 0 <= anchor.x && anchor.x < ksize.width &&
+   154	               0 <= anchor.y && anchor.y < ksize.height );
+   155	
+   156	    // borderTab keeps the source offsets of the border elements of one row. FilterEngine__proceed()
+   157	    // reads them as int offsets when borderElemSize*sizeof(int) is the element size, and as byte
+   158	    // offsets in all other cases. An element whose channel type is smaller than int uses the byte
+   159	    // form, so borderElemSize is the full element size in bytes there.
+   160	    borderElemSize = CV_ELEM_SIZE1(srcType) >= (int)sizeof(int) ?
+   161	                     srcElemSize/(int)sizeof(int) : srcElemSize;
+   162	    int borderLength = std::max(ksize.width - 1, 1);
+   163	    borderTab.resize(borderLength*borderElemSize);
+   164	
+   165	    maxWidth = bufStep = 0;
+   166	    constBorderRow.clear();
+   167	
+   168	    if( rowBorderType == BORDER_CONSTANT || columnBorderType == BORDER_CONSTANT )
+   169	    {
+   170	        constBorderValue.resize(srcElemSize*borderLength);
+   171	        int srcType1 = CV_MAKETYPE(CV_MAT_DEPTH(srcType), MIN(CV_MAT_CN(srcType), 4));
+   172	        scalarToRawData(_borderValue, &constBorderValue[0], srcType1,
+   173	                        borderLength*CV_MAT_CN(srcType));
+   174	    }
+   175	
+   176	    wholeSize = Size(-1,-1);
+   177	}
+   178	
+   179	int FilterEngine::start(const Size& _wholeSize, const Size& sz, const Point& ofs)
+   180	{
+   181	    CV_INSTRUMENT_REGION();
+   182	
+   183	    CV_Assert(!sz.empty());
+   184	    CV_Assert(!_wholeSize.empty());
+   185	
+   186	    CV_CPU_DISPATCH(FilterEngine__start, (*this, _wholeSize, sz, ofs),
+   187	        CV_CPU_DISPATCH_MODES_ALL);
+   188	}
+   189	
+   190	
+   191	int FilterEngine::start(const Mat& src, const Size &wsz, const Point &ofs)
+   192	{
+   193	    CV_INSTRUMENT_REGION();
+   194	
+   195	    CV_Assert(!src.empty());
+   196	    CV_Assert(!wsz.empty());
+   197	
+   198	    start( wsz, src.size(), ofs);
+   199	    return startY - ofs.y;
+   200	}
+   201	
+   202	int FilterEngine::remainingInputRows() const
+   203	{
+   204	    return endY - startY - rowCount;
+   205	}
+   206	
+   207	int FilterEngine::remainingOutputRows() const
+   208	{
+   209	    return roi.height - dstY;
+   210	}
+   211	
+   212	int FilterEngine::proceed(const uchar* src, int srcstep, int count,
+   213	                          uchar* dst, int dststep)
+   214	{
+   215	    CV_INSTRUMENT_REGION();
+   216	
+   217	    CV_Assert( wholeSize.width > 0 && wholeSize.height > 0 );
+   218	
+   219	    CV_CPU_DISPATCH(FilterEngine__proceed, (*this, src, srcstep, count, dst, dststep),
+   220	        CV_CPU_DISPATCH_MODES_ALL);
+   221	}
+   222	
+   223	bool FilterEngine::isStateless() const
+   224	{
+   311	{
+   312	    CV_INSTRUMENT_REGION();
+   313	
+   314	    CV_CPU_DISPATCH(getRowColumnSumFilter, (srcType, dstType, ksize, scale),
+   315	        CV_CPU_DISPATCH_MODES_ALL);
+   316	}
+   317	
+   318	
+   319	Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+   320	                                  Point anchor, bool normalize, int borderType)
+   321	{
+   322	    CV_INSTRUMENT_REGION();
+   323	
+   324	    CV_CPU_DISPATCH(createBoxFilter, (srcType, dstType, ksize, anchor, normalize, borderType),
+   325	        CV_CPU_DISPATCH_MODES_ALL);
+   326	}
+   327	
+   328	
+   329	void boxFilter(InputArray _src, OutputArray _dst, int ddepth,
+   330	               Size ksize, Point anchor,
+   331	               bool normalize, int borderType)
+   332	{
+   333	    CV_INSTRUMENT_REGION();
+   334	
+   335	    CV_Assert(!_src.empty());
+   336	    CV_Assert(ksize.width > 0 && ksize.height > 0);
+   337	
+   338	    CV_OCL_RUN(_dst.isUMat() &&
+   339	               (borderType == BORDER_REPLICATE || borderType == BORDER_CONSTANT ||
+   340	                borderType == BORDER_REFLECT || borderType == BORDER_REFLECT_101),
+   341	               ocl_boxFilter3x3_8UC1(_src, _dst, ddepth, ksize, anchor, borderType, normalize))
+   342	
+   343	    CV_OCL_RUN(_dst.isUMat(), ocl_boxFilter(_src, _dst, ddepth, ksize, anchor, borderType, normalize))
+   344	
+   345	    Mat src = _src.getMat();
+   346	    int stype = src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+   347	    if( ddepth < 0 )
+   348	        ddepth = sdepth;
+   349	    _dst.create( src.size(), CV_MAKETYPE(ddepth, cn) );
+   350	    Mat dst = _dst.getMat();
+   351	    if( borderType != BORDER_CONSTANT && normalize && (borderType & BORDER_ISOLATED) != 0 )
+   352	    {
+   353	        if( src.rows == 1 )
+   354	            ksize.height = 1;
+   355	        if( src.cols == 1 )
+   356	            ksize.width = 1;
+   357	    }
+   358	
+   359	    Point ofs;
+   360	    Size wsz(src.cols, src.rows);
+   361	    if(!(borderType&BORDER_ISOLATED))
+   362	        src.locateROI( wsz, ofs );
+   363	
+   364	    CALL_HAL(boxFilter, cv_hal_boxFilter, src.ptr(), src.step, dst.ptr(), dst.step, src.cols, src.rows, sdepth, ddepth, cn,
+   365	             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+   366	             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+   367	
+   368	    borderType = (borderType&~BORDER_ISOLATED);
+   369	
+   370	    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+   371	    {
+   372	        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+   373	            CV_CPU_DISPATCH_MODES_ALL);
+   374	        return;
+   375	    }
+   376	
+   377	    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+   378	                        ksize, anchor, normalize, borderType );
+   379	
+   380	    f->apply( src, dst, wsz, ofs );
+   381	}
+   382	
+   383	
+   384	void blur(InputArray src, OutputArray dst,
+   385	          Size ksize, Point anchor, int borderType)
+   386	{
+   387	    CV_INSTRUMENT_REGION();
+   388	
+   389	    boxFilter( src, dst, -1, ksize, anchor, true, borderType );
+   390	}
+   391	
+   392	
+   393	/****************************************************************************************\
+   394	                                    Squared Box Filter
+   395	\****************************************************************************************/
+   396	
+   397	static Ptr<BaseRowFilter> getSqrRowSumFilter(int srcType, int sumType, int ksize, int anchor)
+   398	{
+   399	    CV_INSTRUMENT_REGION();
+   400	
+   401	    CV_CPU_DISPATCH(getSqrRowSumFilter, (srcType, sumType, ksize, anchor),
+   402	        CV_CPU_DISPATCH_MODES_ALL);
+   403	}
+   404	
+   405	void sqrBoxFilter(InputArray _src, OutputArray _dst, int ddepth,
+   406	                  Size ksize, Point anchor,
+   407	                  bool normalize, int borderType)
+   408	{
+   409	    CV_INSTRUMENT_REGION();
+   410	
+   411	    CV_Assert(!_src.empty());
+   412	
+   413	    int srcType = _src.type(), sdepth = CV_MAT_DEPTH(srcType), cn = CV_MAT_CN(srcType);
+   414	    Size size = _src.size();
+455:    typedef v_uint8x64    v_uint8;
+465:    typedef v_int32x16    v_int32;
+491:    typedef v_uint8x32   v_uint8;
+501:    typedef v_int32x8    v_int32;
+531:    typedef v_uint8x16  v_uint8;
+545:    typedef v_int32x4   v_int32;
