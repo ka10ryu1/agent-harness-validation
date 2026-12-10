@@ -1,0 +1,48 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 993,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "分割数で割り切れない行または画素が抜ける",
+      "description": "開始位置は比例配分ですが長さは全区間で切り捨てです。例えば分割軸が 513 で 2 分割なら最後の 1 要素が計上されません。",
+      "suggested_fix": "end を (int64)(s+1)*splitDim/nstripes で求めてください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1004,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "非連続入力で行末の余白を飛ばさない",
+      "description": "histPrepareImages は deltas[2*i+1] に行末から次行までの残り要素数を保存します。ここで有効幅だけを掛けると、2 本目以降は ROI の外側や前の行から集計を開始します。",
+      "suggested_fix": "(width*deltas[2*i]+deltas[2*i+1])*esz1 を十分な幅の型で計算してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1014,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "連続多チャンネル画像のストライプが別の画素・チャンネルを読む",
+      "description": "連続画像は高さ 1 に平坦化されます。CV_8UC3 の選択チャンネルを start 画素進めるには 3*start バイト必要ですが、start バイトしか進めず、後半の領域を正しく集計できません。",
+      "suggested_fix": "各入力の deltas[2*i] をオフセットに掛けてください。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1020,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "累積モードで既存のビンをストライプ数分だけ余計に加算する",
+      "description": "各ローカルヒストグラムが既存値 H のコピーで始まり、最後に H が残った hist に全てを足します。全ゼロのマスクでも結果は H から (nstripes+1)*H に変わります。",
+      "suggested_fix": "ローカルヒストグラムは同じ形・型のゼロで初期化してください。"
+    }
+  ]
+}

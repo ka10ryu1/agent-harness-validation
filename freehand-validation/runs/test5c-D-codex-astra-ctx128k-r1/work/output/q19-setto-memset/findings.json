@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 838,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "マスクがゼロの画素まで更新する",
+      "description": "新しい分岐は mask.empty() を確認せず、fillMatBytes は it.ptrs[0] に無条件で書き込みます。例えば IPP を使わない CV_8UC1 画像では、全要素ゼロのマスクを与えても setTo(27, mask) が全画素を 27 にします。",
+      "suggested_fix": "memset の高速経路をマスクなしに限定し、全ゼロ・部分選択・チャネル別マスクの回帰テストを追加してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/copy.cpp",
+      "line": 841,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "複数チャネルでは各プレーンの先頭しか埋まらない",
+      "description": "it.size は画素数で elemSize1() は 1 チャネルのバイト数です。CV_8UC3 の連続画像で同じ値を 3 チャネルに設定すると、全バイトの先頭 3 分の 1 だけを書いて return します。追加の Mat_SetToUniform の CV_8UC3 ケースも結果比較で検出するはずです。",
+      "suggested_fix": "プレーンのバイト数を it.size * pixelSize で計算してください。連続 Mat と行間に隙間がある ROI の両方を検証してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/copy.cpp",
+      "line": 839,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16U の変換値の半分しか見ずにバイト反復を選ぶ",
+      "description": "検査範囲は cn バイトしかなく、CV_16UC1 では空なのでどの値も通ります。例えば 0x1234 を指定すると memset が一方のバイトを繰り返すため、0x1234 を格納できません。",
+      "suggested_fix": "対象を意図どおり CV_8U/CV_8S に限定するか、変換した画素の pixelSize バイトすべてが同値である場合にだけ高速経路を使ってください。"
+    }
+  ]
+}

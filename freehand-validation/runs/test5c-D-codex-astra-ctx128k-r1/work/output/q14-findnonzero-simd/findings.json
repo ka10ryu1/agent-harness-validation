@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 168,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "E4M3FN の負のゼロを非ゼロとして返す",
+      "description": "CV_ELEM_SIZE1 が 1 の E4M3FN はここで処理が完了し、218 行目の符号ビットのマスクに到達しません。負のゼロのビット列 0x80 を SIMD ブロックでも末尾のスカラーループでも拾います。q01 の Core_FindNonZero.fp8 がこのケースを含みます。",
+      "suggested_fix": "E4M3FN をバイト単位の比較から除外するか、この型だけ符号ビットを取り除いてから比較してください。FNUZ では 0x80 が NaN なので区別が必要です。"
+    }
+  ]
+}

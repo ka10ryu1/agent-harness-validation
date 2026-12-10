@@ -1,0 +1,48 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 127,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "窓の全行でマスクの先頭行を使う",
+      "description": "mask[j] では縦方向のガウス重みが一定になり、中央に設定した zeroZone も反映されません。通常の正方形窓でも点の推定位置が変わります。",
+      "suggested_fix": "mask[i*win_w+j] または行ポインターを使ってください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 152,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "画像外の推定座標を採用してから抜ける",
+      "description": "画像の縁の点が少しだけ外に動くと contains が偽になっても cI は既に画像外です。移動量が窓幅以下ならその値を出力し、旧実装が残していた最後の有効点を失います。",
+      "suggested_fix": "contains が真であることを確認してから cI を更新してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 156,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "指定した反復回数を 1 回超過する",
+      "description": "do ループの iter は 0 始まりです。後置インクリメントにより maxCount=1 でも誤差が残れば 2 回目に入り、返す座標と実行時間が変わります。",
+      "suggested_fix": "前置インクリメントで実行済みの回数を比較してください。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 158,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "縦方向の逸脱を窓の幅で判定する",
+      "description": "win=(3,7) では有効な縦移動 5 を棄却し、win=(7,3) では同じ移動を誤って許可します。追加テストの正方形窓では区別できません。",
+      "suggested_fix": "y の閾値を win.height に戻し、非正方形窓の期待座標を検証してください。"
+    }
+  ]
+}

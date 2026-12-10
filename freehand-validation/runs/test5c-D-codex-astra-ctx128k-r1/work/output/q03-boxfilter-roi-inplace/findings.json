@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1548,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "右下の細い ROI では退避行に反射先の画素がない",
+      "description": "例えば親画像の右端 1 列、下端に接する ROI に 5×3、anchor=(0,1)、BORDER_REFLECT_101 を指定すると、実画素幅は 1 です。右境界の btab はその列より左の画素を負の添字で参照します。通常行の ref は親画像を指しますが、下端の ref はこの memcpy で作った退避行を指し、対応する左隣の画素を持ちません。従来からある制約で、今回の幅修正だけでは解消しません。",
+      "suggested_fix": "退避時に反射先を含めてパディング済みの行を作るか、この形状を汎用経路に戻し、親画像全体の結果から切り出した期待値で確認してください。"
+    }
+  ]
+}

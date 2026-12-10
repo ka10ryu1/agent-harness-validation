@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/video/src/optflowgf.cpp",
+      "line": 1196,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "polySigma を変えても古い展開結果にヒットする",
+      "description": "calc(A,B) の後に setPolySigma を呼び calc(B,C) とすると、B の展開は旧 sigma、C の展開は新 sigma になり、同じ新設定のキャッシュなし実行と異なるフローを返します。newCache.polySigma は保存されていますが比較されていません。",
+      "suggested_fix": "ヒット条件に cached.polySigma == polySigma_ を加え、既存のパラメーター変更テストにも polySigma を追加してください。"
+    }
+  ]
+}

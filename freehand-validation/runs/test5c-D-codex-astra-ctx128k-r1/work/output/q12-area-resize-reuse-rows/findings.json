@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/resize.cpp",
+      "line": 2814,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "再利用すべき水平和をキャッシュヒット前にゼロクリアする",
+      "description": "例えば高さ 3→2 の縮小では中央の入力行を両方の出力行で使います。同じ並列範囲内の 2 回目は sy==prev_sy なので再計算を飛ばし、消去済みの buf を beta 倍します。定数画像でも 2 行目が暗くなり、ストライプ境界では再計算されるので分割にも依存します。",
+      "suggested_fix": "buf のゼロ初期化を sy != prev_sy の中に移し、全画素が同じ非ゼロ値の縦 3→2 縮小で検証してください。"
+    }
+  ]
+}

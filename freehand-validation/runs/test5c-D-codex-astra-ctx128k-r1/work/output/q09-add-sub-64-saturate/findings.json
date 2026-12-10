@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/arithm.simd.hpp",
+      "line": 343,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "OpenCL の 64 ビット加減算では飽和しない",
+      "description": "同じ型の 2 次元 UMat で OpenCL 経路に入ると、arithm.cpp は OCL_OP_ADD/SUB を選び、opencl/arithm.cl:184–187 は通常の加減算を行います。例えば倍精度対応デバイスで CV_64U の UINT64_MAX+1 や 0−1 を演算すると、CPU の UINT64_MAX、0 と異なり桁あふれします。追加テストは Mat のみです。",
+      "suggested_fix": "OpenCL でも 64 ビット整数出力には飽和加減算を使うか、該当する呼び出しを CPU にフォールバックさせ、UMat の境界値もテストしてください。"
+    }
+  ]
+}

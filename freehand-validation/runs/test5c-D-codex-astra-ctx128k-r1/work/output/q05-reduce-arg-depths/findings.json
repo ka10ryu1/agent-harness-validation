@@ -1,0 +1,26 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/minmax.dispatch.cpp",
+      "line": 556,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "FP8 の符号付き格納バイトをそのまま比較している",
+      "description": "E4M3FN の -1 (0xb8) と -2 (0xc0) ではキーが -72 と -64 になり、argmin は -1 を選びます。FN の +0 と -0 の同値性も失われ、NaN を通常の極値候補として比較します。FNUZ でも負数の順序が逆転します。",
+      "suggested_fix": "追加済みの fp8_t / fp8a_t のディスパッチを使ってデコード値で比較し、負数、ゼロの first/last、NaN をテストしてください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp",
+      "line": 55,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "CV_Bool の非正規化バイトを C++ bool として読む",
+      "description": "OpenCV は任意の非ゼロバイトを真として扱います。reduceMinMaxImpl が ptr<bool>() で 0xff や 2 を読むと C++ bool の有効な表現である保証がなく、例えば [1,255] の同値判定や first/last の添字が保証されません。",
+      "suggested_fix": "uchar で読み、各値を != 0 で正規化して比較してください。"
+    }
+  ]
+}
