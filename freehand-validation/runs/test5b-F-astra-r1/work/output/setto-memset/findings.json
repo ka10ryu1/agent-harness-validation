@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 838,
+      "severity": "critical",
+      "category": "bug",
+      "title": "マスク付き setTo でも無条件に書き込む",
+      "description": "IPP で完了しない場合、均一バイトなら ptrs[1] を一度も見ずに return する。例えば 8UC1 に全ゼロの 8SC1 マスクを渡しても全画素が書き換わる。成分ごとのマスクも同様に失われる。",
+      "suggested_fix": "mask.empty() を高速経路の必須条件とし、マスクありは copymask に送る。",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/copy.cpp",
+      "line": 841,
+      "severity": "critical",
+      "category": "bug",
+      "title": "多チャネル画像で plane の先頭部分しか埋めない",
+      "description": "NAryMatIterator::size は画素数。elemSize1() は 1 成分のサイズなので、8UC3 の 100 画素なら必要な 300 バイト中 100 バイトだけを変更して成功として返す。ROI では各 plane で同じ欠落が起きる。",
+      "suggested_fix": "operator= の 717 行と同様、it.size * pixelSize バイトを埋める。",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/copy.cpp",
+      "line": 839,
+      "severity": "critical",
+      "category": "bug",
+      "title": "16U のバイト反復可能性を画素全体で確認していない",
+      "description": "cn はバイト数ではない。16UC1 では all_of の区間が空で常に真となり、値 0x1234 が 0x3434 または 0x1212 になる。16UCn でも先頭 cn バイトが等しいだけでは不足。",
+      "suggested_fix": "判定を pixelSize バイト全体にするか、最適化を 1 バイト深度だけに限定する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "file": "modules/core/src/copy.cpp",
+      "line": 834,
+      "severity": "minor",
+      "category": "performance",
+      "title": "高速経路でも展開用ブロックを先に確保する",
+      "description": "早期 return に必要なのは変換済みの 1 画素だけだが、従来の blockSize0*esz+32 バイトの AutoBuffer を確保してから分岐する。サイズ次第でヒープ確保が残る。",
+      "suggested_fix": "1 画素だけで判定し、展開用のバッファはフォールバックで遅延確保する案を測定する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "file": "modules/core/perf/perf_mat.cpp",
+      "line": 122,
+      "severity": "minor",
+      "category": "test",
+      "title": "均一塗りの成否を測る条件が 8U の連続行列に限られる",
+      "description": "新しい 8UC3 の期待値比較は部分書込みを検知できるが、16U の誤判定やマスクの無視、行間に余白のある ROI での動作を保証しない。",
+      "suggested_fix": "perf とは別の core 単体テストで非反復バイト値、マスク 0/1、複数成分マスク、ROI の内外を検証する。",
+      "confidence": "high"
+    }
+  ]
+}

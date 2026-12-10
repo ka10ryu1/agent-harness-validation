@@ -1,0 +1,726 @@
+$ git -C repo show reduce-8s-32s:modules/core/src/matrix_operations.cpp | nl -ba | sed -n '295,513p;683,876p;1050,1084p'; git -C repo show reduce-8s-32s:modules/core/test/test_mat.cpp | nl -ba | sed -n '69,151p;199,386p'; rg -n 'struct Op(Min|Nop|Add|AddSqr|Sqr)' repo/modules/core/
+   295	    if( d == CV_32F )
+   296	    {
+   297	        const float *a = (const float*)data, *b = (const float*)m.data;
+   298	        float* c = (float*)result.data;
+   299	        size_t lda = rows > 1 ? step/sizeof(a[0]) : 1;
+   300	        size_t ldb = rows > 1 ? m.step/sizeof(b[0]) : 1;
+   301	
+   302	        c[0] = a[lda] * b[ldb*2] - a[lda*2] * b[ldb];
+   303	        c[1] = a[lda*2] * b[0] - a[0] * b[ldb*2];
+   304	        c[2] = a[0] * b[ldb] - a[lda] * b[0];
+   305	    }
+   306	    else if( d == CV_64F )
+   307	    {
+   308	        const double *a = (const double*)data, *b = (const double*)m.data;
+   309	        double* c = (double*)result.data;
+   310	        size_t lda = rows > 1 ? step/sizeof(a[0]) : 1;
+   311	        size_t ldb = rows > 1 ? m.step/sizeof(b[0]) : 1;
+   312	
+   313	        c[0] = a[lda] * b[ldb*2] - a[lda*2] * b[ldb];
+   314	        c[1] = a[lda*2] * b[0] - a[0] * b[ldb*2];
+   315	        c[2] = a[0] * b[ldb] - a[lda] * b[0];
+   316	    }
+   317	
+   318	    return result;
+   319	}
+   320	
+   321	
+   322	////////////////////////////////////////// reduce ////////////////////////////////////////////
+   323	
+   324	namespace cv
+   325	{
+   326	
+   327	typedef void (*ReduceSumFunc)(const Mat& src, Mat& dst);
+   328	ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth);
+   329	ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+   330	ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth);
+   331	
+   332	template <typename T, typename WT, typename Op>
+   333	struct ReduceR_SIMD
+   334	{
+   335	    int operator()(const T*, int start, int, WT*, const Op&) const
+   336	    {
+   337	        return start;
+   338	    }
+   339	};
+   340	
+   341	
+   342	template<typename T, typename ST, typename WT, class Op, class OpInit>
+   343	class ReduceR_Invoker : public ParallelLoopBody
+   344	{
+   345	public:
+   346	  ReduceR_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+   347	                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit)
+   348	  {
+   349	  }
+   350	  void operator()(const Range& range) const CV_OVERRIDE
+   351	  {
+   352	    const int len = range.end - range.start;
+   353	    const T* src = srcmat.ptr<T>() + range.start;
+   354	    const size_t srcstep = srcmat.step/sizeof(src[0]);
+   355	    // Private to this call: one accumulator shared between stripes puts two threads on the
+   356	    // same cache line wherever a stripe boundary falls mid-line, once per source row.
+   357	    AutoBuffer<WT> buffer(len);
+   358	    WT* buf = buffer.data();
+   359	    ST* dst = dstmat.ptr<ST>() + range.start;
+   360	    int i = 0;
+   361	
+   362	    for( i = 0 ; i < len; i++ )
+   363	        buf[i] = opInit(src[i]);
+   364	
+   365	    int height = srcmat.size().height;
+   366	    for( ; --height; )
+   367	    {
+   368	        src += srcstep;
+   369	        ReduceR_SIMD<T, WT, Op> simd_op;
+   370	        i = simd_op(src, 0, len, buf, op);
+   371	        #if CV_ENABLE_UNROLLED
+   372	        for(; i <= len - 4; i += 4 )
+   373	        {
+   374	            WT s0, s1;
+   375	            s0 = op(buf[i], (WT)src[i]);
+   376	            s1 = op(buf[i+1], (WT)src[i+1]);
+   377	            buf[i] = s0; buf[i+1] = s1;
+   378	
+   379	            s0 = op(buf[i+2], (WT)src[i+2]);
+   380	            s1 = op(buf[i+3], (WT)src[i+3]);
+   381	            buf[i+2] = s0; buf[i+3] = s1;
+   382	        }
+   383	        #endif
+   384	        for( ; i < len; i++ )
+   385	            buf[i] = op(buf[i], (WT)src[i]);
+   386	    }
+   387	
+   388	    for( i = 0 ; i < len; i++ )
+   389	        dst[i] = (ST)buf[i];
+   390	  }
+   391	private:
+   392	  const Mat& srcmat;
+   393	  Mat& dstmat;
+   394	  Op& op;
+   395	  OpInit& opInit;
+   396	};
+   397	
+   398	template<typename T, typename ST, class Op, class OpInit = OpNop<ST> > static void
+   399	reduceR_( const Mat& srcmat, Mat& dstmat)
+   400	{
+   401	    typedef typename Op::rtype WT;
+   402	    Op op;
+   403	    OpInit opInit;
+   404	
+   405	    ReduceR_Invoker<T, ST, WT, Op, OpInit> body(srcmat, dstmat, op, opInit);
+   406	    //group columns by 64 bytes for data locality
+   407	    parallel_for_(Range(0, srcmat.size().width*srcmat.channels()), body, srcmat.size().width*CV_ELEM_SIZE(srcmat.depth())/64);
+   408	}
+   409	
+   410	template<typename T, typename ST, typename WT, class Op, class OpInit>
+   411	class ReduceC_Invoker : public ParallelLoopBody
+   412	{
+   413	public:
+   414	  ReduceC_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+   415	                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit)
+   416	  {
+   417	  }
+   418	  void operator()(const Range& range) const CV_OVERRIDE
+   419	  {
+   420	    const int cn = srcmat.channels();
+   421	    const int width = srcmat.size().width*cn;
+   422	    AutoBuffer<WT> cumul(cn);
+   423	    for( int y = range.start; y < range.end; y++ )
+   424	    {
+   425	        const T* src = srcmat.ptr<T>(y);
+   426	        ST* dst = dstmat.ptr<ST>(y);
+   427	        if( width == cn )
+   428	        {
+   429	          for( int k = 0; k < cn; k++ )
+   430	              dst[k] = (ST)opInit(src[k]);
+   431	        }
+   432	        else
+   433	        {
+   434	            for(int k = 0; k < cn ; ++k )
+   435	              cumul[k] = opInit(src[k]);
+   436	            for(int k = cn ; k < width ; k += cn )
+   437	            {
+   438	                for (int c = 0 ; c < cn ; ++c)
+   439	                  cumul[c] = op(cumul[c], src[k+c]);
+   440	            }
+   441	            for(int k = 0 ; k < cn ; ++k )
+   442	              dst[k] = (ST)cumul[k];
+   443	        }
+   444	    }
+   445	  }
+   446	private:
+   447	  const Mat& srcmat;
+   448	  Mat& dstmat;
+   449	  Op& op;
+   450	  OpInit& opInit;
+   451	};
+   452	
+   453	template<typename T, typename ST, class Op, class OpInit = OpNop<ST> > static void
+   454	reduceC_( const Mat& srcmat, Mat& dstmat)
+   455	{
+   456	    typedef typename Op::rtype WT;
+   457	    Op op;
+   458	    OpInit opInit;
+   459	
+   460	    ReduceC_Invoker<T, ST, WT, Op, OpInit> body(srcmat, dstmat, op, opInit);
+   461	    parallel_for_(Range(0, srcmat.size().height), body);
+   462	}
+   463	
+   464	typedef void (*ReduceFunc)( const Mat& src, Mat& dst );
+   465	
+   466	}
+   467	
+   468	#define reduceSumR8u32s  reduceR_<uchar, int,   OpAdd<int>, OpNop<int> >
+   469	#define reduceSumR8u32f  reduceR_<uchar, float, OpAdd<int>, OpNop<int> >
+   470	#define reduceSumR8u64f  reduceR_<uchar, double,OpAdd<int>, OpNop<int> >
+   471	#define reduceSumR16u32f reduceR_<ushort,float, OpAdd<float> >
+   472	#define reduceSumR16u64f reduceR_<ushort,double,OpAdd<double> >
+   473	#define reduceSumR16s32f reduceR_<short, float, OpAdd<float> >
+   474	#define reduceSumR16s64f reduceR_<short, double,OpAdd<double> >
+   475	#define reduceSumR32f32f reduceR_<float, float, OpAdd<float> >
+   476	#define reduceSumR32f64f reduceR_<float, double,OpAdd<double> >
+   477	#define reduceSumR64f64f reduceR_<double,double,OpAdd<double> >
+   478	#define reduceSumR8s32s  reduceR_<schar, int,   OpAdd<int>, OpNop<int> >
+   479	#define reduceSumR8s32f  reduceR_<schar, float, OpAdd<int>, OpNop<int> >
+   480	#define reduceSumR8s64f  reduceR_<schar, double,OpAdd<int>, OpNop<int> >
+   481	// CV_32S accumulates in double: int would overflow before OpAdd's saturate_cast could clamp it.
+   482	#define reduceSumR32s64f reduceR_<int,   double,OpAdd<double> >
+   483	
+   484	#define reduceSum2R8u32s  reduceR_<uchar, int,   OpAddSqr<int>,   OpSqr<int> >
+   485	#define reduceSum2R8u32f  reduceR_<uchar, float, OpAddSqr<int>,   OpSqr<int> >
+   486	#define reduceSum2R8u64f  reduceR_<uchar, double,OpAddSqr<int>,   OpSqr<int> >
+   487	#define reduceSum2R16u32f reduceR_<ushort,float, OpAddSqr<float>, OpSqr<float> >
+   488	#define reduceSum2R16u64f reduceR_<ushort,double,OpAddSqr<double>,OpSqr<double> >
+   489	#define reduceSum2R16s32f reduceR_<short, float, OpAddSqr<float>, OpSqr<float> >
+   490	#define reduceSum2R16s64f reduceR_<short, double,OpAddSqr<double>,OpSqr<double> >
+   491	#define reduceSum2R32f32f reduceR_<float, float, OpAddSqr<float>, OpSqr<float> >
+   492	#define reduceSum2R32f64f reduceR_<float, double,OpAddSqr<double>,OpSqr<double> >
+   493	#define reduceSum2R64f64f reduceR_<double,double,OpAddSqr<double>,OpSqr<double> >
+   494	#define reduceSum2R8s32s  reduceR_<schar, int,   OpAddSqr<int>,   OpSqr<int> >
+   495	#define reduceSum2R8s32f  reduceR_<schar, float, OpAddSqr<int>,   OpSqr<int> >
+   496	#define reduceSum2R8s64f  reduceR_<schar, double,OpAddSqr<int>,   OpNop<int> >
+   497	#define reduceSum2R32s64f reduceR_<int,   double,OpAddSqr<double>,OpSqr<double> >
+   498	
+   499	#define reduceMaxR8u  reduceR_<uchar, uchar, OpMax<uchar> >
+   500	#define reduceMaxR16u reduceR_<ushort,ushort,OpMax<ushort> >
+   501	#define reduceMaxR16s reduceR_<short, short, OpMax<short> >
+   502	#define reduceMaxR32f reduceR_<float, float, OpMax<float> >
+   503	#define reduceMaxR64f reduceR_<double,double,OpMax<double> >
+   504	
+   505	#define reduceMinR8u  reduceR_<uchar, uchar, OpMin<uchar> >
+   506	#define reduceMinR16u reduceR_<ushort,ushort,OpMin<ushort> >
+   507	#define reduceMinR16s reduceR_<short, short, OpMin<short> >
+   508	#define reduceMinR32f reduceR_<float, float, OpMin<float> >
+   509	#define reduceMinR64f reduceR_<double,double,OpMin<double> >
+   510	#define reduceMaxR8s  reduceR_<schar, schar, OpMax<schar> >
+   511	#define reduceMaxR32s reduceR_<int,   int,   OpMax<int> >
+   512	#define reduceMinR8s  reduceR_<schar, schar, OpMin<uchar> >
+   513	#define reduceMinR32s reduceR_<int,   int,   OpMin<int> >
+   683	
+   684	#ifdef HAVE_OPENCL
+   685	
+   686	namespace cv {
+   687	
+   688	static bool ocl_reduce(InputArray _src, OutputArray _dst,
+   689	                       int dim, int op, int op0, int stype, int dtype)
+   690	{
+   691	    const int min_opt_cols = 128, buf_cols = 32;
+   692	    int sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype),
+   693	            ddepth = CV_MAT_DEPTH(dtype), ddepth0 = ddepth;
+   694	    const ocl::Device &defDev = ocl::Device::getDefault();
+   695	    bool doubleSupport = defDev.doubleFPConfig() > 0;
+   696	
+   697	    size_t wgs = defDev.maxWorkGroupSize();
+   698	    bool useOptimized = 1 == dim && _src.cols() > min_opt_cols && (wgs >= buf_cols);
+   699	
+   700	    if (!doubleSupport && (sdepth == CV_64F || ddepth == CV_64F))
+   701	        return false;
+   702	
+   703	    if (op == REDUCE_AVG)
+   704	    {
+   705	        if (sdepth < CV_32S && ddepth < CV_32S)
+   706	            ddepth = CV_32S;
+   707	    }
+   708	
+   709	    const char * const ops[5] = { "OCL_CV_REDUCE_SUM", "OCL_CV_REDUCE_AVG",
+   710	                                  "OCL_CV_REDUCE_MAX", "OCL_CV_REDUCE_MIN",
+   711	                                  "OCL_CV_REDUCE_SUM2"};
+   712	    int wdepth = std::max(ddepth, CV_32F);
+   713	    if (useOptimized)
+   714	    {
+   715	        size_t tileHeight = (size_t)(wgs / buf_cols);
+   716	        if (defDev.isIntel())
+   717	        {
+   718	            static const size_t maxItemInGroupCount = 16;
+   719	            tileHeight = min(tileHeight, defDev.localMemSize() / buf_cols / CV_ELEM_SIZE(CV_MAKETYPE(wdepth, cn)) / maxItemInGroupCount);
+   720	        }
+   721	        char cvt[3][50];
+   722	        cv::String build_opt = format("-D OP_REDUCE_PRE -D BUF_COLS=%d -D TILE_HEIGHT=%zu -D %s -D dim=1"
+   723	                                            " -D cn=%d -D ddepth=%d"
+   724	                                            " -D srcT=%s -D bufT=%s -D dstT=%s"
+   725	                                            " -D convertToWT=%s -D convertToBufT=%s -D convertToDT=%s%s",
+   726	                                            buf_cols, tileHeight, ops[op], cn, ddepth,
+   727	                                            ocl::typeToStr(sdepth),
+   728	                                            ocl::typeToStr(ddepth),
+   729	                                            ocl::typeToStr(ddepth0),
+   730	                                            ocl::convertTypeStr(ddepth, wdepth, 1, cvt[0], sizeof(cvt[0])),
+   731	                                            ocl::convertTypeStr(sdepth, ddepth, 1, cvt[1], sizeof(cvt[1])),
+   732	                                            ocl::convertTypeStr(wdepth, ddepth0, 1, cvt[2], sizeof(cvt[2])),
+   733	                                            doubleSupport ? " -D DOUBLE_SUPPORT" : "");
+   734	        ocl::Kernel k("reduce_horz_opt", ocl::core::reduce2_oclsrc, build_opt);
+   735	        if (k.empty())
+   736	            return false;
+   737	        UMat src = _src.getUMat();
+   738	        Size dsize(1, src.rows);
+   739	        _dst.create(dsize, dtype);
+   740	        UMat dst = _dst.getUMat();
+   741	
+   742	        if (op0 == REDUCE_AVG)
+   743	            k.args(ocl::KernelArg::ReadOnly(src),
+   744	                      ocl::KernelArg::WriteOnlyNoSize(dst), 1.0f / src.cols);
+   745	        else
+   746	            k.args(ocl::KernelArg::ReadOnly(src),
+   747	                      ocl::KernelArg::WriteOnlyNoSize(dst));
+   748	
+   749	        size_t localSize[2] = { (size_t)buf_cols, (size_t)tileHeight};
+   750	        size_t globalSize[2] = { (size_t)buf_cols, (size_t)src.rows };
+   751	        return k.run(2, globalSize, localSize, false);
+   752	    }
+   753	    else
+   754	    {
+   755	        char cvt[2][50];
+   756	        cv::String build_opt = format("-D %s -D dim=%d -D cn=%d -D ddepth=%d"
+   757	                                      " -D srcT=%s -D dstT=%s -D dstT0=%s -D convertToWT=%s"
+   758	                                      " -D convertToDT=%s -D convertToDT0=%s%s",
+   759	                                      ops[op], dim, cn, ddepth, ocl::typeToStr(useOptimized ? ddepth : sdepth),
+   760	                                      ocl::typeToStr(ddepth), ocl::typeToStr(ddepth0),
+   761	                                      ocl::convertTypeStr(ddepth, wdepth, 1, cvt[0], sizeof(cvt[0])),
+   762	                                      ocl::convertTypeStr(sdepth, ddepth, 1, cvt[0], sizeof(cvt[0])),
+   763	                                      ocl::convertTypeStr(wdepth, ddepth0, 1, cvt[1], sizeof(cvt[1])),
+   764	                                      doubleSupport ? " -D DOUBLE_SUPPORT" : "");
+   765	
+   766	        ocl::Kernel k("reduce", ocl::core::reduce2_oclsrc, build_opt);
+   767	        if (k.empty())
+   768	            return false;
+   769	
+   770	        UMat src = _src.getUMat();
+   771	        Size dsize(dim == 0 ? src.cols : 1, dim == 0 ? 1 : src.rows);
+   772	        _dst.create(dsize, dtype);
+   773	        UMat dst = _dst.getUMat();
+   774	
+   775	        ocl::KernelArg srcarg = ocl::KernelArg::ReadOnly(src),
+   776	                temparg = ocl::KernelArg::WriteOnlyNoSize(dst);
+   777	
+   778	        if (op0 == REDUCE_AVG)
+   779	            k.args(srcarg, temparg, 1.0f / (dim == 0 ? src.rows : src.cols));
+   780	        else
+   781	            k.args(srcarg, temparg);
+   782	
+   783	        size_t globalsize = std::max(dsize.width, dsize.height);
+   784	        return k.run(1, &globalsize, NULL, false);
+   785	    }
+   786	}
+   787	
+   788	}
+   789	
+   790	#endif
+   791	
+   792	void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+   793	{
+   794	    CV_INSTRUMENT_REGION();
+   795	
+   796	    if (_src.dims() > 2 || op > REDUCE_SUM2)
+   797	    {
+   798	        CV_CheckGE(dim, -_src.dims(), "reduce: dim is out of range");
+   799	        CV_CheckLT(dim, _src.dims(), "reduce: dim is out of range");
+   800	        cv::reduce(_src, _dst, cv::ReduceParams(op, {dim}, true, dtype < 0 && _dst.fixedType() ? _dst.depth() : dtype));
+   801	        return;
+   802	    }
+   803	    int op0 = op;
+   804	    int stype = _src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+   805	    if( dtype < 0 )
+   806	        dtype = _dst.fixedType() ? _dst.type() : stype;
+   807	    dtype = CV_MAKETYPE(dtype >= 0 ? dtype : stype, cn);
+   808	    int ddepth = CV_MAT_DEPTH(dtype);
+   809	
+   810	    CV_Assert( cn == CV_MAT_CN(dtype) );
+   811	    CV_Assert( op == REDUCE_SUM || op == REDUCE_MAX ||
+   812	               op == REDUCE_MIN || op == REDUCE_AVG ||
+   813	               op == REDUCE_SUM2);
+   814	
+   815	    CV_OCL_RUN(_dst.isUMat(),
+   816	               ocl_reduce(_src, _dst, dim, op, op0, stype, dtype))
+   817	
+   818	    // Fake reference to source. Resolves issue 8693 in case of src == dst.
+   819	    UMat srcUMat;
+   820	    if (_src.isUMat())
+   821	        srcUMat = _src.getUMat();
+   822	
+   823	    Mat src = _src.getMat();
+   824	    if (src.empty()) {
+   825	        src.convertTo(_dst, dtype);
+   826	        return;
+   827	    }
+   828	    if (sdepth == CV_16F)
+   829	    {
+   830	        if (src.dims <= 1)
+   831	        {
+   832	            CV_CheckEQ(dim, 0, "1D input can only be reduced along dim 0");
+   833	            src = src.reshape(cn, {1, src.cols});
+   834	            dim = 1;
+   835	        }
+   836	        cv::reduce(src, _dst, cv::ReduceParams(op, {dim}, true, ddepth));
+   837	        return;
+   838	    }
+   839	    if (src.dims <= 1) {
+   840	        CV_Assert(dim == 0);
+   841	        dim = 1;
+   842	    }
+   843	
+   844	    _dst.create(dim == 0 ? 1 : src.rows, dim == 0 ? src.cols : 1, dtype);
+   845	    Mat dst = _dst.getMat(), temp = dst;
+   846	
+   847	    if( op == REDUCE_AVG )
+   848	    {
+   849	        op = REDUCE_SUM;
+   850	        if( sdepth < CV_32S && ddepth < CV_32S )
+   851	        {
+   852	            temp.create(dst.rows, dst.cols, CV_32SC(cn));
+   853	            ddepth = CV_32S;
+   854	        }
+   855	    }
+   856	
+   857	    ReduceFunc func = 0;
+   858	    if( dim == 0 )
+   859	    {
+   860	        if( op == REDUCE_SUM )
+   861	        {
+   862	            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);
+   863	            if(simd_func)
+   864	                func = (ReduceFunc)simd_func;
+   865	            else if(sdepth == CV_8U && ddepth == CV_32S)
+   866	                func = reduceSumR8u32s;
+   867	            else if(sdepth == CV_8U && ddepth == CV_32F)
+   868	                func = reduceSumR8u32f;
+   869	            else if(sdepth == CV_8U && ddepth == CV_64F)
+   870	                func = reduceSumR8u64f;
+   871	            else if(sdepth == CV_16U && ddepth == CV_32F)
+   872	                func = reduceSumR16u32f;
+   873	            else if(sdepth == CV_16U && ddepth == CV_64F)
+   874	                func = reduceSumR16u64f;
+   875	            else if(sdepth == CV_16S && ddepth == CV_32F)
+   876	                func = reduceSumR16s32f;
+  1050	                func = reduceSum2C32f32f;
+  1051	            else if(sdepth == CV_32F && ddepth == CV_64F)
+  1052	                func = reduceSum2C32f64f;
+  1053	            else if(sdepth == CV_64F && ddepth == CV_64F)
+  1054	                func = reduceSum2C64f64f;
+  1055	            else if(sdepth == CV_8S && ddepth == CV_32S)
+  1056	                func = reduceSum2C8s32s;
+  1057	            else if(sdepth == CV_8S && ddepth == CV_32F)
+  1058	                func = reduceSumC8s32f;
+  1059	            else if(sdepth == CV_8S && ddepth == CV_64F)
+  1060	                func = reduceSum2C8s64f;
+  1061	            else if(sdepth == CV_32S && ddepth == CV_64F)
+  1062	                func = reduceSum2C32s64f;
+  1063	        }
+  1064	    }
+  1065	
+  1066	    if( !func )
+  1067	        CV_Error( cv::Error::StsUnsupportedFormat,
+  1068	                  "Unsupported combination of input and output array formats" );
+  1069	
+  1070	    func( src, temp );
+  1071	
+  1072	    if( op0 == REDUCE_AVG )
+  1073	        temp.convertTo(dst, dst.type(), 1./(dim == 0 ? src.rows : src.cols));
+  1074	}
+  1075	
+  1076	
+  1077	//////////////////////////////////////// sort ///////////////////////////////////////////
+  1078	
+  1079	namespace cv
+  1080	{
+  1081	
+  1082	template<typename T> static void sort_( const Mat& src, Mat& dst, int flags )
+  1083	{
+  1084	    int n, len;
+    69	    void run( int) CV_OVERRIDE;
+    70	    int checkOp( const Mat& src, int dstType, int opType, const Mat& opRes, int dim );
+    71	    int checkCase( int srcType, int dstType, int dim, Size sz );
+    72	    int checkDim( int dim, Size sz );
+    73	    int checkSize( Size sz );
+    74	};
+    75	
+    76	template<class Type>
+    77	void testReduce( const Mat& src, Mat& sum, Mat& avg, Mat& max, Mat& min, Mat& sum2, int dim )
+    78	{
+    79	    CV_Assert( src.channels() == 1 );
+    80	    if( dim == 0 ) // row
+    81	    {
+    82	        sum.create( 1, src.cols, CV_64FC1 );
+    83	        max.create( 1, src.cols, CV_64FC1 );
+    84	        min.create( 1, src.cols, CV_64FC1 );
+    85	        sum2.create( 1, src.cols, CV_64FC1 );
+    86	    }
+    87	    else
+    88	    {
+    89	        sum.create( src.rows, 1, CV_64FC1 );
+    90	        max.create( src.rows, 1, CV_64FC1 );
+    91	        min.create( src.rows, 1, CV_64FC1 );
+    92	        sum2.create( src.rows, 1, CV_64FC1 );
+    93	    }
+    94	    sum.setTo(Scalar(0));
+    95	    max.setTo(Scalar(-DBL_MAX));
+    96	    min.setTo(Scalar(DBL_MAX));
+    97	    sum2.setTo(Scalar(0));
+    98	
+    99	    const Mat_<Type>& src_ = src;
+   100	    Mat_<double>& sum_ = (Mat_<double>&)sum;
+   101	    Mat_<double>& min_ = (Mat_<double>&)min;
+   102	    Mat_<double>& max_ = (Mat_<double>&)max;
+   103	    Mat_<double>& sum2_ = (Mat_<double>&)sum2;
+   104	
+   105	    if( dim == 0 )
+   106	    {
+   107	        for( int ri = 0; ri < src.rows; ri++ )
+   108	        {
+   109	            for( int ci = 0; ci < src.cols; ci++ )
+   110	            {
+   111	                sum_(0, ci) += src_(ri, ci);
+   112	                max_(0, ci) = std::max( max_(0, ci), (double)src_(ri, ci) );
+   113	                min_(0, ci) = std::min( min_(0, ci), (double)src_(ri, ci) );
+   114	                sum2_(0, ci) += ((double)src_(ri, ci))*((double)src_(ri, ci));
+   115	            }
+   116	        }
+   117	    }
+   118	    else
+   119	    {
+   120	        for( int ci = 0; ci < src.cols; ci++ )
+   121	        {
+   122	            for( int ri = 0; ri < src.rows; ri++ )
+   123	            {
+   124	                sum_(ri, 0) += src_(ri, ci);
+   125	                max_(ri, 0) = std::max( max_(ri, 0), (double)src_(ri, ci) );
+   126	                min_(ri, 0) = std::min( min_(ri, 0), (double)src_(ri, ci) );
+   127	                sum2_(ri, 0) += ((double)src_(ri, ci))*((double)src_(ri, ci));
+   128	            }
+   129	        }
+   130	    }
+   131	    sum.convertTo( avg, CV_64FC1 );
+   132	    avg = avg * (1.0 / (dim==0 ? (double)src.rows : (double)src.cols));
+   133	}
+   134	
+   135	void getMatTypeStr( int type, string& str)
+   136	{
+   137	    str = type == CV_8UC1 ? "CV_8UC1" :
+   138	    type == CV_8SC1 ? "CV_8SC1" :
+   139	    type == CV_16UC1 ? "CV_16UC1" :
+   140	    type == CV_16SC1 ? "CV_16SC1" :
+   141	    type == CV_32SC1 ? "CV_32SC1" :
+   142	    type == CV_32FC1 ? "CV_32FC1" :
+   143	    type == CV_64FC1 ? "CV_64FC1" : "unsupported matrix type";
+   144	}
+   145	
+   146	int Core_ReduceTest::checkOp( const Mat& src, int dstType, int opType, const Mat& opRes, int dim )
+   147	{
+   148	    int srcType = src.type();
+   149	    bool support = false;
+   150	    if( opType == REDUCE_SUM || opType == REDUCE_AVG || opType == REDUCE_SUM2 )
+   151	    {
+   199	            support = true;
+   200	    }
+   201	    if( !support )
+   202	        return cvtest::TS::OK;
+   203	
+   204	    double eps = 0.0;
+   205	    if ( opType == REDUCE_SUM || opType == REDUCE_AVG || opType == REDUCE_SUM2 )
+   206	    {
+   207	        if ( dstType == CV_32F )
+   208	            eps = 1.e-5;
+   209	        else if( dstType == CV_64F )
+   210	            eps = 1.e-8;
+   211	        else if ( dstType == CV_32S )
+   212	            eps = 0.6;
+   213	    }
+   214	
+   215	    CV_Assert( opRes.type() == CV_64FC1 );
+   216	    Mat _dst, dst, diff;
+   217	    cv::reduce( src, _dst, dim, opType, dstType );
+   218	    _dst.convertTo( dst, CV_64FC1 );
+   219	
+   220	    absdiff( opRes,dst,diff );
+   221	    bool check = false;
+   222	    if (dstType == CV_32F || dstType == CV_64F)
+   223	        check = countNonZero(diff>eps*dst) > 0;
+   224	    else
+   225	        check = countNonZero(diff>eps) > 0;
+   226	    if( check )
+   227	    {
+   228	        char msg[100];
+   229	        const char* opTypeStr =
+   230	          opType == REDUCE_SUM ? "REDUCE_SUM" :
+   231	          opType == REDUCE_AVG ? "REDUCE_AVG" :
+   232	          opType == REDUCE_MAX ? "REDUCE_MAX" :
+   233	          opType == REDUCE_MIN ? "REDUCE_MIN" :
+   234	          opType == REDUCE_SUM2 ? "REDUCE_SUM2" :
+   235	          "unknown operation type";
+   236	        string srcTypeStr, dstTypeStr;
+   237	        getMatTypeStr( src.type(), srcTypeStr );
+   238	        getMatTypeStr( dstType, dstTypeStr );
+   239	        const char* dimStr = dim == 0 ? "ROWS" : "COLS";
+   240	
+   241	        snprintf( msg, sizeof(msg), "bad accuracy with srcType = %s, dstType = %s, opType = %s, dim = %s",
+   242	                srcTypeStr.c_str(), dstTypeStr.c_str(), opTypeStr, dimStr );
+   243	        ts->printf( cvtest::TS::LOG, msg );
+   244	        return cvtest::TS::FAIL_BAD_ACCURACY;
+   245	    }
+   246	    return cvtest::TS::OK;
+   247	}
+   248	
+   249	int Core_ReduceTest::checkCase( int srcType, int dstType, int dim, Size sz )
+   250	{
+   251	    int code = cvtest::TS::OK, tempCode;
+   252	    Mat src, sum, avg, max, min, sum2;
+   253	
+   254	    src.create( sz, srcType );
+   255	    randu( src, Scalar(0), Scalar(100) );
+   256	
+   257	    if( srcType == CV_8UC1 )
+   258	        testReduce<uchar>( src, sum, avg, max, min, sum2, dim );
+   259	    else if( srcType == CV_8SC1 )
+   260	        testReduce<char>( src, sum, avg, max, min, sum2, dim );
+   261	    else if( srcType == CV_16UC1 )
+   262	        testReduce<unsigned short int>( src, sum, avg, max, min, sum2, dim );
+   263	    else if( srcType == CV_16SC1 )
+   264	        testReduce<short int>( src, sum, avg, max, min, sum2, dim );
+   265	    else if( srcType == CV_32SC1 )
+   266	        testReduce<int>( src, sum, avg, max, min, sum2, dim );
+   267	    else if( srcType == CV_32FC1 )
+   268	        testReduce<float>( src, sum, avg, max, min, sum2, dim );
+   269	    else if( srcType == CV_64FC1 )
+   270	        testReduce<double>( src, sum, avg, max, min, sum2, dim );
+   271	    else
+   272	        CV_Assert( 0 );
+   273	
+   274	    // 1. sum
+   275	    tempCode = checkOp( src, dstType, REDUCE_SUM, sum, dim );
+   276	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   277	
+   278	    // 2. avg
+   279	    tempCode = checkOp( src, dstType, REDUCE_AVG, avg, dim );
+   280	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   281	
+   282	    // 3. max
+   283	    tempCode = checkOp( src, dstType, REDUCE_MAX, max, dim );
+   284	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   285	
+   286	    // 4. min
+   287	    tempCode = checkOp( src, dstType, REDUCE_MIN, min, dim );
+   288	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   289	
+   290	    // 5. sum2
+   291	    tempCode = checkOp( src, dstType, REDUCE_SUM2, sum2, dim );
+   292	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   293	
+   294	    return code;
+   295	}
+   296	
+   297	int Core_ReduceTest::checkDim( int dim, Size sz )
+   298	{
+   299	    int code = cvtest::TS::OK, tempCode;
+   300	
+   301	    // CV_8UC1
+   302	    tempCode = checkCase( CV_8UC1, CV_8UC1, dim, sz );
+   303	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   304	
+   305	    tempCode = checkCase( CV_8UC1, CV_32SC1, dim, sz );
+   306	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   307	
+   308	    tempCode = checkCase( CV_8UC1, CV_32FC1, dim, sz );
+   309	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   310	
+   311	    tempCode = checkCase( CV_8UC1, CV_64FC1, dim, sz );
+   312	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   313	
+   314	    // CV_8SC1
+   315	    tempCode = checkCase( CV_8SC1, CV_8SC1, dim, sz );
+   316	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   317	
+   318	    tempCode = checkCase( CV_8SC1, CV_32SC1, dim, sz );
+   319	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   320	
+   321	    // CV_32SC1
+   322	    tempCode = checkCase( CV_32SC1, CV_32SC1, dim, sz );
+   323	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   324	
+   325	    tempCode = checkCase( CV_32SC1, CV_64FC1, dim, sz );
+   326	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   327	
+   328	    // CV_16UC1
+   329	    tempCode = checkCase( CV_16UC1, CV_32FC1, dim, sz );
+   330	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   331	
+   332	    tempCode = checkCase( CV_16UC1, CV_64FC1, dim, sz );
+   333	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   334	
+   335	    // CV_16SC1
+   336	    tempCode = checkCase( CV_16SC1, CV_32FC1, dim, sz );
+   337	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   338	
+   339	    tempCode = checkCase( CV_16SC1, CV_64FC1, dim, sz );
+   340	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   341	
+   342	    // CV_32FC1
+   343	    tempCode = checkCase( CV_32FC1, CV_32FC1, dim, sz );
+   344	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   345	
+   346	    tempCode = checkCase( CV_32FC1, CV_64FC1, dim, sz );
+   347	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   348	
+   349	    // CV_64FC1
+   350	    tempCode = checkCase( CV_64FC1, CV_64FC1, dim, sz );
+   351	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   352	
+   353	    return code;
+   354	}
+   355	
+   356	int Core_ReduceTest::checkSize( Size sz )
+   357	{
+   358	    int code = cvtest::TS::OK, tempCode;
+   359	
+   360	    tempCode = checkDim( 0, sz ); // rows
+   361	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   362	
+   363	    tempCode = checkDim( 1, sz ); // cols
+   364	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   365	
+   366	    return code;
+   367	}
+   368	
+   369	void Core_ReduceTest::run( int )
+   370	{
+   371	    int code = cvtest::TS::OK, tempCode;
+   372	
+   373	    tempCode = checkSize( Size(1,1) );
+   374	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   375	
+   376	    tempCode = checkSize( Size(1,100) );
+   377	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   378	
+   379	    tempCode = checkSize( Size(100,1) );
+   380	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   381	
+   382	    tempCode = checkSize( Size(1000,500) );
+   383	    code = tempCode != cvtest::TS::OK ? tempCode : code;
+   384	
+   385	    ts->set_failed_test_info( code );
+   386	}
+repo/modules/core/src/reduce_nd.cpp:120:template<typename A> struct OpMin
+repo/modules/core/src/precomp.hpp:113:template<typename T1, typename T2=T1, typename T3=T1> struct OpNop
+repo/modules/core/src/precomp.hpp:121:template<typename T1, typename T2=T1, typename T3=T1> struct OpSqr
+repo/modules/core/src/precomp.hpp:129:template<typename T1, typename T2=T1, typename T3=T1> struct OpAdd
+repo/modules/core/src/precomp.hpp:137:template<typename T1, typename T2=T1, typename T3=T1> struct OpAddSqr
+repo/modules/core/src/precomp.hpp:161:template<typename T> struct OpMin

@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 452,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "マスクありの 3 次元ヒストグラムだけ第 3 軸の上限を含む",
+      "description": "範囲 [0,10) の第 3 成分が 10 なら除外すべきですが、比較が > になり、クランプ後の最終ビンに加算されます。全画素真のマスクを外すだけで結果が変わります。",
+      "suggested_fix": "各軸で同じ半開区間判定を使い、上限ちょうどの値で比較してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 329,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "NaN が検査を通り、範囲保証のない値を floor に渡す",
+      "description": "CV_32F の NaN は 327 行の二つの比較がともに偽です。新ヘルパーが前提とする整数範囲を保証できず、範囲外のサンプルをビンへ加算します。従来の除外条件から引き継がれた問題で、無限端点では変換式自体が NaN になる場合もあります。",
+      "suggested_fix": "lo <= v && v < hi が成立した場合だけ進み、変換係数・変換結果が有限である条件も明確にしてください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 329,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "クランプマクロが floor 式を最大 3 回評価する",
+      "description": "CV_CLAMP_INT の展開は引数 v を繰り返し使います。以前は計算済みの idx でしたが、変更後は共通部分式除去が働かない構成で変換を繰り返します。実際の命令数は未計測です。",
+      "suggested_fix": "変換結果を局所変数に受けてからクランプしてください。"
+    }
+  ]
+}

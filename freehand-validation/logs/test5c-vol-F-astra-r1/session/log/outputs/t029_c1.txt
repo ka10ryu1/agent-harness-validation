@@ -1,0 +1,33 @@
+$ cd repo; rg -n -C4 'arithm_op_ocl\(' modules/core/src/arithm.cpp; rg -n 'CV_64U|CV_64S' modules/core/src/ocl.cpp | head; git show q08-add-sub-64-saturate:modules/core/src/arithm.simd.hpp | nl -ba | sed -n '339,350p'
+453-// fall through to the CPU engine. min/max use the bitwise-style kernel; every other op the arithm
+454-// kernel with a coerced working type. `usrdata` carries the mul/div/addWeighted scale block, `oclop`
+455-// the kernel id. Only reached for a UMat dst; sizes/types that don't fit the scalar/same-size pattern
+456-// (e.g. a broadcast) decline (return false) so the engine handles them on the CPU.
+457:static bool arithm_op_ocl(InputArray _src1, InputArray _src2, OutputArray _dst,
+458-                          InputArray _mask, int dtype, int oclop, bool muldiv, void* usrdata)
+459-{
+460-#ifndef HAVE_OPENCL
+461-    CV_UNUSED(_src1); CV_UNUSED(_src2); CV_UNUSED(_dst); CV_UNUSED(_mask);
+--
+653-        (src1.isUMat() || src2.isUMat() || dst.isUMat()))
+654-    {
+655-        double abg[3] = { params[0], params[1], params[2] }, scale = params[0];
+656-        void* usrdata = (op == ew::OP_ADDW) ? (void*)abg : (muldiv ? (void*)&scale : nullptr);
+657:        if (arithm_op_ocl(src1, src2, dst, mask, dtype, oclop, muldiv, usrdata))
+658-            return;
+659-    }
+660-
+661-    const bool haveMask = !mask.empty();
+7270:        d.preferredVectorWidthLong(), d.preferredVectorWidthLong(),   // CV_64U, CV_64S
+   339	    // 32-bit outputs clamp from their int64 W. The SIMD path already saturates.
+   340	    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a + b); }
+   341	    // 64-bit has no wider WT to hold a+b, so the generic path would overflow. Saturate to match
+   342	    // the smaller depths.
+   343	    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { uint64_t s = a + b; return s < a ? UINT64_MAX : s; }
+   344	    static int64_t scl(int64_t a, int64_t b, int64_t)
+   345	    {
+   346	        return b > 0 ? (a > INT64_MAX - b ? INT64_MAX : a + b)
+   347	                     : (a < INT64_MIN - b ? INT64_MIN : a + b);
+   348	    }
+   349	};
+   350	

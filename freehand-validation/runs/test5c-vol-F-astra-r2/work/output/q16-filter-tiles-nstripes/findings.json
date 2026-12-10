@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q16-F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 586,
+      "severity": "minor",
+      "category": "performance",
+      "title": "スレッド数ちょうどの分割は負荷分散の余地を狭める",
+      "description": "parallel.cpp は nstripes を連続 Range に写すがワーカーを固定しない。端のタイルはサイズも境界処理も異なり、遅いストライプを他のワーカーが手伝えなくなる。一つの Range 内は従来も連続であり、この指定はスレッド単位での連続性の保証ではない。境界の多い画像などでも既定値・スレッド数の倍数との性能を比較したい。"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+11:44:21 start: model=gpt-6.2-astra effort=high api=https://api.openai.com/v1
+11:44:28 turn 1 | context 1,307 / 272,000 tokens | total in 1,307 (cached 0) out 79 | $0.01 | 0.1 min elapsed | 1 tool calls | 4 items
+11:44:34 turn 2 | context 6,156 / 272,000 tokens | total in 7,463 (cached 0) out 233 | $0.07 | 0.2 min elapsed | 1 tool calls | 7 items
+11:45:07 turn 3 | context 10,222 / 272,000 tokens | total in 17,685 (cached 5,632) out 1,406 | $0.15 | 0.8 min elapsed | 1 tool calls | 11 items
+11:45:13 turn 4 | context 11,470 / 272,000 tokens | total in 29,155 (cached 15,360) out 1,477 | $0.18 | 0.9 min elapsed | 1 tool calls | 14 items
+11:45:18 turn 5 | context 13,039 / 272,000 tokens | total in 42,194 (cached 26,368) out 1,568 | $0.20 | 0.9 min elapsed | 1 tool calls | 17 items
+11:45:29 turn 6 | context 19,266 / 272,000 tokens | total in 61,460 (cached 38,912) out 1,846 | $0.27 | 1.1 min elapsed | 1 tool calls | 21 items
+11:46:08 turn 7 | context 20,246 / 272,000 tokens | total in 81,706 (cached 57,728) out 3,125 | $0.34 | 1.8 min elapsed | 1 tool calls | 24 items
+11:46:14 turn 8 | context 25,716 / 272,000 tokens | total in 107,422 (cached 77,440) out 3,283 | $0.40 | 1.9 min elapsed | 1 tool calls | 27 items
+11:46:21 turn 9 | context 36,658 / 272,000 tokens | total in 144,080 (cached 102,656) out 3,420 | $0.51 | 2.0 min elapsed | 1 tool calls | 30 items
+11:46:27 turn 10 | context 38,669 / 272,000 tokens | total in 182,749 (cached 138,880) out 3,536 | $0.55 | 2.1 min elapsed | 1 tool calls | 33 items
+11:47:00 turn 11 | context 40,284 / 272,000 tokens | total in 223,033 (cached 177,024) out 4,739 | $0.63 | 2.6 min elapsed | 1 tool calls | 37 items
+11:47:09 turn 12 | context 43,467 / 272,000 tokens | total in 266,500 (cached 216,832) out 4,876 | $0.68 | 2.8 min elapsed | 1 tool calls | 40 items
+11:47:49 turn 13 | context 47,699 / 272,000 tokens | total in 314,199 (cached 259,840) out 5,906 | $0.78 | 3.5 min elapsed | 1 tool calls | 44 items
+11:47:57 turn 14 | context 50,132 / 272,000 tokens | total in 364,331 (cached 307,072) out 6,020 | $0.82 | 3.6 min elapsed | 1 tool calls | 47 items
+11:48:02 turn 15 | context 60,187 / 272,000 tokens | total in 424,518 (cached 356,736) out 6,110 | $0.93 | 3.7 min elapsed | 1 tool calls | 50 items
+11:48:08 turn 16 | context 73,781 / 272,000 tokens | total in 498,299 (cached 416,512) out 6,186 | $1.07 | 3.8 min elapsed | 1 tool calls | 54 items
+11:48:13 turn 17 | context 81,841 / 272,000 tokens | total in 580,140 (cached 489,856) out 6,257 | $1.17 | 3.9 min elapsed | 1 tool calls | 57 items
+11:48:23 turn 18 | context 90,615 / 272,000 tokens | total in 670,755 (cached 571,264) out 6,486 | $1.28 | 4.0 min elapsed | 1 tool calls | 61 items
+11:48:31 turn 19 | context 97,229 / 272,000 tokens | total in 767,984 (cached 661,376) out 6,760 | $1.39 | 4.2 min elapsed | 1 tool calls | 65 items
+11:48:42 turn 20 | context 104,152 / 272,000 tokens | total in 872,136 (cached 758,144) out 7,059 | $1.50 | 4.3 min elapsed | 1 tool calls | 69 items
+11:48:50 turn 21 | context 109,226 / 272,000 tokens | total in 981,362 (cached 861,824) out 7,253 | $1.59 | 4.5 min elapsed | 1 tool calls | 73 items
+11:48:57 turn 22 | context 111,975 / 272,000 tokens | total in 1,093,337 (cached 970,624) out 7,457 | $1.67 | 4.6 min elapsed | 1 tool calls | 77 items
+11:49:17 turn 23 | context 114,084 / 272,000 tokens | total in 1,207,421 (cached 1,082,112) out 7,815 | $1.75 | 4.9 min elapsed | 1 tool calls | 81 items
+11:49:38 turn 24 | context 118,032 / 272,000 tokens | total in 1,325,453 (cached 1,195,776) out 8,238 | $1.85 | 5.3 min elapsed | 1 tool calls | 85 items
+11:50:56 turn 25 | context 119,764 / 272,000 tokens | total in 1,445,217 (cached 1,313,280) out 10,889 | $2.02 | 6.6 min elapsed | 1 tool calls | 89 items
+11:51:10 turn 26 | context 122,494 / 272,000 tokens | total in 1,567,711 (cached 1,432,576) out 11,343 | $2.11 | 6.8 min elapsed | 1 tool calls | 93 items
+11:51:27 turn 27 | context 123,752 / 272,000 tokens | total in 1,691,463 (cached 1,554,560) out 11,905 | $2.19 | 7.1 min elapsed | 0 tool calls | 96 items
+11:51:27 finished: done after 27 turns, $2.19

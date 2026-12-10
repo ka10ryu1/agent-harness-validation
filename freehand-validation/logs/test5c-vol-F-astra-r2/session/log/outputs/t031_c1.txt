@@ -1,0 +1,106 @@
+$ grep -R -n 'ReduceR_Invoker\|class.*ReduceR\|getReduceRSumFunc(' repo/modules/core/src | head -50; grep -R -n 'AutoBuffer<.*buffer(srcmat' repo/modules/core/src; python3 r.py 13 <<'EOF'
+マージ可。range.start はチャネル込みの要素オフセットで、入力・出力の双方に一度だけ加え、作業領域とループ境界は 0..len に統一されている。q06 の符号付き型にも同じ計算順が保たれる。性能上の効果は未確認。
+modules/core/src/matrix_operations.cpp|359|minor|performance|長いストライプではヒープ確保がタスクごとに発生する|以前は invoker 構築時の一度の確保だったが、AutoBuffer の内蔵領域を超える len では呼び出しごとに確保・解放する。false sharing 削減との交換条件なので、汎用 reduceR_ に実際に入る型（例：q06 の 8S）で細長い入力を含む単・複数スレッドの計測がほしい。
+EOF
+./d 14
+repo/modules/core/src/reduce.simd.hpp:12:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.simd.hpp:1251:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+repo/modules/core/src/matrix_operations.cpp:329:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/matrix_operations.cpp:343:class ReduceR_Invoker : public ParallelLoopBody
+repo/modules/core/src/matrix_operations.cpp:346:  ReduceR_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+repo/modules/core/src/matrix_operations.cpp:402:    ReduceR_Invoker<T, ST, WT, Op, OpInit> body(srcmat, dstmat, op, opInit);
+repo/modules/core/src/matrix_operations.cpp:834:            ReduceSumFunc simd_func = getReduceRSumFunc(sdepth, ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:14:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth);
+repo/modules/core/src/reduce.dispatch.cpp:24:ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+core: SIMD fast path for findNonZero on 8-bit inputs
+
+ modules/core/perf/perf_stat.cpp              | 22 ++++++++++++++++++++++
+ modules/core/src/count_non_zero.dispatch.cpp | 15 ++++++++++++++-
+ modules/core/test/test_arithm.cpp            | 18 ++++++++++++++++++
+ 3 files changed, 54 insertions(+), 1 deletion(-)
+diff --git a/modules/core/perf/perf_stat.cpp b/modules/core/perf/perf_stat.cpp
+index 44482cd..61ebe8b 100644
+--- a/modules/core/perf/perf_stat.cpp
++++ b/modules/core/perf/perf_stat.cpp
+@@ -147,4 +147,26 @@ PERF_TEST_P(Size_MatType, hasNonZero, testing::Combine( testing::Values( TYPICAL
+     SANITY_CHECK_NOTHING();
+ }
+ 
++typedef tuple<Size, double> Size_Density_t;
++typedef perf::TestBaseWithParam<Size_Density_t> Size_Density;
++
++PERF_TEST_P(Size_Density, findNonZero, testing::Combine(
++                testing::Values(TYPICAL_MAT_SIZES),
++                testing::Values(0.0, 0.001, 0.01, 0.1, 0.5)))
++{
++    Size sz = get<0>(GetParam());
++    double density = get<1>(GetParam());
++
++    Mat r(sz, CV_32FC1);
++    randu(r, 0, 1);
++    Mat src = r < density;   // CV_8UC1: 255 where r < density, 0 elsewhere
++    std::vector<Point> idx;
++
++    declare.in(src);
++
++    TEST_CYCLE() findNonZero(src, idx);
++
++    SANITY_CHECK_NOTHING();
++}
++
+ } // namespace
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e9472a9..f4aa0d6 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -167,7 +167,20 @@ void findNonZero(InputArray _src, OutputArray _idx)
+         const uchar* ptr8 = src.ptr(i);
+         if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+         {
+-            for( j = 0; j < cols; j++ )
++            j = 0;
++#if (CV_SIMD || CV_SIMD_SCALABLE)
++            // skip whole SIMD blocks of zeros; only scan blocks that contain a non-zero byte
++            const int vlanes = VTraits<v_uint8>::vlanes();
++            const v_uint8 vzero = vx_setzero_u8();
++            for( ; j <= cols - vlanes; j += vlanes )
++            {
++                if( !v_check_any(v_ne(vx_load(ptr8 + j), vzero)) )
++                    continue;
++                for( int t = j; t < j + vlanes; t++ )
++                    if( ptr8[t] != 0 ) buf[k++] = t;
++            }
++#endif
++            for( ; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+         }
+         else if( depth == CV_16U || depth == CV_16S )
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index a8d9619..4ac8f79 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2442,6 +2442,24 @@ TEST(Core_FindNonZero, fp8)
+     }
+ }
+ 
++// 127 columns: every row runs both the SIMD loop and the scalar tail
++TEST(Core_FindNonZero, wide_rows_8u)
++{
++    Mat r(113, 127, CV_32FC1);
++    theRNG().fill(r, RNG::UNIFORM, 0, 1);
++    Mat src = r < 0.1;   // about 10% non-zero
++
++    std::vector<Point> expected;
++    for (int y = 0; y < src.rows; y++)
++        for (int x = 0; x < src.cols; x++)
++            if (src.at<uchar>(y, x) != 0)
++                expected.push_back(Point(x, y));
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;

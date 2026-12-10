@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "Q04-F1",
+      "file": "modules/imgproc/test/test_histograms.cpp",
+      "line": 199,
+      "severity": "minor",
+      "category": "test",
+      "title": "スレッド数を元の設定でなく既定値に戻す",
+      "description": "setNumThreads(-1) はテスト開始時の設定（例えば明示的に 1）を復元しない。途中で例外が発生すると 8 のまま残る。後続テストへの影響を避けるためスコープ内で元の値を保存・復元する。"
+    },
+    {
+      "id": "Q04-F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1017,
+      "severity": "major",
+      "category": "bug",
+      "title": "列分割で 16U の一様ビンの分類が変わる",
+      "description": "マスクなし C1 の calcHist_ は SIMD 本体で float の係数、末尾で double の係数を使う。例えば値 7、62 ビン、範囲 [0,14) では float の積は 30.999998、double は 31。連続な 262152 画素を 4 分割すると各幅 65538 に SIMD 端数が生まれ、8 レーンの直列処理（端数なし）とビンが異なる。汎用 CPU 経路で境界をレーンに合わせるか、分類式の精度を統一して検査する。"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+core: give cv::reduce rows a per-call accumulator to stop false sharing
+
+ReduceR_Invoker kept one accumulator for the whole matrix, shared by all
+stripes. Two threads wrote the same cache line wherever a stripe boundary
+fell in the middle of a line, once per source row.
+
+- each call allocates its own accumulator for its column range
+- src/dst pointers start at range.start, so the loops run over 0..len
+- no change in results

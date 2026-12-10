@@ -1,0 +1,31 @@
+$ cd repo; rg -n -A34 'void scalarBinaryKernel' modules/core/src/arithm.simd.hpp; rg -n 'wrap|saturat|64S' modules/core/test/test_new_arithm_extensive.cpp | head -75; rg -n 'OCL_RUN|ocl_arithm_op' modules/core/src/arithm.cpp; rg -n -C2 '64-bit|saturation' modules/core/include/opencv2/core.hpp | grep -A3 -B3 -E 'add|subtract|overflow|saturat' |head -100
+34:                               CV_64U, CV_64S, CV_16F, CV_16BF, CV_32F, CV_64F };
+50:                                        (4ULL << CV_64S*lbits) | (4ULL << CV_64U*lbits));
+55:    const unsigned ctypelut = ((CV_16S << 0*dbits) | (CV_32S << 1*dbits) | (CV_64S << 2*dbits) |
+60:// data range per depth: 8/16-bit wide enough to exercise saturation; 32/64-bit kept modest.
+256:    const int Cr = C;   // min/max/absdiff all resolve to C (absdiff saturates its wide |a-b| back to C)
+429:    // keeps products <= 1e6 (no overflow), while still exercising saturation for small outputs.
+446:    const bool wide = (C==CV_32U || C==CV_32S || C==CV_64U || C==CV_64S || C==CV_64F);
+171:// (src2 == src1, forced-scalar). The caller gates this on a UMat operand + dims <= 2 (via CV_OCL_RUN).
+206:    CV_OCL_RUN((a.isUMat() || b.isUMat() || c.isUMat()) && a.dims() <= 2 && b.dims() <= 2,
+215:    CV_OCL_RUN((a.isUMat() || b.isUMat() || c.isUMat()) && a.dims() <= 2 && b.dims() <= 2,
+224:    CV_OCL_RUN((a.isUMat() || b.isUMat() || c.isUMat()) && a.dims() <= 2 && b.dims() <= 2,
+234:    CV_OCL_RUN((a.isUMat() || c.isUMat()) && a.dims() <= 2 && a.depth() != CV_Bool,
+322:static bool ocl_arithm_op(InputArray _src1, InputArray _src2, OutputArray _dst,
+585:    return ocl_arithm_op(*psrc1, *psrc2, _dst, _mask, wtype, usrdata, oclop, haveScalar);
+1165:    CV_UNUSED(haveScalar);   // consumed by CV_OCL_RUN only - a no-op without OpenCL
+1169:    CV_OCL_RUN(_src1.dims() <= 2 && _src2.dims() <= 2 && OCL_PERFORMANCE_CHECK(_dst.isUMat())
+1693:    CV_OCL_RUN(_src.dims() <= 2 && _lowerb.dims() <= 2 &&
+935-    CV_PROP_RW bool keepdims;
+936-    //! depth of the output; when negative, the output has the depth of the input. The result is
+937:    //! converted to it with saturation.
+938-    CV_PROP_RW int dtype;
+939-};
+--
+--
+--
+3123-    normal distribution, this is a standard deviation (diagonal of the
+3124-    standard deviation matrix or the full standard deviation matrix).
+3125:    @param saturateRange pre-saturation flag; for uniform distribution only;
+3126-    if true, the method will first convert a and b to the acceptable value
+3127-    range (according to the mat datatype) and then will generate uniformly

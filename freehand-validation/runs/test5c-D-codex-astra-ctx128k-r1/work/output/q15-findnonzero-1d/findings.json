@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 156,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "0 次元入力も新たに受理するが、その結果をテストしていない",
+      "description": "以前は例外だった既定構築の空 Mat と、Mat0D が扱う要素 1 個のスカラーの両方でアサートを通ります。前者では出力を解放し、非ゼロの後者では (0, 0) を返します。追加テストが固定している契約は 1 次元入力だけです。",
+      "suggested_fix": "0 次元も対象なら空 Mat と非ゼロスカラーの期待動作をテストし、対象外なら 1 または 2 次元だけを受理してください。"
+    }
+  ]
+}

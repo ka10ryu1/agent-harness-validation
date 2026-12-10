@@ -1,0 +1,36 @@
+$ cd repo; git show q04-calchist-parallel:modules/imgproc/test/test_histograms.cpp | nl -ba | sed -n '185,204p'; grep -A12 'MatExpr Mat::zeros(const MatShape' modules/core/src/matrix_expressions.cpp; rg -n 'setNumThreads\(-1\)|class .*Threads' modules/ts | head -20
+   185	        Mat row = src.row(y);
+   186	        Mat mask_row = (dims == 1) ? mask.row(y) : Mat();
+   187	        bool acc = (y > 0);
+   188	        calcHist(&row, 1, ch.data(), mask_row, baseline, dims, hs.data(), rp.data(), true, acc);
+   189	    }
+   190	
+   191	    setNumThreads(8);
+   192	    Mat parallel_result;
+   193	    calcHist(&src, 1, ch.data(), mask, parallel_result, dims, hs.data(), rp.data(), true, false);
+   194	
+   195	    // Flattened to one row: column-split path.
+   196	    Mat contiguous = src.clone();
+   197	    Mat contiguous_result;
+   198	    calcHist(&contiguous, 1, ch.data(), mask, contiguous_result, dims, hs.data(), rp.data(), true, false);
+   199	    setNumThreads(-1);
+   200	
+   201	    EXPECT_EQ(0.0, cv::norm(baseline, parallel_result, NORM_INF))
+   202	        << "row-split, type=" << type << " dims=" << dims << " size=" << sz;
+   203	    EXPECT_EQ(0.0, cv::norm(baseline, contiguous_result, NORM_INF))
+   204	        << "column-split, type=" << type << " dims=" << dims << " size=" << sz;
+MatExpr Mat::zeros(const MatShape& shape, int type)
+{
+    CV_INSTRUMENT_REGION();
+
+    MatExpr e;
+    MatOp_Initializer::makeExpr(e, '0', shape.dims, shape.p, type);
+    return e;
+}
+
+MatExpr Mat::ones(int rows, int cols, int type)
+{
+    CV_INSTRUMENT_REGION();
+
+modules/ts/src/ts_perf.cpp:89:        cv::setNumThreads(-1);
+modules/ts/src/ts_perf.cpp:1812:        cv::setNumThreads(-1);

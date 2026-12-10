@@ -1,0 +1,111 @@
+$ cd repo; rg -A24 'Custom \(failing\)' modules/core/include/opencv2/core/utility.hpp; cd ..; python3 wr.py 8 <<'EOF'
+マージ保留。フレームをコピーしてバッファの使い回しを検出する設計と、fresh インスタンスとの比較は良い。ただし設定変更時に古い展開を返す条件が残る。
+modules/video/src/optflowgf.cpp|1196|major|bug|polySigma がキャッシュキーから抜けている|A→B を計算後、setPolySigma だけ変更して B→C を計算すると、B は旧 sigma の展開で C は新 sigma の展開になる。newCache.polySigma を保存しているので hit で比較し、パラメータ変更テストの tweaks にも追加すること。
+modules/video/src/optflowgf.cpp|593|minor|maintainability|ノルムは画像内容の一致判定ではない|8U では妥当だが CPU の calc は深度を8Uに制限しない。浮動小数の NaN を含む差に対する最大ノルムは全要素一致の証明にならない。ストライドを考慮した行単位の memcmp なら全深度で等価性を保証し、最初の不一致で終了できる。
+EOF
+bash rd 9 | head -330
+// Custom (failing) implementation of `std::recursive_mutex`.
+struct Mutex {
+    void lock(){
+        CV_Error(cv::Error::StsNotImplemented,
+                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+    }
+    void unlock(){
+        CV_Error(cv::Error::StsNotImplemented,
+                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+    }
+};
+// Stub for cv::AutoLock when threads are disabled.
+struct AutoLock {
+    AutoLock(Mutex &) { }
+};
+#endif // OPENCV_DISABLE_THREAD_SUPPORT
+#endif // !defined(_M_CEE)
+
+
+/** @brief Designed for command line parsing
+
+The sample below demonstrates how to use CommandLineParser:
+@code
+    CommandLineParser parser(argc, argv, keys);
+    parser.about("Application name v1.0.0");
+diff --git a/modules/core/src/arithm.simd.hpp b/modules/core/src/arithm.simd.hpp
+index 31dcc30..1942e42 100644
+--- a/modules/core/src/arithm.simd.hpp
++++ b/modules/core/src/arithm.simd.hpp
+@@ -335,9 +335,17 @@ struct EwAdd {
+     template<typename V> static V preproc(const V& a, const V&) { return a; }
+     // Accumulate in the promoted type, NOT in W: for the native saturating path W is the narrow
+     // lane type (schar/short/...), and (W)(a+b) would wrap in 8/16 bits before saturate_cast<Tr>
+-    // could clamp. Letting a+b promote (narrow -> int) keeps saturation for 8/16-bit outputs and
+-    // the natural wrap for 32/64-bit (both matching cv::add). The SIMD path already saturates.
++    // could clamp. Letting a+b promote (narrow -> int) keeps saturation for 8/16-bit outputs, and
++    // 32-bit outputs clamp from their int64 W. The SIMD path already saturates.
+     template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a + b); }
++    // 64-bit has no wider WT to hold a+b, so the generic path would overflow. Saturate to match
++    // the smaller depths.
++    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { uint64_t s = a + b; return s < a ? UINT64_MAX : s; }
++    static int64_t scl(int64_t a, int64_t b, int64_t)
++    {
++        return b > 0 ? (a > INT64_MAX - b ? INT64_MAX : a + b)
++                     : (a < INT64_MIN - b ? INT64_MIN : a + b);
++    }
+ };
+ 
+ struct EwSub {
+@@ -354,6 +362,12 @@ struct EwSub {
+     // 64-bit unsigned has no wider WT to hold a-b, so the generic path would wrap on underflow.
+     // Saturate at 0 to match cv::subtract (8/16/32-bit already saturate via SIMD floor / wide WT).
+     static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { return uint64_t(a >= b)*(a - b); }
++    // 64-bit signed has no wider WT either, so saturate at both ends.
++    static int64_t scl(int64_t a, int64_t b, int64_t)
++    {
++        return b > 0 ? (a < INT64_MIN + b ? INT64_MIN : a - b)
++                     : (a > INT64_MAX + b ? INT64_MAX : a - b);
++    }
+ };
+ 
+ // mul/div compute in a wide FLOAT work type (W = float for <=16-bit/f16/bf/f32, double for
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+index f0782fe..941b1f6 100644
+--- a/modules/core/test/test_new_arithm.cpp
++++ b/modules/core/test/test_new_arithm.cpp
+@@ -432,4 +432,38 @@ TEST(Core_EW_AddSub, saturation_s32_u32)
+     }
+ }
+ 
++TEST(Core_EW_AddSub, saturation_s64_u64)
++{
++    {
++        const int64_t mx = INT64_MAX, mn = INT64_MIN;
++        const int64_t a[]    = { mx, mn, mx, mn, 0,  -1,     mx,     mx, mn, 12345 };
++        const int64_t b[]    = { 1,  -1, mx, mn, mn, mx,     -1,     mn, mx, -54321 };
++        const int64_t rsum[] = { mx, mn, mx, mn, mn, mx - 1, mx - 1, -1, -1, -41976 };
++        const int64_t rdif[] = { mx - 1, mn + 1, 0, 0, mx, mn, mx, mx, mn, 66666 };
++        Mat A(1, 10, CV_64S, (void*)a), B(1, 10, CV_64S, (void*)b), sum, dif;
++        cv::add(A, B, sum);
++        cv::subtract(A, B, dif);
++        for (int i = 0; i < 10; i++)
++        {
++            EXPECT_EQ(rsum[i], sum.at<int64_t>(i)) << "add s64 case " << i;
++            EXPECT_EQ(rdif[i], dif.at<int64_t>(i)) << "sub s64 case " << i;
++        }
++    }
++    {
++        const uint64_t mx = UINT64_MAX, half = 1ULL << 63;
++        const uint64_t a[]    = { mx, 0, mx, 5,  0, 100, half };
++        const uint64_t b[]    = { 1,  1, mx, 5,  0, 7,   half };
++        const uint64_t rsum[] = { mx, 1, mx, 10, 0, 107, mx };
++        const uint64_t rdif[] = { mx - 1, 0, 0, 0, 0, 93, 0 };
++        Mat A(1, 7, CV_64U, (void*)a), B(1, 7, CV_64U, (void*)b), sum, dif;
++        cv::add(A, B, sum);
++        cv::subtract(A, B, dif);
++        for (int i = 0; i < 7; i++)
++        {
++            EXPECT_EQ(rsum[i], sum.at<uint64_t>(i)) << "add u64 case " << i;
++            EXPECT_EQ(rdif[i], dif.at<uint64_t>(i)) << "sub u64 case " << i;
++        }
++    }
++}
++
+ }} // namespace

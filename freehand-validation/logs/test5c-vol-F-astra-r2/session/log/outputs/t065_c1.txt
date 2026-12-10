@@ -1,0 +1,105 @@
+$ grep -n -A65 'void cv::pyrDown' repo/modules/imgproc/src/pyramids.cpp | head -70; grep -nE 'roi|ROI' repo/modules/imgproc/src/pyramids.cpp | tail -26; grep -n 'class.*MatSize\|CV_DbgAssert.*(dims\|operator\[\](int i)' repo/modules/core/include/opencv2/core/mat.inl.hpp | head -30; git -C repo grep -n 'sdepth == CV_64S\|CV_32U' q06-reduce-8s-32s -- modules/core/src/reduce.simd.hpp | tail -16; grep -n -A15 'RNG::fill.*_mat' repo/modules/core/src/rand.cpp | head -19
+1496:void cv::pyrDown( InputArray _src, OutputArray _dst, const Size& _dsz, int borderType )
+1497-{
+1498-    CV_INSTRUMENT_REGION();
+1499-
+1500-    CV_Assert(borderType != BORDER_CONSTANT);
+1501-
+1502-    CV_OCL_RUN(_src.dims() <= 2 && _dst.isUMat(),
+1503-               ocl_pyrDown(_src, _dst, _dsz, borderType))
+1504-
+1505-    Mat src = _src.getMat();
+1506-    Size dsz = _dsz.empty() ? Size((src.cols + 1)/2, (src.rows + 1)/2) : _dsz;
+1507-    _dst.create( dsz, src.type() );
+1508-    Mat dst = _dst.getMat();
+1509-    int depth = src.depth();
+1510-
+1511-    if(src.isSubmatrix() && !(borderType & BORDER_ISOLATED))
+1512-    {
+1513-        Point ofs;
+1514-        Size wsz(src.cols, src.rows);
+1515-        src.locateROI( wsz, ofs );
+1516-        CALL_HAL(pyrDown, cv_hal_pyrdown_offset, src.data, src.step, src.cols, src.rows,
+1517-                 dst.data, dst.step, dst.cols, dst.rows, depth, src.channels(),
+1518-                 ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, borderType & (~BORDER_ISOLATED));
+1519-    }
+1520-    else
+1521-    {
+1522-        CALL_HAL(pyrDown, cv_hal_pyrdown, src.data, src.step, src.cols, src.rows, dst.data, dst.step, dst.cols, dst.rows, depth, src.channels(), borderType);
+1523-    }
+1524-    // The 16-bit kernel is compiled only as AVX512_ICL. This macro is 0 unless that
+1525-    // object is in the build, so a default build keeps the int SIMD horizontal pass.
+1526-    // AVX2: 16-bit intermediates have negligible uplift.
+1527-    // ARM: 16-bit intermediates are 5 to 10% slower.
+1528-    bool use_avx512_icl = CV_CPU_HAS_SUPPORT_AVX512_ICL;
+1529-
+1530-    PyrFunc func = 0;
+1531-    if( depth == CV_8U )
+1532-    {
+1533-        if(use_avx512_icl)
+1534-        {
+1535-            func = pyrDown_< FixPtUcharCast<uchar, 8> >;
+1536-        }
+1537-        else
+1538-        {
+1539-            func = pyrDown_< FixPtCast<uchar, 8> >;
+1540-        }
+1541-    }
+1542-    else if( depth == CV_16S )
+1543-        func = pyrDown_< FixPtCast<short, 8> >;
+1544-    else if( depth == CV_16U )
+1545-        func = pyrDown_< FixPtCast<ushort, 8> >;
+1546-    else if( depth == CV_32F )
+1547-        func = pyrDown_< FltCast<float, 8> >;
+1548-    else if( depth == CV_64F )
+1549-        func = pyrDown_< FltCast<double, 8> >;
+1550-    else
+1551-        CV_Error( cv::Error::StsUnsupportedFormat, "" );
+1552-
+1553-    func( src, dst, borderType );
+1554-}
+1555-
+1556-
+1557-#if defined(HAVE_IPP)
+1558-namespace cv
+1559-{
+1560-static bool ipp_pyrup( InputArray _src, OutputArray _dst, const Size& _dsz, int borderType )
+1561-{
+1515:        src.locateROI( wsz, ofs );
+1736:                        ok = ippiGetPyramidDownROI(gPyr->pRoi[i-1], &dstRoi, rate);
+1028:    CV_DbgAssert(dims >= 3);
+1039:    CV_DbgAssert(dims >= 3);
+1050:    CV_DbgAssert(dims >= 3);
+1061:    CV_DbgAssert(dims >= 3);
+1128:    CV_DbgAssert(dims == n);
+1135:    CV_DbgAssert(dims == n);
+1161:    CV_DbgAssert(dims == 2);
+1176:    CV_DbgAssert(dims == 2);
+1191:    CV_DbgAssert(dims == 2);
+1206:    CV_DbgAssert(dims == 2);
+1223:    CV_DbgAssert(dims == 2);
+1242:    CV_DbgAssert(dims == 2);
+1493:const int& MatSize::operator[](int i) const
+1503:int& MatSize::operator[](int i)
+1541:const size_t& MatStep::operator[](int i) const CV_NOEXCEPT
+1547:size_t& MatStep::operator[](int i) CV_NOEXCEPT
+1916:    CV_DbgAssert(dims == 2);
+1932:    CV_DbgAssert(dims == 2);
+1948:    CV_DbgAssert(dims == 2);
+1964:    CV_DbgAssert(dims == 2);
+517:void RNG::fill( InputOutputArray _mat, int disttype,
+518-                InputArray _param1arg, InputArray _param2arg,
+519-                bool saturateRange )
+520-{
+521-    CV_Assert(!_mat.empty());
+522-
+523-    Mat mat = _mat.getMat(), _param1 = _param1arg.getMat(), _param2 = _param2arg.getMat();
+524-    int j, depth = mat.depth(), cn = mat.channels();
+525-    int esz1 = CV_ELEM_SIZE(depth);
+526-    AutoBuffer<double> _parambuf;
+527-    bool fast_int_mode = false;
+528-    bool small_flag = false;
+529-    RandFunc func = 0;
+530-    RandnScaleFunc scaleFunc = 0;
+531-
+532-    CV_Assert(_param1.channels() == 1 && (_param1.rows == 1 || _param1.cols == 1) &&

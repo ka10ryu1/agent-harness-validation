@@ -1,0 +1,154 @@
+$ cd repo; git show q05-reduce-arg-depths:modules/core/src/minmax.dispatch.cpp | nl -ba | sed -n '462,601p'; rg 'depthDispatch<|CV_TOGGLE_FP8|struct fp8_t|CV_Bool.*255' modules/core |head -90
+   462	    CV_CheckLE(dims, 2, "");
+   463	
+   464	    minMaxIdx(_img, minVal, maxVal, (int*)minLoc, (int*)maxLoc, mask);
+   465	    if( minLoc) {
+   466	        if (dims == 2)
+   467	            std::swap(minLoc->x, minLoc->y);
+   468	        else {
+   469	            minLoc->y = 0;
+   470	        }
+   471	    }
+   472	    if( maxLoc) {
+   473	        if (dims == 2)
+   474	            std::swap(maxLoc->x, maxLoc->y);
+   475	        else {
+   476	            maxLoc->y = 0;
+   477	        }
+   478	    }
+   479	}
+   480	
+   481	enum class ReduceMode
+   482	{
+   483	    FIRST_MIN = 0, //!< get index of first min occurrence
+   484	    LAST_MIN  = 1, //!< get index of last min occurrence
+   485	    FIRST_MAX = 2, //!< get index of first max occurrence
+   486	    LAST_MAX  = 3, //!< get index of last max occurrence
+   487	};
+   488	
+   489	template <typename T>
+   490	struct reduceMinMaxImpl
+   491	{
+   492	    void operator()(const cv::Mat& src, cv::Mat& dst, ReduceMode mode, const int axis) const
+   493	    {
+   494	        switch(mode)
+   495	        {
+   496	        case ReduceMode::FIRST_MIN:
+   497	            reduceMinMaxApply<std::less>(src, dst, axis);
+   498	            break;
+   499	        case ReduceMode::LAST_MIN:
+   500	            reduceMinMaxApply<std::less_equal>(src, dst, axis);
+   501	            break;
+   502	        case ReduceMode::FIRST_MAX:
+   503	            reduceMinMaxApply<std::greater>(src, dst, axis);
+   504	            break;
+   505	        case ReduceMode::LAST_MAX:
+   506	            reduceMinMaxApply<std::greater_equal>(src, dst, axis);
+   507	            break;
+   508	        }
+   509	    }
+   510	
+   511	    template <template<class> class Cmp>
+   512	    static void reduceMinMaxApply(const cv::Mat& src, cv::Mat& dst, const int axis)
+   513	    {
+   514	        Cmp<T> cmp;
+   515	
+   516	        const auto *src_ptr = src.ptr<T>();
+   517	        auto *dst_ptr = dst.ptr<int32_t>();
+   518	
+   519	        const size_t outer_size = src.total(0, axis);
+   520	        const auto mid_size = static_cast<size_t>(src.size[axis]);
+   521	
+   522	        const size_t outer_step = src.total(axis);
+   523	        const size_t dst_step = dst.total(axis);
+   524	
+   525	        const size_t mid_step = src.total(axis + 1);
+   526	
+   527	        for (size_t outer = 0; outer < outer_size; ++outer)
+   528	        {
+   529	            const size_t outer_offset = outer * outer_step;
+   530	            const size_t dst_offset = outer * dst_step;
+   531	            for (size_t mid = 0; mid != mid_size; ++mid)
+   532	            {
+   533	                const size_t src_offset = outer_offset + mid * mid_step;
+   534	                for (size_t inner = 0; inner < mid_step; inner++)
+   535	                {
+   536	                    int32_t& index = dst_ptr[dst_offset + inner];
+   537	
+   538	                    const size_t prev = outer_offset + index * mid_step + inner;
+   539	                    const size_t curr = src_offset + inner;
+   540	
+   541	                    if (cmp(src_ptr[curr], src_ptr[prev]))
+   542	                    {
+   543	                        index = static_cast<int32_t>(mid);
+   544	                    }
+   545	                }
+   546	            }
+   547	        }
+   548	    }
+   549	};
+   550	
+   551	// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
+   552	// same order, so reduceMinMaxImpl<ToggledFp8> compares integers instead of decoding to float.
+   553	struct ToggledFp8
+   554	{
+   555	    uchar bits;
+   556	    schar key() const { return (schar)bits; }
+   557	    bool operator<(const ToggledFp8& b) const { return key() < b.key(); }
+   558	    bool operator<=(const ToggledFp8& b) const { return key() <= b.key(); }
+   559	    bool operator>(const ToggledFp8& b) const { return key() > b.key(); }
+   560	    bool operator>=(const ToggledFp8& b) const { return key() >= b.key(); }
+   561	};
+   562	
+   563	static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mode, int axis)
+   564	{
+   565	    CV_INSTRUMENT_REGION();
+   566	
+   567	    cv::Mat srcMat = src.getMat();
+   568	    int dims = std::max(1, srcMat.dims);
+   569	    axis = (axis + dims) % dims;
+   570	    CV_Assert(srcMat.channels() == 1 && axis >= 0 && axis <= srcMat.dims);
+   571	
+   572	    std::vector<int> sizes(srcMat.dims);
+   573	    std::copy(srcMat.size.p, srcMat.size.p + srcMat.dims, sizes.begin());
+   574	    if(!sizes.empty())
+   575	        sizes[axis] = 1;
+   576	
+   577	    dst.create(srcMat.dims, sizes.data(), CV_32SC1); // indices
+   578	    cv::Mat dstMat = dst.getMat();
+   579	    dstMat.setTo(cv::Scalar::all(0));
+   580	
+   581	    if (!srcMat.isContinuous())
+   582	    {
+   583	        srcMat = srcMat.clone();
+   584	    }
+   585	
+   586	    bool needs_copy = !dstMat.isContinuous();
+   587	    if (needs_copy)
+   588	    {
+   589	        dstMat = dstMat.clone();
+   590	    }
+   591	
+   592	    const int depth = srcMat.depth();
+   593	    if (depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ)
+   594	        reduceMinMaxImpl<ToggledFp8>{}(srcMat, dstMat, mode, axis);
+   595	    else
+   596	        cv::detail::depthDispatch<reduceMinMaxImpl>(depth, srcMat, dstMat, mode, axis);
+   597	
+   598	    if (needs_copy)
+   599	    {
+   600	        dstMat.copyTo(dst);
+   601	    }
+modules/core/test/ref_reduce_arg.impl.hpp:        cv::detail::depthDispatch<Impl>(src.depth(), src, dst, axis);
+modules/core/src/minmax.dispatch.cpp:        dminval = lut[(uchar)CV_TOGGLE_FP8(minval.i)];
+modules/core/src/minmax.dispatch.cpp:        dmaxval = lut[(uchar)CV_TOGGLE_FP8(maxval.i)];
+modules/core/src/minmax.dispatch.cpp:    cv::detail::depthDispatch<reduceMinMaxImpl>(srcMat.depth(), srcMat, dstMat, mode, axis);
+modules/core/src/arithm.simd.hpp:// CV_Bool: any non-zero byte is true (as in convertTo), so its NOT is x == 0 (a full ~x would give 255/254).
+modules/core/include/opencv2/core/private.hpp:#define  CV_TOGGLE_FP8(x) ((x)^((schar)(x) < 0 ? 0x7f : 0))
+modules/core/src/minmax.simd.hpp:// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
+modules/core/src/minmax.simd.hpp:            buf[j] = (schar)CV_TOGGLE_FP8(src[i + j]);
+modules/core/src/mathfuncs.cpp:            // fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 keys in
+modules/core/src/mathfuncs.cpp:            const int nanKey = (schar)CV_TOGGLE_FP8(depth == CV_8F_E4M3FN ? 0x7f : 0x80);
+modules/core/src/mathfuncs.cpp:                float v = lut[(uchar)CV_TOGGLE_FP8(k)];
+modules/core/src/mathfuncs.cpp:                    int val = (schar)CV_TOGGLE_FP8(isrc[i]);
+modules/core/include/opencv2/core/cvdef.h:struct fp8_t     // E4M3FN: bias 7, no inf, max 448

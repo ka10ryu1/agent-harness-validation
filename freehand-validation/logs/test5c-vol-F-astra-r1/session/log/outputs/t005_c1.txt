@@ -1,0 +1,38 @@
+$ cd repo; rg -A35 'void BlockSumBorderInplace' modules/imgproc/src/box_filter.simd.hpp; rg -B14 'blockSum\(src' modules/imgproc/src/box_filter.dispatch.cpp; rg -n 'RNG::fill|scalarToRawData' modules/core/src/rand.cpp
+inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+    const int *btab, int width, int cn, int dx1, int dx2, int borderType)
+{
+    int j=0, k;
+    for( k=0; k < dx1*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[k]];
+        else
+            R[j] = 0;
+    }
+    for( k=0; k < width*cn; k++, j++ )
+    {
+        R[j] = S[k];
+    }
+    for( k=0; k < dx2*cn; k++, j++ )
+    {
+        if( borderType != BORDER_CONSTANT )
+            R[j] = ref[btab[dx1*cn+k]];
+        else
+        {
+            R[j] = 0;
+        }
+    }
+}
+
+template<typename ST, typename T>
+inline int BlockSumCoreRow(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     int widthcn, int i, int cn, int kheight, int kwidth)
+{
+    bool haveScale = scale != 1;
+    if( haveScale )
+    {
+        for( ; i < widthcn; i++ )
+        {
+            ST Ss = 0;
+517:void RNG::fill( InputOutputArray _mat, int disttype,

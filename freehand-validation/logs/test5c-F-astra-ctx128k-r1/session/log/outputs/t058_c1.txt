@@ -1,0 +1,79 @@
+$ python3 wr.py 19 <<'EOF'
+マージ不可。変換後の1画素を調べて memset を使う発想はよいが、マスクなし・全バイト一致・正しい書き込み長という3条件すべてが必要。個別に修正・検証してほしい。
+modules/core/src/copy.cpp|838|critical|bug|マスクを無視して全プレーンを書き換える|IPP が無い場合など、8UC1 で全ゼロマスクを渡しても all_of は空範囲で真となり、全画素が設定値になる。mask.empty() を高速経路の前提とし、単一・複数チャンネルマスクの非選択位置が不変であることを検査すること。
+modules/core/src/copy.cpp|839|critical|bug|16U の変換画素の半分しか検査しない|終端が scbuf+cn なので 16UC1 では上位・下位バイトの一致を一度も検査しない。例として 0x0102 を memset で表現することはできないのに1バイトの繰り返しに置換される。終端は scbuf+pixelSize にすること。
+modules/core/src/copy.cpp|841|critical|bug|多チャンネル画像の後半が更新されない|it.size はチャンネル数ではなくプレーン内の画素数。8UC3 で一様な27を設定すると全長の1/3しか書かない。it.size*pixelSize を渡すこと。追加された非ゼロ初期値への CV_8UC3 の perf 精度検査にも影響する。
+EOF
+bash rd 20 | grep '^diff\|^@@'; git -C repo log -1 --format=%B q20-fused-box-filter; wc -l d
+diff --git a/modules/imgproc/CMakeLists.txt b/modules/imgproc/CMakeLists.txt
+@@ -2,7 +2,7 @@ set(the_description "Image Processing")
+diff --git a/modules/imgproc/src/box_filter.dispatch.cpp b/modules/imgproc/src/box_filter.dispatch.cpp
+@@ -307,6 +307,14 @@ Ptr<BaseColumnFilter> getColumnSumFilter(int sumType, int dstType, int ksize, in
+@@ -433,7 +441,7 @@ void sqrBoxFilter(InputArray _src, OutputArray _dst, int ddepth,
+diff --git a/modules/imgproc/src/box_filter.simd.hpp b/modules/imgproc/src/box_filter.simd.hpp
+@@ -13,7 +13,7 @@
+@@ -45,95 +45,512 @@
+@@ -150,84 +567,53 @@ struct RowSum :
+@@ -235,889 +621,399 @@ struct RowSum :
+@@ -1127,37 +1023,20 @@ struct ColumnSum<int, float> :
+@@ -1170,75 +1049,28 @@ struct ColumnSum<int, float> :
+@@ -1290,9 +1122,7 @@ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** bu
+@@ -1331,9 +1161,7 @@ inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+@@ -1443,21 +1271,14 @@ inline int BlockSumCore(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+@@ -1526,37 +1347,27 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+@@ -1565,10 +1376,12 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+@@ -1576,29 +1389,24 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+@@ -1626,7 +1434,6 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+@@ -1664,46 +1471,128 @@ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anch
+@@ -1722,10 +1611,17 @@ Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+@@ -1747,12 +1643,11 @@ void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+diff --git a/modules/imgproc/src/box_filter_2d.simd.hpp b/modules/imgproc/src/box_filter_2d.simd.hpp
+@@ -0,0 +1,642 @@
+diff --git a/modules/imgproc/src/filter.dispatch.cpp b/modules/imgproc/src/filter.dispatch.cpp
+@@ -12,6 +12,7 @@
+@@ -70,6 +71,10 @@ BaseColumnFilter::BaseColumnFilter() : ksize(-1), anchor(-1) {}
+@@ -85,6 +90,7 @@ FilterEngine::FilterEngine()
+@@ -92,7 +98,7 @@ FilterEngine::FilterEngine( const Ptr<BaseFilter>& _filter2D,
+@@ -104,6 +110,7 @@ FilterEngine::~FilterEngine()
+@@ -120,6 +127,7 @@ void FilterEngine::init( const Ptr<BaseFilter>& _filter2D,
+@@ -391,7 +399,7 @@ Ptr<FilterEngine> createSeparableLinearFilter(
+@@ -1165,7 +1173,7 @@ Ptr<cv::FilterEngine> createLinearFilter(
+diff --git a/modules/imgproc/src/filter.simd.hpp b/modules/imgproc/src/filter.simd.hpp
+@@ -12,6 +12,7 @@
+@@ -195,6 +196,224 @@ int FilterEngine__start(FilterEngine& this_, const Size &_wholeSize, const Size
+@@ -216,77 +435,56 @@ int FilterEngine__proceed(FilterEngine& this_, const uchar* src, int srcstep, in
+@@ -2249,7 +2447,6 @@ struct SymmColumnVec_32f
+diff --git a/modules/imgproc/src/filterengine.hpp b/modules/imgproc/src/filterengine.hpp
+@@ -113,6 +113,34 @@ public:
+@@ -226,6 +254,7 @@ public:
+@@ -236,6 +265,7 @@ public:
+@@ -253,6 +283,8 @@ public:
+@@ -289,6 +321,7 @@ public:
+@@ -344,6 +377,12 @@ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType,
+diff --git a/modules/imgproc/src/morph.dispatch.cpp b/modules/imgproc/src/morph.dispatch.cpp
+@@ -128,7 +128,7 @@ Ptr<FilterEngine> createMorphologyFilter(
+diff --git a/modules/imgproc/test/test_filter.cpp b/modules/imgproc/test/test_filter.cpp
+@@ -682,6 +682,32 @@ TEST(Imgproc_Blur, borderTypes)
+imgproc: port 4.x fused row+column box filter to 5.x
+
+Ports the fused 3x3/5x5 box filter from 4.x. For square 3x3 and 5x5
+kernels with a centered anchor, boxFilter/blur compute the inner region
+in one pass (row and column sums together, no intermediate ring buffer).
+Only the pixels the fused kernel does not cover go through the separable
+row/column filters: the top/bottom rows at image borders and the
+left/right columns of the other rows.
+
+- filterengine.hpp: new BaseRowColumnFilter; FilterEngine takes an
+  optional rowColumnFilter
+- box_filter_2d.simd.hpp: SIMD Sum3x3/Sum5x5 kernels for 8U, 16U, 16S
+  and 32S (normalized and not)
+- box_filter.simd.hpp: getRowColumnSumFilter() selects the kernel;
+  createBoxFilter() attaches it
+- filter.simd.hpp: FilterEngine__proceed() takes the fused path when the
+  whole ROI is processed in one call and src and dst do not overlap;
+  row-buffered loop split into helpers
+- the fused part runs in bands of rows in parallel on large images
+- tests: in-place blur on ROIs
+
+
+3627 d

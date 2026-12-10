@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/test/test_imgwarp.cpp",
+      "line": 666,
+      "severity": "minor",
+      "category": "test",
+      "title": "各チャンネルを同じ resize で補間した参照は共有行の欠落を検出できない",
+      "description": "64→31 の INTER_AREA では多チャンネル側も分割した単チャンネル側も q12 の共有行をゼロにする経路に入る。チャンネルの混線の検査にはなるが、数値の正しさを独立に確認するため、チャンネルごとに異なる非ゼロ定数を設定して出力でも値が保存されるケースを加えたい。"
+    }
+  ]
+}

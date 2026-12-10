@@ -1,0 +1,12 @@
+imgproc: recover calcHist ARM64 perf regressions
+
+On ARM64 with MSVC, cvFloor saturates and costs a few extra instructions
+per pixel in calcHist's scalar loops. The bin index is computed only for
+values that already passed the range check, so it cannot overflow.
+
+- core: cv::detail::cvFloorUnsaturated (cvFloor without the saturation
+  check; the caller must have validated the range)
+- calcHist_: compute the bin only after the range check, with the
+  unsaturated floor
+- tests: values on bin edges and range limits (1D), and pixels with one
+  channel out of range (2D)

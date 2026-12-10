@@ -2,6 +2,7 @@
 # Run one task with Codex CLI under the SAME bubblewrap sandbox as Freehand (Codex's own sandbox is bypassed because
 # the external sandbox already provides the boundary; nested user namespaces are not available inside bwrap).
 #   scripts/run_codex_task.sh <run-name> <prompt-file> [model] [effort] [timeout-min]
+#   CX_EXTRA_ARGS (optional): extra Codex options, e.g. "-c model_context_window=96000" (no spaces inside a value)
 set -uo pipefail
 [ $# -ge 2 ] || { echo "usage: $0 <run-name> <prompt-file> [model] [effort] [timeout-min]" >&2; exit 2; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,7 +18,7 @@ mkdir -p "$RUN/work" "$RUN/raw"
 cp "$PROMPT" "$RUN/prompt.md"
 start=$(date +%s.%N); echo "start: $(date -Iseconds)" > "$RUN/raw/time.txt"
 AGENT=codex timeout "${TMIN}m" "$ROOT/scripts/fh-sandbox.sh" "$RUN/work" exec --json \
-  -m "$MODEL" -c model_reasoning_effort="\"$EFFORT\"" \
+  -m "$MODEL" -c model_reasoning_effort="\"$EFFORT\"" ${CX_EXTRA_ARGS:-} \
   --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --ignore-user-config --ignore-rules \
   -o /work/.codex_last_message.md - < "$PROMPT" > "$RUN/raw/events.jsonl" 2> "$RUN/raw/stderr.txt"
 rc=$?

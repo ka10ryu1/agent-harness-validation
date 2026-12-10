@@ -1,0 +1,225 @@
+$ sed -n '660,796p' repo/modules/core/src/matrix_operations.cpp; grep -nE 'OP_SUM|SUM2|convertTo' repo/modules/core/src/opencl/reduce.cl | head -40; grep -n 'OP_SAT_ADD\|define.*OP_ADD\|DEPTH_dst' repo/modules/core/src/opencl/arithm.cl | head -25; grep -n -A12 'void cv::add(' repo/modules/core/src/arithm.cpp; grep -A15 -n 'MatIterator_<_Tp>::operator \*\|MatIterator_<_Tp>::operator \[' repo/modules/core/include/opencv2/core/mat.inl.hpp | head -25; grep -n 'CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY\|CV_SIMD' repo/modules/core/src/precomp.hpp | head
+static bool ocl_reduce(InputArray _src, OutputArray _dst,
+                       int dim, int op, int op0, int stype, int dtype)
+{
+    const int min_opt_cols = 128, buf_cols = 32;
+    int sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype),
+            ddepth = CV_MAT_DEPTH(dtype), ddepth0 = ddepth;
+    const ocl::Device &defDev = ocl::Device::getDefault();
+    bool doubleSupport = defDev.doubleFPConfig() > 0;
+
+    size_t wgs = defDev.maxWorkGroupSize();
+    bool useOptimized = 1 == dim && _src.cols() > min_opt_cols && (wgs >= buf_cols);
+
+    if (!doubleSupport && (sdepth == CV_64F || ddepth == CV_64F))
+        return false;
+
+    if (op == REDUCE_AVG)
+    {
+        if (sdepth < CV_32S && ddepth < CV_32S)
+            ddepth = CV_32S;
+    }
+
+    const char * const ops[5] = { "OCL_CV_REDUCE_SUM", "OCL_CV_REDUCE_AVG",
+                                  "OCL_CV_REDUCE_MAX", "OCL_CV_REDUCE_MIN",
+                                  "OCL_CV_REDUCE_SUM2"};
+    int wdepth = std::max(ddepth, CV_32F);
+    if (useOptimized)
+    {
+        size_t tileHeight = (size_t)(wgs / buf_cols);
+        if (defDev.isIntel())
+        {
+            static const size_t maxItemInGroupCount = 16;
+            tileHeight = min(tileHeight, defDev.localMemSize() / buf_cols / CV_ELEM_SIZE(CV_MAKETYPE(wdepth, cn)) / maxItemInGroupCount);
+        }
+        char cvt[3][50];
+        cv::String build_opt = format("-D OP_REDUCE_PRE -D BUF_COLS=%d -D TILE_HEIGHT=%zu -D %s -D dim=1"
+                                            " -D cn=%d -D ddepth=%d"
+                                            " -D srcT=%s -D bufT=%s -D dstT=%s"
+                                            " -D convertToWT=%s -D convertToBufT=%s -D convertToDT=%s%s",
+                                            buf_cols, tileHeight, ops[op], cn, ddepth,
+                                            ocl::typeToStr(sdepth),
+                                            ocl::typeToStr(ddepth),
+                                            ocl::typeToStr(ddepth0),
+                                            ocl::convertTypeStr(ddepth, wdepth, 1, cvt[0], sizeof(cvt[0])),
+                                            ocl::convertTypeStr(sdepth, ddepth, 1, cvt[1], sizeof(cvt[1])),
+                                            ocl::convertTypeStr(wdepth, ddepth0, 1, cvt[2], sizeof(cvt[2])),
+                                            doubleSupport ? " -D DOUBLE_SUPPORT" : "");
+        ocl::Kernel k("reduce_horz_opt", ocl::core::reduce2_oclsrc, build_opt);
+        if (k.empty())
+            return false;
+        UMat src = _src.getUMat();
+        Size dsize(1, src.rows);
+        _dst.create(dsize, dtype);
+        UMat dst = _dst.getUMat();
+
+        if (op0 == REDUCE_AVG)
+            k.args(ocl::KernelArg::ReadOnly(src),
+                      ocl::KernelArg::WriteOnlyNoSize(dst), 1.0f / src.cols);
+        else
+            k.args(ocl::KernelArg::ReadOnly(src),
+                      ocl::KernelArg::WriteOnlyNoSize(dst));
+
+        size_t localSize[2] = { (size_t)buf_cols, (size_t)tileHeight};
+        size_t globalSize[2] = { (size_t)buf_cols, (size_t)src.rows };
+        return k.run(2, globalSize, localSize, false);
+    }
+    else
+    {
+        char cvt[2][50];
+        cv::String build_opt = format("-D %s -D dim=%d -D cn=%d -D ddepth=%d"
+                                      " -D srcT=%s -D dstT=%s -D dstT0=%s -D convertToWT=%s"
+                                      " -D convertToDT=%s -D convertToDT0=%s%s",
+                                      ops[op], dim, cn, ddepth, ocl::typeToStr(useOptimized ? ddepth : sdepth),
+                                      ocl::typeToStr(ddepth), ocl::typeToStr(ddepth0),
+                                      ocl::convertTypeStr(ddepth, wdepth, 1, cvt[0], sizeof(cvt[0])),
+                                      ocl::convertTypeStr(sdepth, ddepth, 1, cvt[0], sizeof(cvt[0])),
+                                      ocl::convertTypeStr(wdepth, ddepth0, 1, cvt[1], sizeof(cvt[1])),
+                                      doubleSupport ? " -D DOUBLE_SUPPORT" : "");
+
+        ocl::Kernel k("reduce", ocl::core::reduce2_oclsrc, build_opt);
+        if (k.empty())
+            return false;
+
+        UMat src = _src.getUMat();
+        Size dsize(dim == 0 ? src.cols : 1, dim == 0 ? 1 : src.rows);
+        _dst.create(dsize, dtype);
+        UMat dst = _dst.getUMat();
+
+        ocl::KernelArg srcarg = ocl::KernelArg::ReadOnly(src),
+                temparg = ocl::KernelArg::WriteOnlyNoSize(dst);
+
+        if (op0 == REDUCE_AVG)
+            k.args(srcarg, temparg, 1.0f / (dim == 0 ? src.rows : src.cols));
+        else
+            k.args(srcarg, temparg);
+
+        size_t globalsize = std::max(dsize.width, dsize.height);
+        return k.run(1, &globalsize, NULL, false);
+    }
+}
+
+}
+
+#endif
+
+void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+{
+    CV_INSTRUMENT_REGION();
+
+    if (_src.dims() > 2 || op > REDUCE_SUM2)
+    {
+        CV_CheckGE(dim, -_src.dims(), "reduce: dim is out of range");
+        CV_CheckLT(dim, _src.dims(), "reduce: dim is out of range");
+        cv::reduce(_src, _dst, cv::ReduceParams(op, {dim}, true, dtype < 0 && _dst.fixedType() ? _dst.depth() : dtype));
+        return;
+    }
+    int op0 = op;
+    int stype = _src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+    if( dtype < 0 )
+        dtype = _dst.fixedType() ? _dst.type() : stype;
+    dtype = CV_MAKETYPE(dtype >= 0 ? dtype : stype, cn);
+    int ddepth = CV_MAT_DEPTH(dtype);
+
+    CV_Assert( cn == CV_MAT_CN(dtype) );
+    CV_Assert( op == REDUCE_SUM || op == REDUCE_MAX ||
+               op == REDUCE_MIN || op == REDUCE_AVG ||
+               op == REDUCE_SUM2);
+
+    CV_OCL_RUN(_dst.isUMat(),
+               ocl_reduce(_src, _dst, dim, op, op0, stype, dtype))
+
+    // Fake reference to source. Resolves issue 8693 in case of src == dst.
+    UMat srcUMat;
+    if (_src.isUMat())
+        srcUMat = _src.getUMat();
+
+    Mat src = _src.getMat();
+    if (src.empty()) {
+134:#if defined OP_SUM || defined OP_SUM_ABS || defined OP_SUM_SQR || defined OP_DOT
+143:#elif defined OP_SUM
+146:#elif defined OP_SUM_ABS
+149:#elif defined OP_SUM_SQR
+172:    dstT temp = convertToDT(loadpix(srcptr + src_index)); \
+173:    dstT temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+180:    dstT temp = convertToDT(loadpix(srcptr + src_index)); \
+181:    dstT temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+187:    dstT temp = convertToDT(loadpix(srcptr + src_index)); \
+209:    dstTK temp = convertToDT(loadpix(srcptr + src_index)), temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+214:    dstTK temp = convertToDT(loadpix(srcptr + src_index)), temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+220:    dstTK temp = convertToDT(loadpix(srcptr + src_index)), temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+228:    dstTK temp = convertToDT(loadpix(srcptr + src_index)), temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+240:    dstTK temp = convertToDT(loadpix(srcptr + src_index)), temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+264:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+265:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+272:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+273:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+282:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+283:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+296:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+297:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+318:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+319:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+358:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+359:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+364:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+365:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+371:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+372:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+380:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+381:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+393:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+394:    dstTK temp2 = convertToDT(loadpix(src2ptr + src2_index)); \
+418:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+422:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+427:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+434:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+445:    dstTK temp = convertToDT(loadpix(srcptr + src_index)); \
+74:#if !defined(DEPTH_dst)
+75:#error "Kernel configuration error: DEPTH_dst value is required"
+76:#elif !(DEPTH_dst >= 0 && DEPTH_dst <= 7)
+77:#error "Kernel configuration error: invalid DEPTH_dst value"
+80:#error "Kernel configuration error: ambiguous 'depth' value is defined, use 'DEPTH_dst' instead"
+88:#if DEPTH_dst < 5 /* CV_32F */
+94:#if DEPTH_dst != 6 /* CV_64F */
+183:#if defined OP_ADD
+295:#elif defined OP_ADDW
+469:#if defined OP_AND || defined OP_OR || defined OP_XOR || defined OP_ADD || defined OP_SAT_ADD || \
+881:void cv::add( InputArray src1, InputArray src2, OutputArray dst,
+882-          InputArray mask, int dtype )
+883-{
+884-    CV_INSTRUMENT_REGION();
+885-
+886-    arithm_op(ew::OP_ADD, src1, src2, dst, mask, dtype, OCL_OP_ADD, false);
+887-}
+888-
+889-void cv::subtract( InputArray src1, InputArray src2, OutputArray dst,
+890-                   InputArray mask, int dtype )
+891-{
+892-    CV_INSTRUMENT_REGION();
+893-
+2968:_Tp& MatIterator_<_Tp>::operator *() const
+2969-{
+2970-    return *(_Tp*)(this->ptr);
+2971-}
+2972-
+2973-template<typename _Tp> inline
+2974-MatIterator_<_Tp>& MatIterator_<_Tp>::operator += (ptrdiff_t ofs)
+2975-{
+2976-    MatConstIterator::operator += (ofs);
+2977-    return *this;
+2978-}
+2979-
+2980-template<typename _Tp> inline
+2981-MatIterator_<_Tp>& MatIterator_<_Tp>::operator -= (ptrdiff_t ofs)
+2982-{
+2983-    MatConstIterator::operator += (-ofs);
+--
+3018:_Tp& MatIterator_<_Tp>::operator [](ptrdiff_t i) const
+3019-{
+3020-    return *(*this + i);
+3021-}
+3022-
+3023-
+3024-template<typename _Tp> inline
+3025-bool operator == (const MatIterator_<_Tp>& a, const MatIterator_<_Tp>& b)

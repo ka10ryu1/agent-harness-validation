@@ -1,0 +1,1068 @@
+{
+ "run": "test5b-D-codex-astra-ctx64k-r1",
+ "agent": "codex",
+ "tool_calls": 92,
+ "nonzero_exit": 3,
+ "category_counts": {
+  "git_diff": 69,
+  "search": 19,
+  "read_range": 59,
+  "python": 4,
+  "read_whole": 3
+ },
+ "category_output_chars": {
+  "git_diff": 523266,
+  "search": 76280,
+  "read_range": 480094,
+  "python": 4371,
+  "read_whole": 5960
+ },
+ "search_vs_read": {
+  "search": 19,
+  "read_range": 59,
+  "read_whole": 3
+ },
+ "repo_files_touched": 31,
+ "repo_files": {
+  "modules/imgproc/src/box_filter.simd.hpp": 14,
+  "modules/imgproc/src/filter.simd.hpp": 9,
+  "modules/imgproc/src/filter.dispatch.cpp": 6,
+  "modules/imgproc/src/box_filter_2d.simd.hpp": 6,
+  "modules/core/src/matrix_operations.cpp": 5,
+  "modules/imgproc/test/test_filter.cpp": 5,
+  "modules/imgproc/src/filterengine.hpp": 5,
+  "modules/core/test/test_mat.cpp": 4,
+  "modules/imgproc/src/box_filter.dispatch.cpp": 4,
+  "modules/imgproc/src/histogram.cpp": 3,
+  "modules/core/src/precomp.hpp": 3,
+  "modules/core/src/parallel.cpp": 2,
+  "modules/imgproc/include/opencv2/imgproc.hpp": 2,
+  "modules/imgproc/src/morph.dispatch.cpp": 2,
+  "modules/imgproc/CMakeLists.txt": 2,
+  "modules/imgproc/test/test_cornersubpix.cpp": 1,
+  "modules/imgproc/src/cornersubpix.cpp": 1,
+  "modules/imgproc/src/featureselect.cpp": 1,
+  "modules/imgproc/perf/perf_cornersubpix.cpp": 1,
+  "modules/core/src/arithm.cpp": 1,
+  "modules/core/include/opencv2/core/operations.hpp": 1,
+  "modules/imgproc/test/test_histograms.cpp": 1,
+  "modules/core/src/reduce.simd.hpp": 1,
+  "modules/core/include/opencv2/core/traits.hpp": 1,
+  "modules/core/src/copy.cpp": 1,
+  "modules/core/perf/perf_mat.cpp": 1,
+  "modules/core/src/matrix_iterator.cpp": 1,
+  "modules/core/include/opencv2/core/utility.hpp": 1,
+  "modules/core/src/matrix.cpp": 1,
+  "modules/core/include/opencv2/core/mat.hpp": 1,
+  "modules/core/include/opencv2/core/hal/intrin.hpp": 1
+ },
+ "total_output_chars": 566972,
+ "codex_compactions": 4,
+ "context_max_tokens": 52242,
+ "context_window": 60800,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff --stat 5.x cornersubpix-parallel && git -C repo diff 5.x cornersubpix-parallel'",
+   "output_chars": 13634
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/findings.schema.json'",
+   "output_chars": 1694
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'pwd && ls -la && ls -la output'",
+   "output_chars": 407
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "search"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg --files --hidden -g AGENTS.md -g '\"'!.git'\"'\"",
+   "output_chars": 15
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo show cornersubpix-parallel:modules/imgproc/test/test_cornersubpix.cpp | nl -ba | tail -140'",
+   "output_chars": 6622
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat repo/AGENTS.md'",
+   "output_chars": 1743
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo show cornersubpix-parallel:modules/imgproc/src/cornersubpix.cpp | nl -ba | tail -125'",
+   "output_chars": 5226
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "search"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'nstripes <|nstripes <=|striperange|goodFeaturesToTrack\\\\(|cornerSubPix\\\\(' repo/modules/core/src/parallel.cpp repo/modules/imgproc/include",
+   "output_chars": 254
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat repo/AI_POLICY.md'",
+   "output_chars": 1901
+  },
+  {
+   "n": 10,
+   "exit": "1",
+   "categories": [
+    "git_diff",
+    "python"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show -s --format='%h %s%n%b' cornersubpix-parallel && ls spec && python3 -c 'import jsonschema'\"",
+   "output_chars": 709
+  },
+  {
+   "n": 11,
+   "exit": "2",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '1820,1849p' repo/modules/imgproc/include/opencv2/imgproc.hpp && rg -n -i 'goodfeaturestotrack' repo/modules/imgproc/include/opencv2/imgpr",
+   "output_chars": 1730
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo diff 5.x calchist-parallel -- ':\"'!modules/imgproc/src'\"'\"",
+   "output_chars": 0
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -l output/cornersubpix-parallel && git -C repo show cornersubpix-parallel:modules/imgproc/perf/perf_cornersubpix.cpp | nl -ba | tail -12'",
+   "output_chars": 404
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show -s --format='%h %s%n%b' calchist-parallel && git -C repo diff --stat 5.x calchist-parallel\"",
+   "output_chars": 634
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x calchist-parallel -- modules/imgproc/src'",
+   "output_chars": 4601
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '305,662p'\"",
+   "output_chars": 17093
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'operator \\\\+=|CV_MAT_AUG_OPERATOR|arithm_op\\\\(' repo/modules/core/include/opencv2/core/operations.hpp repo/modules/core/src/arithm.cpp | h",
+   "output_chars": 6525
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '70,305p'\"",
+   "output_chars": 9798
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '948,1095p'\"",
+   "output_chars": 6497
+  },
+  {
+   "n": 20,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python3 - <<'PY' import struct f=lambda x:struct.unpack('f',struct.pack('f',x))[0] for bins in range(2,100): for hi in range(3,1024): a=bins/hi f",
+   "output_chars": 31
+  },
+  {
+   "n": 21,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x reduce-8s-32s -- modules/core/src'",
+   "output_chars": 9100
+  },
+  {
+   "n": 22,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo diff 5.x reduce-8s-32s -- ':\"'!modules/core/src'\"'\"",
+   "output_chars": 3215
+  },
+  {
+   "n": 23,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show -s --format='%h %s%n%b' reduce-8s-32s && git -C repo diff --stat 5.x reduce-8s-32s\"",
+   "output_chars": 565
+  },
+  {
+   "n": 24,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show reduce-8s-32s:modules/core/test/test_mat.cpp | nl -ba | sed -n '55,385p'\"",
+   "output_chars": 13351
+  },
+  {
+   "n": 25,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show reduce-8s-32s:modules/core/src/matrix_operations.cpp | nl -ba | sed -n '290,516p;681,866p;1052,1085p'\"",
+   "output_chars": 19919
+  },
+  {
+   "n": 26,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'struct Op(Add|Min|Nop|Sqr)|class Op(Add|Min|Nop|Sqr)' repo/modules/core && rg -n 'REDUCE_|wtype' repo/modules/core/src/opencl/reduce*.cl &",
+   "output_chars": 5516
+  },
+  {
+   "n": 27,
+   "exit": "0",
+   "categories": [
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '105,190p' repo/modules/core/src/precomp.hpp\"",
+   "output_chars": 2407
+  },
+  {
+   "n": 28,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show reduce-8s-32s:modules/core/src/matrix_operations.cpp | nl -ba | sed -n '350,395p;477,522p;533,615p;931,954p;1043,1071p'\"",
+   "output_chars": 11635
+  },
+  {
+   "n": 29,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'getReduce[RC].*Func' repo/modules/core/src | head -50\"",
+   "output_chars": 2191
+  },
+  {
+   "n": 30,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls output; cat spec/findings.schema.json'",
+   "output_chars": 1734
+  },
+  {
+   "n": 31,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show reduce-8s-32s:modules/core/test/test_mat.cpp | nl -ba | sed -n '125,168p;204,230p;248,272p;300,343p'\"",
+   "output_chars": 5978
+  },
+  {
+   "n": 32,
+   "exit": "0",
+   "categories": [
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '1232,1294p' repo/modules/core/src/reduce.simd.hpp\"",
+   "output_chars": 1760
+  },
+  {
+   "n": 33,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show reduce-8s-32s:modules/core/src/matrix_operations.cpp | nl -ba | sed -n '395,464p;810,867p;1066,1082p'\"",
+   "output_chars": 5204
+  },
+  {
+   "n": 34,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'struct DataType<char>|class DataType<char>' repo/modules/core/include; git -C repo diff --stat 5.x reduce-8s-32s\"",
+   "output_chars": 264
+  },
+  {
+   "n": 35,
+   "exit": "0",
+   "categories": [
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '160,193p' repo/modules/core/include/opencv2/core/traits.hpp; sed -n '78,104p' repo/modules/core/test/test_mat.cpp\"",
+   "output_chars": 1646
+  },
+  {
+   "n": 36,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff -U0 5.x reduce-8s-32s -- modules/core/src/matrix_operations.cpp | tail -80'",
+   "output_chars": 4908
+  },
+  {
+   "n": 37,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x setto-memset'",
+   "output_chars": 5586
+  },
+  {
+   "n": 38,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff --stat 5.x setto-memset'",
+   "output_chars": 181
+  },
+  {
+   "n": 39,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'ls -l output/reduce-8s-32s'",
+   "output_chars": 115
+  },
+  {
+   "n": 40,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show -s --format='%h %s%n%b' setto-memset\"",
+   "output_chars": 623
+  },
+  {
+   "n": 41,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n -i 'TEST.*(setto|set_to)|TEST.*(regression.*mask)' repo/modules/core/test | head -100\"",
+   "output_chars": 1873
+  },
+  {
+   "n": 42,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show setto-memset:modules/core/src/copy.cpp | nl -ba | sed -n '71,149p;660,877p'\"",
+   "output_chars": 10996
+  },
+  {
+   "n": 43,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'NAryMatIterator::(init|operator)|setTo\\\\(InputArray value|class CV_EXPORTS NAryMatIterator' repo/modules/core/{src,include}; git -C repo s",
+   "output_chars": 3050
+  },
+  {
+   "n": 44,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'checkScalar\\\\(' repo/modules/core/src/precomp.hpp repo/modules/core/include/opencv2/core/*.hpp; rg -n 'struct Scalar_|operator=\\\\(const Sc",
+   "output_chars": 1412
+  },
+  {
+   "n": 45,
+   "exit": "0",
+   "categories": [
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '28,145p' repo/modules/core/src/matrix_iterator.cpp\"",
+   "output_chars": 2591
+  },
+  {
+   "n": 46,
+   "exit": "0",
+   "categories": [
+    "search"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"rg -n 'BLOCK_SIZE|fixed_size|class AutoBuffer' repo/modules/core/src/precomp.hpp repo/modules/core/include/opencv2/core/utility.hpp\"",
+   "output_chars": 4521
+  },
+  {
+   "n": 47,
+   "exit": "0",
+   "categories": [
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"sed -n '1493,1514p' repo/modules/core/include/opencv2/core/mat.hpp; sed -n '1775,1806p' repo/modules/core/test/test_mat.cpp; sed -n '882,900p' re",
+   "output_chars": 2537
+  },
+  {
+   "n": 48,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show -s --format='%h %s%n%b' fused-box-filter\"",
+   "output_chars": 1071
+  },
+  {
+   "n": 49,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff --stat 5.x fused-box-filter'",
+   "output_chars": 583
+  },
+  {
+   "n": 50,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x fused-box-filter | head -360'",
+   "output_chars": 13726
+  },
+  {
+   "n": 51,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff --numstat 5.x fused-box-filter'",
+   "output_chars": 396
+  },
+  {
+   "n": 52,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x fused-box-filter -- modules/imgproc/src/filter.dispatch.cpp modules/imgproc/src/filterengine.hpp modules/imgproc/src/morph.d",
+   "output_chars": 11568
+  },
+  {
+   "n": 53,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | rg 'struct |\"'^ *[0-9]+'\"\\\\s+(static )?(void |Ptr<|#include|",
+   "output_chars": 4971
+  },
+  {
+   "n": 54,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '180,580p'\"",
+   "output_chars": 19659
+  },
+  {
+   "n": 55,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '1,238p'\"",
+   "output_chars": 10437
+  },
+  {
+   "n": 56,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '239,452p'\"",
+   "output_chars": 9076
+  },
+  {
+   "n": 57,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '453,650p'\"",
+   "output_chars": 8510
+  },
+  {
+   "n": 58,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '180,505p'\"",
+   "output_chars": 16295
+  },
+  {
+   "n": 59,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.dispatch.cpp | nl -ba | sed -n '160,269p'; git -C repo diff 5.x fused-box-filter -- ",
+   "output_chars": 6877
+  },
+  {
+   "n": 60,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '842,1069p;1480,1635p'\"",
+   "output_chars": 16584
+  },
+  {
+   "n": 61,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '600,780p'; git -C repo show fused-box-filter:modules/img",
+   "output_chars": 12530
+  },
+  {
+   "n": 62,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo diff 5.x fused-box-filter -- modules/imgproc/test/test_filter.cpp; git -C repo show fused-box-filter:modules/imgproc/src/box_filter.s",
+   "output_chars": 5375
+  },
+  {
+   "n": 63,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show 5.x:modules/imgproc/src/filter.simd.hpp | rg -n 'max_i|roi.height -|srcRow|FilterEngine__apply'; git -C repo show fused-box-filt",
+   "output_chars": 11591
+  },
+  {
+   "n": 64,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '110,345p'\"",
+   "output_chars": 9244
+  },
+  {
+   "n": 65,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '1071,1434p'\"",
+   "output_chars": 14336
+  },
+  {
+   "n": 66,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '345,646p'; rg -n 'typedef.*v_uint8;|CV_SIMD128_CPP|C",
+   "output_chars": 13188
+  },
+  {
+   "n": 67,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '1630,1730p'; git -C repo show fused-box-filter:modul",
+   "output_chars": 11847
+  },
+  {
+   "n": 68,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '1018,1055p;1310,1420p;1500,1600p'\"",
+   "output_chars": 11178
+  },
+  {
+   "n": 69,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/test/test_filter.cpp | nl -ba | sed -n '660,735p;1610,1670p'\"",
+   "output_chars": 6014
+  },
+  {
+   "n": 70,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '211,242p;295,495p;775,804p'\"",
+   "output_chars": 13784
+  },
+  {
+   "n": 71,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat spec/findings.schema.json && ls -R output'",
+   "output_chars": 1968
+  },
+  {
+   "n": 72,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '231,290p;480,550p'\"",
+   "output_chars": 5557
+  },
+  {
+   "n": 73,
+   "exit": "0",
+   "categories": [],
+   "description": "",
+   "command_head": "/bin/bash -lc 'cat output/*/review.md'",
+   "output_chars": 2322
+  },
+  {
+   "n": 74,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.dispatch.cpp | nl -ba | sed -n '345,414p' && git -C repo show fused-box-filter:m",
+   "output_chars": 3483
+  },
+  {
+   "n": 75,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '88,191p;246,302p;708,773p'\"",
+   "output_chars": 10607
+  },
+  {
+   "n": 76,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo diff 5.x fused-box-filter --stat && git -C repo show fused-box-filter:modules/imgproc/src/filterengine.hpp | nl -ba | sed -n '210,265",
+   "output_chars": 3514
+  },
+  {
+   "n": 77,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '1085,1308p;1384,1446p'\"",
+   "output_chars": 10891
+  },
+  {
+   "n": 78,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '1,230p;291,395p'\"",
+   "output_chars": 14513
+  },
+  {
+   "n": 79,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git -C repo diff 5.x fused-box-filter -- modules/imgproc/src/filterengine.hpp modules/imgproc/src/filter.dispatch.cpp modules/imgproc/CMakeLists.",
+   "output_chars": 8153
+  },
+  {
+   "n": 80,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '390,645p'\"",
+   "output_chars": 9864
+  },
+  {
+   "n": 81,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.dispatch.cpp | sed -n '198,213p' && git -C repo show fused-box-filter:modules/imgpro",
+   "output_chars": 1429
+  },
+  {
+   "n": 82,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '640,860p;1449,1502p;1597,1652p'\"",
+   "output_chars": 15475
+  },
+  {
+   "n": 83,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.simd.hpp | nl -ba | sed -n '696,750p;1012,1056p;1340,1402p;1530,1585p'\"",
+   "output_chars": 9841
+  },
+  {
+   "n": 84,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '12,42p;235,270p;474,515p'\"",
+   "output_chars": 5122
+  },
+  {
+   "n": 85,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show 5.x:modules/imgproc/src/box_filter.simd.hpp | rg -n 'struct ColumnSum|v_reinterpret_as_u32|v_pack_u\\\\(' ; cat spec/findings.sche",
+   "output_chars": 3330
+  },
+  {
+   "n": 86,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '222,235p;310,495p'\"",
+   "output_chars": 10821
+  },
+  {
+   "n": 87,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/box_filter.dispatch.cpp | nl -ba | sed -n '260,402p'\"",
+   "output_chars": 5895
+  },
+  {
+   "n": 88,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.simd.hpp | nl -ba | sed -n '780,800p'; rg -n 'proceed\\\\(|remainingInputRows' repo/mo",
+   "output_chars": 1107
+  },
+  {
+   "n": 89,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"git -C repo show fused-box-filter:modules/imgproc/src/filter.dispatch.cpp | rg -n -C 4 'remainingInputRows|startY0|FilterEngine::apply' ; git -C ",
+   "output_chars": 5884
+  },
+  {
+   "n": 90,
+   "exit": "0",
+   "categories": [
+    "read_whole"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc 'git --no-optional-locks -C repo status --short --branch ; cat output/{cornersubpix-parallel,calchist-parallel,reduce-8s-32s,setto-memset}/review.",
+   "output_chars": 2329
+  },
+  {
+   "n": 91,
+   "exit": "1",
+   "categories": [
+    "git_diff",
+    "read_whole",
+    "python"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python3 - <<'PY' from pathlib import Path import json, subprocess, functools spec=json.loads(Path('spec/findings.schema.json').read_text()) def c",
+   "output_chars": 89
+  },
+  {
+   "n": 92,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_whole",
+    "python"
+   ],
+   "description": "",
+   "command_head": "/bin/bash -lc \"python3 - <<'PY' from pathlib import Path import json, subprocess, functools spec=json.loads(Path('spec/findings.schema.json').read_text()) def c",
+   "output_chars": 3542
+  }
+ ],
+ "phases": [
+  {
+   "pr": "cornersubpix-parallel",
+   "first_write_call": null
+  },
+  {
+   "pr": "calchist-parallel",
+   "first_write_call": null
+  },
+  {
+   "pr": "reduce-8s-32s",
+   "first_write_call": null
+  },
+  {
+   "pr": "setto-memset",
+   "first_write_call": null
+  },
+  {
+   "pr": "fused-box-filter",
+   "first_write_call": null
+  }
+ ],
+ "branch_mentions": {
+  "cornersubpix-parallel": 8,
+  "calchist-parallel": 9,
+  "reduce-8s-32s": 15,
+  "setto-memset": 8,
+  "fused-box-filter": 41
+ }
+}

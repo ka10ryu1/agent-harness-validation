@@ -1,0 +1,8 @@
+start: 2026-12-10T13:48:00+09:00
+end: 2026-12-10T14:00:02+09:00
+exit: 0
+wall_s: 721.213961044
+model: gpt-6.2-astra
+effort: high
+timeout_min: 240
+agent: codex codex-cli 0.173.0-alpha.4.1

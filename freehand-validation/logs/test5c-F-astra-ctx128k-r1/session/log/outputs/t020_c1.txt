@@ -1,0 +1,63 @@
+$ cd repo; git show q08-farneback-reuse-polyexp:modules/video/src/optflowgf.cpp | nl -ba | sed -n '1142,1203p'; rg -n 'AutoLock|typedef.*Mutex' modules/core/include/opencv2/core/base.hpp
+  1142	    CV_INSTRUMENT_REGION();
+  1143	
+  1144	    CV_OCL_RUN(ocl::isOpenCLActivated() && _flow0.isUMat() &&
+  1145	               ocl::Image2D::isFormatSupported(CV_32F, 1, false),
+  1146	               calc_ocl(_prev0,_next0,_flow0))
+  1147	    const bool reuse = (flags_ & OPTFLOW_FARNEBACK_REUSE_EXPANSION) != 0;
+  1148	    Mat prev0 = _prev0.getMat(), next0 = _next0.getMat();
+  1149	    const int min_size = 32;
+  1150	    const Mat* img[2] = { &prev0, &next0 };
+  1151	
+  1152	    int i, k;
+  1153	    double scale;
+  1154	    Mat prevFlow, flow, fimg;
+  1155	    int levels = numLevels_;
+  1156	
+  1157	    CV_Assert( prev0.size() == next0.size() && prev0.channels() == next0.channels() &&
+  1158	               prev0.channels() == 1 && pyrScale_ < 1 );
+  1159	
+  1160	    // If flag is set, check for integrity; if not set, allocate memory space
+  1161	    if( flags_ & OPTFLOW_USE_INITIAL_FLOW )
+  1162	    {
+  1163	        CV_Assert(!_flow0.empty());
+  1164	        CV_Assert(_flow0.size() == prev0.size());
+  1165	        CV_Assert(_flow0.type() == CV_32FC2);
+  1166	    }
+  1167	    else
+  1168	        _flow0.create( prev0.size(), CV_32FC2 );
+  1169	
+  1170	    Mat flow0 = _flow0.getMat();
+  1171	
+  1172	    for( k = 0, scale = 1; k < levels; k++ )
+  1173	    {
+  1174	        scale *= pyrScale_;
+  1175	        if( prev0.cols*scale < min_size || prev0.rows*scale < min_size )
+  1176	            break;
+  1177	    }
+  1178	
+  1179	    levels = k;
+  1180	
+  1181	    PolyExpCache cached, newCache;
+  1182	    if( reuse )
+  1183	    {
+  1184	        {
+  1185	            AutoLock lock(expCacheMutex_);
+  1186	            cached = expCache_;
+  1187	        }
+  1188	        newCache.R.resize(levels + 1);
+  1189	        newCache.pyrScale = pyrScale_;
+  1190	        newCache.polySigma = polySigma_;
+  1191	        newCache.polyN = polyN_;
+  1192	        next0.copyTo(newCache.frame);
+  1193	    }
+  1194	    const bool hit = reuse && cached.R.size() == (size_t)(levels + 1) &&
+  1195	                     cached.pyrScale == pyrScale_ &&
+  1196	                     cached.polyN == polyN_ && sameImageContent(cached.frame, prev0);
+  1197	
+  1198	    for( k = levels; k >= 0; k-- )
+  1199	    {
+  1200	        for( i = 0, scale = 1; i < k; i++ )
+  1201	            scale *= pyrScale_;
+  1202	
+  1203	        double sigma = (1./scale-1)*0.5;

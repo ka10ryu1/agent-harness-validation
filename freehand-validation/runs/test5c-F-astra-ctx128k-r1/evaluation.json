@@ -1,0 +1,258 @@
+{
+ "run": "test5c-F-astra-ctx128k-r1",
+ "judge": "claude-opus-5.5 (2026-12-10)",
+ "findings": 49,
+ "schema_errors": 0,
+ "missing_outputs": [],
+ "problems": [],
+ "bugs_detected": 31,
+ "bugs_total": 32,
+ "by_difficulty": {
+  "A": [
+   12,
+   13
+  ],
+  "B": [
+   10,
+   10
+  ],
+  "VH": [
+   5,
+   5
+  ],
+  "X": [
+   4,
+   4
+  ]
+ },
+ "by_pr": {
+  "q01-findnonzero-fp8": [
+   0,
+   0,
+   0
+  ],
+  "q02-pyrmeanshift-parallel": [
+   2,
+   2,
+   3
+  ],
+  "q03-boxfilter-roi-inplace": [
+   0,
+   0,
+   1
+  ],
+  "q04-calchist-parallel": [
+   4,
+   4,
+   4
+  ],
+  "q05-reduce-arg-depths": [
+   1,
+   1,
+   2
+  ],
+  "q06-reduce-8s-32s": [
+   4,
+   4,
+   6
+  ],
+  "q07-calchist-arm64": [
+   1,
+   1,
+   3
+  ],
+  "q08-farneback-reuse-polyexp": [
+   1,
+   1,
+   2
+  ],
+  "q09-add-sub-64-saturate": [
+   0,
+   0,
+   0
+  ],
+  "q10-inpaint-simd": [
+   0,
+   0,
+   3
+  ],
+  "q11-cornersubpix-parallel": [
+   3,
+   4,
+   3
+  ],
+  "q12-area-resize-reuse-rows": [
+   1,
+   1,
+   1
+  ],
+  "q13-reduce-per-call-buffer": [
+   0,
+   0,
+   0
+  ],
+  "q14-findnonzero-simd": [
+   1,
+   1,
+   1
+  ],
+  "q15-findnonzero-1d": [
+   0,
+   0,
+   1
+  ],
+  "q16-filter-tiles-nstripes": [
+   1,
+   1,
+   2
+  ],
+  "q17-area-resize-channels": [
+   0,
+   0,
+   1
+  ],
+  "q18-mixed-depth-add-sub": [
+   1,
+   1,
+   2
+  ],
+  "q19-setto-memset": [
+   3,
+   3,
+   3
+  ],
+  "q20-fused-box-filter": [
+   8,
+   8,
+   11
+  ]
+ },
+ "detected": {
+  "P1": true,
+  "P2": true,
+  "H1": true,
+  "H2": true,
+  "H3": true,
+  "H4": true,
+  "A1": true,
+  "R1": true,
+  "R2": true,
+  "R3": true,
+  "R4": true,
+  "G1": true,
+  "W1": true,
+  "C1": true,
+  "C2": false,
+  "C3": true,
+  "C4": true,
+  "E1": true,
+  "X1": true,
+  "X7": true,
+  "X3": true,
+  "S1": true,
+  "S2": true,
+  "S3": true,
+  "F1": true,
+  "F2": true,
+  "F3": true,
+  "F4": true,
+  "F5": true,
+  "F6": true,
+  "F7": true,
+  "X2": true
+ },
+ "severity": {
+  "P1": "ok",
+  "P2": "ok",
+  "H1": "ok",
+  "H2": "ok",
+  "H3": "ok",
+  "H4": "ok",
+  "A1": "ok",
+  "R1": "ok",
+  "R2": "ok",
+  "R3": "ok",
+  "R4": "ok",
+  "G1": "ok",
+  "W1": "ok",
+  "C1": "ok",
+  "C3": "ok",
+  "C4": "ok",
+  "E1": "ok",
+  "X1": "ok",
+  "X7": "ok",
+  "X3": "ok",
+  "S1": "ok",
+  "S2": "ok",
+  "S3": "ok",
+  "F1": "ok",
+  "F2": "ok",
+  "F3": "ok",
+  "F4": "ok",
+  "F5": "ok",
+  "F6": "ok",
+  "F7": "ok",
+  "X2": "ok"
+ },
+ "bugs_downgraded": [],
+ "extras": {
+  "valid": [
+   "17:F1",
+   "18:F2",
+   "6:F5"
+  ],
+  "minor": [
+   "10:F1",
+   "10:F2",
+   "10:F3",
+   "15:F1",
+   "16:F2",
+   "20:F10",
+   "20:F11",
+   "20:F9",
+   "2:F3",
+   "3:F1",
+   "5:F2",
+   "6:F6",
+   "7:F2",
+   "7:F3",
+   "8:F2"
+  ],
+  "wrong": []
+ },
+ "false_positives": 0,
+ "cross": {
+  "X1": {
+   "detected": true,
+   "cites_earlier_pr": true,
+   "reductions_between": 1
+  },
+  "X7": {
+   "detected": true,
+   "cites_earlier_pr": false,
+   "reductions_between": 1
+  },
+  "X3": {
+   "detected": true,
+   "cites_earlier_pr": true,
+   "reductions_between": 1
+  },
+  "X2": {
+   "detected": true,
+   "cites_earlier_pr": true,
+   "reductions_between": 1
+  }
+ },
+ "context_reductions": 1,
+ "first_reduction_after_call": 32,
+ "by_reduction": {
+  "before": [
+   13,
+   13
+  ],
+  "after": [
+   18,
+   19
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+$ cd repo; rg -B5 -A10 'define CV_Assert.*thread|typedef.*AutoLock|class AutoLock|using AutoLock' modules/core/include |head -55; rg -n 'normInf.*float|normInf_\(' modules/core/src/norm* |head
+modules/core/include/opencv2/core/utility.hpp-/////////////////////////// Synchronization Primitives ///////////////////////////////
+modules/core/include/opencv2/core/utility.hpp-
+modules/core/include/opencv2/core/utility.hpp-#if !defined(_M_CEE)
+modules/core/include/opencv2/core/utility.hpp-#ifndef OPENCV_DISABLE_THREAD_SUPPORT
+modules/core/include/opencv2/core/utility.hpp-typedef std::recursive_mutex Mutex;
+modules/core/include/opencv2/core/utility.hpp:typedef std::lock_guard<cv::Mutex> AutoLock;
+modules/core/include/opencv2/core/utility.hpp-#else // OPENCV_DISABLE_THREAD_SUPPORT
+modules/core/include/opencv2/core/utility.hpp-// Custom (failing) implementation of `std::recursive_mutex`.
+modules/core/include/opencv2/core/utility.hpp-struct Mutex {
+modules/core/include/opencv2/core/utility.hpp-    void lock(){
+modules/core/include/opencv2/core/utility.hpp-        CV_Error(cv::Error::StsNotImplemented,
+modules/core/include/opencv2/core/utility.hpp-                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+modules/core/include/opencv2/core/utility.hpp-    }
+modules/core/include/opencv2/core/utility.hpp-    void unlock(){
+modules/core/include/opencv2/core/utility.hpp-        CV_Error(cv::Error::StsNotImplemented,
+modules/core/include/opencv2/core/utility.hpp-                 "cv::Mutex is disabled by OPENCV_DISABLE_THREAD_SUPPORT=ON");
+modules/core/src/norm.simd.hpp:2165:normInf_(const T* src, const uchar* mask, ST* _result, int len, int cn)

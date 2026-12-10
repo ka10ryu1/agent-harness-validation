@@ -1,0 +1,97 @@
+$ grep -A10 '@@ -2257' fused.diff; rg -n 'v_pack\(const v_uint32x4' repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp -A15; git -C repo log -1 --format=%B fused-box-filter; rg -n -A32 'v_extract_highest\(' repo/modules/core/include/opencv2/core/hal/intrin.hpp |head -40; rg -n 'v_mul_hi' repo/modules/core/include/opencv2/core/hal/intrin_{wasm,msa,vsx,neon,rvv071,lsx,lasx}.hpp |head -25
+@@ -2257,7 +2455,6 @@ struct SymmColumnVec_32f
+ 
+         if( symmetrical )
+         {
+-
+ #if CV_AVX
+             {
+                 const float *S, *S2;
+diff --git a/modules/imgproc/src/filterengine.hpp b/modules/imgproc/src/filterengine.hpp
+index 21df0fb..32f2fb8 100644
+--- a/modules/imgproc/src/filterengine.hpp
+496:inline v_uint16x8 v_pack(const v_uint32x4& a, const v_uint32x4& b)
+497-{ return v_uint16x8(_v128_packs_epu32(a.val, b.val)); }
+498-
+499-inline void v_pack_store(ushort* ptr, const v_uint32x4& a)
+500-{
+501-    __m128i z = _mm_setzero_si128(), maxval32 = _mm_set1_epi32(65535), delta32 = _mm_set1_epi32(32768);
+502-    __m128i a1 = _mm_sub_epi32(v_select_si128(_mm_cmpgt_epi32(z, a.val), maxval32, a.val), delta32);
+503-    __m128i r = _mm_packs_epi32(a1, a1);
+504-    _mm_storel_epi64((__m128i*)ptr, _mm_sub_epi16(r, _mm_set1_epi16(-32768)));
+505-}
+506-
+507-template<int n> inline
+508-v_uint16x8 v_rshr_pack(const v_uint32x4& a, const v_uint32x4& b)
+509-{
+510-    __m128i delta = _mm_set1_epi32(1 << (n-1)), delta32 = _mm_set1_epi32(32768);
+511-    __m128i a1 = _mm_sub_epi32(_mm_srli_epi32(_mm_add_epi32(a.val, delta), n), delta32);
+imgproc: port 4.x fused row+column box filter to 5.x
+
+Ports the fused 3x3/5x5 box filter from 4.x. For square 3x3 and 5x5
+kernels with a centered anchor, boxFilter/blur compute the inner region
+in one pass (row and column sums together, no intermediate ring buffer).
+Only the pixels the fused kernel does not cover go through the separable
+row/column filters: the top/bottom rows at image borders and the
+left/right columns of the other rows.
+
+- filterengine.hpp: new BaseRowColumnFilter; FilterEngine takes an
+  optional rowColumnFilter
+- box_filter_2d.simd.hpp: SIMD Sum3x3/Sum5x5 kernels for 8U, 16U, 16S
+  and 32S (normalized and not)
+- box_filter.simd.hpp: getRowColumnSumFilter() selects the kernel;
+  createBoxFilter() attaches it
+- filter.simd.hpp: FilterEngine__proceed() takes the fused path when the
+  whole ROI is processed in one call and src and dst do not overlap;
+  row-buffered loop split into helpers
+- the fused part runs in bands of rows in parallel on large images
+- tests: in-place blur on ROIs, boxFilter on small ROIs with parent borders
+
+
+947:    inline typename VTraits<_Tpvec>::lane_type v_extract_highest(const _Tpvec& v) \
+948-    { \
+949-        return v_extract_n<VTraits<_Tpvec>::nlanes-1>(v); \
+950-    }
+951-
+952-    OPENCV_HAL_WRAP_EXTRACT(v_uint8)
+953-    OPENCV_HAL_WRAP_EXTRACT(v_int8)
+954-    OPENCV_HAL_WRAP_EXTRACT(v_uint16)
+955-    OPENCV_HAL_WRAP_EXTRACT(v_int16)
+956-    OPENCV_HAL_WRAP_EXTRACT(v_uint32)
+957-    OPENCV_HAL_WRAP_EXTRACT(v_int32)
+958-    OPENCV_HAL_WRAP_EXTRACT(v_uint64)
+959-    OPENCV_HAL_WRAP_EXTRACT(v_int64)
+960-    OPENCV_HAL_WRAP_EXTRACT(v_float32)
+961-    #if (CV_SIMD_FP16 || CV_SIMD_SCALABLE_FP16)
+962-    OPENCV_HAL_WRAP_EXTRACT(v_float16)
+963-    #endif
+964-    #if CV_SIMD_64F
+965-    OPENCV_HAL_WRAP_EXTRACT(v_float64)
+966-    #endif
+967-    #if CV_SIMD_WIDTH != 16/*128*/ && CV_SIMD128
+968-        OPENCV_HAL_WRAP_EXTRACT(v_uint8x16)
+969-        OPENCV_HAL_WRAP_EXTRACT(v_uint16x8)
+970-        OPENCV_HAL_WRAP_EXTRACT(v_uint32x4)
+971-        OPENCV_HAL_WRAP_EXTRACT(v_uint64x2)
+972-        OPENCV_HAL_WRAP_EXTRACT(v_int8x16)
+973-        OPENCV_HAL_WRAP_EXTRACT(v_int16x8)
+974-        OPENCV_HAL_WRAP_EXTRACT(v_int32x4)
+975-        OPENCV_HAL_WRAP_EXTRACT(v_int64x2)
+976-        OPENCV_HAL_WRAP_EXTRACT(v_float32x4)
+977-        #if CV_SIMD_64F
+978-        OPENCV_HAL_WRAP_EXTRACT(v_float64x2)
+979-        #endif
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:945:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:954:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_lasx.hpp:900:inline v_int16x16 v_mul_hi(const v_int16x16& a, const v_int16x16& b) { return v_int16x16(__lasx_xvmuh_h(a.val, b.val)); }
+repo/modules/core/include/opencv2/core/hal/intrin_lasx.hpp:901:inline v_uint16x16 v_mul_hi(const v_uint16x16& a, const v_uint16x16& b) { return v_uint16x16(__lasx_xvmuh_hu(a.val, b.val)); }
+repo/modules/core/include/opencv2/core/hal/intrin_lsx.hpp:676:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_lsx.hpp:678:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_msa.hpp:456:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_msa.hpp:467:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp:571:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp:578:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:599:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:603:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp:727:inline v_int16x8 v_mul_hi(const v_int16x8& a, const v_int16x8& b)
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp:739:inline v_uint16x8 v_mul_hi(const v_uint16x8& a, const v_uint16x8& b)

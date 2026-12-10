@@ -1,0 +1,70 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 987,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "割り切れない分割で画素を集計し損ねる",
+      "description": "start は s*splitDim/nstripes の切り捨てだが、長さは常に splitDim/nstripes の切り捨て。余りの個数だけ行または画素が抜ける。連続な 262145 画素を 2 分割すると最後の 1 画素が欠け、非連続画像の行分割では行全体が欠ける。",
+      "suggested_fix": "end を (int64)(s+1)*splitDim/nstripes から求める。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 998,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "ROI のストライプ先頭が実際の行頭からずれる",
+      "description": "histPrepareImages の deltas[2*i+1] は行末の余白を要素数で表す。新たな row_step は有効幅しか含まず、左右を切った ROI の第 2 ストライプ以降が前の行や ROI 外の列を読む。マスクは実際の行幅で進むため画素との対応も崩れる。",
+      "suggested_fix": "(size_t(width)*deltas[2*i] + deltas[2*i+1])*esz1 を画像ごとの行ピッチにする。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1008,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "連続な多チャンネル画像で開始位置を画素単位に換算していない",
+      "description": "ptrs[i] は選択チャンネルを指し、各画素間は deltas[2*i] 個の要素だけ離れる。start*esz1 では第 2 ストライプ以降が手前の画素から始まり、チャンネル数で割り切れないオフセットでは別チャンネルを数える。",
+      "suggested_fix": "start*deltas[2*i]*esz1 を各入力ポインタに加える。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1014,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "accumulate=true で既存の度数をストライプ数だけ余計に足す",
+      "description": "1063 行で以前の度数 H を整数に変換し、各ローカルもその clone から始める。1022 行で元の H に全ローカルを加えるので、S 分割なら (S+1)*H + 今回の度数になる。マスクが全ゼロでも既存度数が増える。",
+      "suggested_fix": "ローカルは同じ次元・型のゼロ行列にし、以前の度数は結合先だけに保持する。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1015,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "連続な 16U 入力で分割位置により境界値のビンが変わる",
+      "description": "一様な 1 次元・マスクなしの calcHist_<ushort> は SIMD 部（292 行）で float、端数（317 行）で double を使う。例えば範囲 [0,82)、2 ビン、値 41 の積は float で 0.99999994、double で 1。割り切れる 2 等分でも、半分の長さが SIMD レーン数の倍数でなければ、元の SIMD 部の画素が新たな端数となりスレッド数で度数が変わる。汎用 CPU 経路で SIMD が有効な場合に該当する。",
+      "suggested_fix": "16U のビン計算の精度を揃えるか、平坦化した入力の内部境界を SIMD ブロック境界に揃える。"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 982,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "並列経路に入る入力での度数検証が追加されていない",
+      "description": "画素数に加えてビン数とスレッド数でも分岐する。小さい画像だけで分割の検証はできず、総和だけの比較ではチャンネルや ROI の読み違いも見逃す。",
+      "suggested_fix": "2 スレッド、閾値以上の奇数サイズ、少数ビン、チャンネルごとに異なる値を使い、非連続 ROI・マスク・既存度数を含めて各ビンを直列の期待値と比較する。"
+    }
+  ]
+}

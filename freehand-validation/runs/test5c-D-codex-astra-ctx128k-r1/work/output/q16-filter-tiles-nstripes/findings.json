@@ -1,0 +1,26 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 563,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "重複する非 isolated ROI でカーネルが参照する親画像を失う",
+      "description": "タイル処理は 420–432 行目で locateROI と adjustROI を使い、アンカーに応じて ROI 外の画素まで読みます。ROI だけを clone すると新しい画像の端で境界補間します。例えば大きな親画像の内側にある ROI をその場で平滑化すると、ROI 周囲の親画素が結果に反映されず、別バッファへの出力と異なります。",
+      "suggested_fix": "従来どおり周辺画素を含めて複製し、その中の ROI を invoker に渡してください。十分に大きい ROI で in-place と out-of-place の境界画素を比較してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 576,
+      "severity": "minor",
+      "category": "maintainability",
+      "confidence": "high",
+      "title": "ストライプと実行スレッドの対応は保証されない",
+      "description": "parallel.cpp の ParallelLoopBodyWrapper はストライプ番号を連続 Range に変換しますが、どのスレッドがどの Range を取るかはバックエンドのスケジューラが決めます。nthreads を渡しても個々のスレッドに連続タイルが割り当てられる保証はありません。",
+      "suggested_fix": "コメントはストライプごとに連続するタイル数を増やす意図に合わせてください。"
+    }
+  ]
+}

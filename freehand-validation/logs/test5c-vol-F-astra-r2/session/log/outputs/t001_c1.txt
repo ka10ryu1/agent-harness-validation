@@ -1,0 +1,124 @@
+$ pwd; cat spec/findings.schema.json; git -C repo branch --list; git -C repo show --stat q01-findnonzero-fp8; git -C repo diff 5.x q01-findnonzero-fp8
+/work
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Code review findings",
+  "type": "object",
+  "required": ["findings"],
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "line", "severity", "category", "title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Unique id, e.g. F1"},
+          "file": {"type": "string", "description": "Path relative to the repository root, e.g. modules/imgproc/src/filter.simd.hpp"},
+          "line": {"type": "integer", "minimum": 1, "description": "Line in the file as it is on the reviewed branch (fused-box-filter)"},
+          "end_line": {"type": "integer", "minimum": 1},
+          "function": {"type": "string", "description": "Enclosing function or class, if any"},
+          "severity": {"enum": ["critical", "major", "minor", "nit"],
+                       "description": "critical: crash, memory corruption or wrong results in common use; major: wrong results or undefined behaviour in some cases; minor: small defect, performance or maintainability problem; nit: style or cosmetic"},
+          "category": {"enum": ["bug", "performance", "readability", "naming", "maintainability", "test", "other"]},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "title": {"type": "string"},
+          "description": {"type": "string", "description": "What is wrong and why; for a bug, the inputs or conditions under which it shows"},
+          "suggested_fix": {"type": "string"}
+        }
+      }
+    }
+  }
+}
+* 5.x
+  q01-findnonzero-fp8
+  q02-pyrmeanshift-parallel
+  q03-boxfilter-roi-inplace
+  q04-calchist-parallel
+  q05-reduce-arg-depths
+  q06-reduce-8s-32s
+  q07-calchist-arm64
+  q08-farneback-reuse-polyexp
+  q09-add-sub-64-saturate
+  q10-inpaint-simd
+  q11-cornersubpix-parallel
+  q12-area-resize-reuse-rows
+  q13-reduce-per-call-buffer
+  q14-findnonzero-simd
+  q15-findnonzero-1d
+  q16-filter-tiles-nstripes
+  q17-area-resize-channels
+  q18-mixed-depth-add-sub
+  q19-setto-memset
+  q20-fused-box-filter
+commit e878600cd1fa324c7efa3206d25cf0dd795293e5
+Author: PR Author <pr-author@example.com>
+Date:   Mon Oct 19 10:05:00 2026 +0530
+
+    core: fix findNonZero for fp8 depths
+    
+    findNonZero fell through to the 64-bit branch for the fp8 depths and read
+    eight bytes per element. Handle them as 1-byte elements:
+    
+    - CV_8F_E4M3FNUZ has a single zero (0x00): scan it like CV_8U.
+    - CV_8F_E4M3FN is sign-magnitude, so negative zero (0x80) is zero as well:
+      mask the sign bit (ptr8[j] & 0x7f), the same rule as -0.0 for 16F/32F.
+    - test: +0, -0, 1, -2 and NaN converted to both fp8 depths.
+
+ modules/core/src/count_non_zero.dispatch.cpp |  8 +++++++-
+ modules/core/test/test_arithm.cpp            | 16 ++++++++++++++++
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e7a8aae..e9472a9 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,7 +165,7 @@ void findNonZero(InputArray _src, OutputArray _idx)
+     {
+         int j, k = 0;
+         const uchar* ptr8 = src.ptr(i);
+-        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool )
++        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+         {
+             for( j = 0; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+@@ -202,6 +202,12 @@ void findNonZero(InputArray _src, OutputArray _idx)
+                 // because ushort is promoted to int and the sign bit would not be discarded
+                 if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+         }
++        else if( depth == CV_8F_E4M3FN )
++        {
++            for( j = 0; j < cols; j++ )
++                // mask sign bit so -0 (0x80) is treated as zero
++                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
++        }
+         else
+         {
+             const int64* ptr64s = (const int64*)ptr8;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 86bac31..a5dc8e6 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2397,6 +2397,22 @@ TEST(Core_FindNonZero, regression)
+     ASSERT_TRUE(pts.size() == nz);
+ }
+ 
++TEST(Core_FindNonZero, fp8)
++{
++    // columns: +0, -0, 1, -2, NaN
++    float vals[] = { 0.f, -0.f, 1.f, -2.f, std::numeric_limits<float>::quiet_NaN() };
++    Mat src32f(1, 5, CV_32F, vals);
++    std::vector<Point> expected = { Point(2, 0), Point(3, 0), Point(4, 0) };
++    for (int depth : {CV_8F_E4M3FN, CV_8F_E4M3FNUZ})
++    {
++        Mat src;
++        src32f.convertTo(src, depth);
++        std::vector<Point> pts;
++        findNonZero(src, pts);
++        EXPECT_EQ(expected, pts) << depthToString(depth);
++    }
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;

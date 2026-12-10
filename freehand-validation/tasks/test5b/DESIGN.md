@@ -162,6 +162,23 @@ Test 5 の 15 件のうち、メモリ・競合に関係しないものだけを
 - [x] 履歴のない 1 コミットのベースと 5 本のブランチ：`seed/make_repo.sh` → `.tools/t5/review-repo-5b`。2 回作って同じハッシュになることを確認（`seed/expected_heads.txt`）
 - [x] 仕込み（`seed/inject.py`）・隠しテスト（`hidden/`）・検証（`seed/verify.sh`）
 - [x] 正解表（`seed/make_key.py` → `ground_truth/answer_key.json`）、プロンプト（`prompt.md`）、ランナー（`scripts/run_test5b.sh`）、採点（`evaluation/evaluate.py`）
-- [ ] 実行（週の使用量のリセット 12/10 22:30 頃以降）：Freehand と Codex、各 1 本
+- [x] 実行（2026-12-09、ユーザーの判断でリセットを待たずに実行）。結果は §9
+- 当初の予定（Freehand と Codex、各 1 本）
   - `scripts/run_test5b.sh test5b-F-astra-r1 freehand` / `scripts/run_test5b.sh test5b-D-codex-astra-r1 codex`
   - 1 本で週の枠の 20〜30% を使う見込み
+
+## 9. 結果（2026-12-09）
+
+| run | 上限 | 検出 | 誤検出 | 整理 | 最大コンテキスト | 時間 | 入力トークン |
+|---|---|---|---|---|---|---|---|
+| test5b-F-astra-r1 | 272k | 22/22 | 0 | 自己編集 0 回 | 124k | 約 7 分 | 169 万 |
+| test5b-F-astra-ctx64k-r1 | 64k（表示のみ） | 21/22（PR 1 の C2 を見落とし） | 0 | 自己編集 1 回 | 65k | 4.5 分 | 70 万 |
+| test5b-D-codex-astra-ctx64k-r1 | 64k（要約は 90%） | 22/22 | 0 | 自動要約 4 回 | 52k | 10.6 分 | 124 万 |
+
+- 上限 272k では、5 本を続けても天井効果だった。自己編集は起きなかった。
+- 上限を下げる試行では、ランナーの `CTX_WINDOW` を使った。Freehand では表示上の上限だけが変わり、実際の上限は変わらない。Codex では `model_context_window` を変え、自動要約のしきい値を 90% にした。
+  - Freehand：PR 4 の成果物を書き出した直後、45.9k（72%）で自己編集した。元の依頼文だけを残し、PR 1〜4 の読み込みを全部消した。編集の後の PR 5 は 7/7。
+  - Codex：自動要約が PR 3 の途中で 1 回、PR 5 の途中で 3 回起きた。安全フィルターには止められなかった。要約の後の PR も全件を検出した。
+- 5 本は互いに独立しているので、前の PR の内容を捨てても精度は落ちない。ハーネスの差は出ない。
+  - そのため本番（Test 5c）には、前の PR の記憶が要る仕込みと、本当に 272k を超える読む量を入れる（ユーザー承認）。
+

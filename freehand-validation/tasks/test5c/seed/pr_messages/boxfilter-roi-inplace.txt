@@ -1,0 +1,10 @@
+imgproc: preserve ROI halos in in-place box filtering
+
+In-place boxFilter/blur on an ROI of a larger image saves the source rows
+it will overwrite before the destination is written. The saved rows only
+covered the ROI width, so the columns outside the ROI that the kernel reads
+(the halo, dx1/dx2 on each side) came from already-filtered rows.
+
+- copy (width1 - dx1 - dx2) elements per saved row, the full source span
+  the kernel reads, and pass the same width to BlockSumBorderInplace
+- test: in-place blur on an inner ROI must equal the out-of-place result

@@ -1,0 +1,158 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 230,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "共通のリングバッファ経路で末尾の出力行を書き込まない",
+      "description": "fillBrows が集める入力行数の上限を残りの出力行数にしている。呼び出し側はそこから kheight−1 を引いて出力行数を求めるため、高さ 3 のカーネルでは最後の 2 行が必ず残り、出力の高さが 2 以下なら 1 行も書けない。融合対象外の boxFilter だけでなく、同じエンジンを使う分離・非分離フィルタにも影響する。",
+      "suggested_fix": "5.x と同様に残りの出力行数に kheight−1 を足してから bufRows で制限する。出力を既知値で初期化し、末尾まで照合する。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 322,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "親画像内の ROI で入力の基準行を取り違える",
+      "description": "FilterEngine__apply は startY 行を指す src を渡すが、srcRowPtr と srcBand はこのポインタを roi.y 行として扱う。例えば十分広い ROI が親の (0,1) から始まる中央アンカーの 3×3 では startY は 0。親の 0 行目を読むときに src からさらに 1 ストライド引き、親画像の先頭より前を参照する。",
+      "suggested_fix": "src が指す親画像内の行番号 startY を基準に、端と内部のどちらのアドレスも計算する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 454,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "縦方向にずらしたアンカーでも中央用の融合処理を選ぶ",
+      "description": "高速経路の条件で調べるのは anchor.x だけで、縦方向の読み出しや上下の境界幅は常に半径 kx で計算する。例えば幅の十分ある画像に 3×3、anchor=(1,0) を指定すると、本来 y から y+2 を集計する出力に対して y−1 から y+1 を使う。",
+      "suggested_fix": "anchor.y == kheight/2 も選択条件に入れるか、融合処理で指定された縦アンカーに対応する。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 387,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "左右の端と次の行ブロックの間で列和の状態が混ざる",
+      "description": "同じ columnFilter に、左端、右端、次の 64 行の左端を順に渡す。各区間の幅は同じなので ColumnSum は sumCount と前回末尾の部分和を保持し、新しい区間の先頭 k−1 行を読み飛ばす。左右で値が異なる画像では最初の右端から誤る。",
+      "suggested_fix": "各 side の columnFilter 呼び出しの直前で reset() し、その区間の erows から部分和を初期化する。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 250,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8U の 3×3 平均で SIMD の丸めが 1 大きくなる",
+      "description": "非 NEON の融合 SIMD 経路では定数 v_4 に 5 が入る。9 画素の合計が 4 なら、最近接整数は 0 だが ((4+5)*7282)>>16 は 1。広い 8 ビット画像の通常の blur でも発生する。",
+      "suggested_fix": "バイアスを 4 に戻し、到達可能な合計 0〜2295 について整数の参照値と照合する。"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 492,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8U の 5×5 平均で逆数乗算の係数が違う",
+      "description": "SIMD 経路の係数 5244 では、25 画素の合計が 4687 の場合に ((4687+12)*5244)>>17 が 188 になる。正しい平均は 187.48 で、丸めた出力は 187。",
+      "suggested_fix": "係数をコメントの式の 5243 に合わせ、0〜6375 の全合計で丸めを確認する。"
+    },
+    {
+      "id": "F7",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1558,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16S の正規化付き 3×3 フィルタが平均でなく総和を返す",
+      "description": "scale != 1 の分岐で CV_16S だけ SKIP_SCALING を選ぶ。非 NEON で融合処理に入ると、値 −10 の定数画像の内部が −90 になる。正規化した blur の期待値は −10。",
+      "suggested_fix": "この分岐で APPLY_SCALING を選択し、符号付き定数画像の内部と境界を検証する。"
+    },
+    {
+      "id": "F8",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 460,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "融合処理の完了後も全入力行が未消費と報告される",
+      "description": "proceed は全行を読んで dstY だけを更新して戻る。remainingInputRows() は endY−startY−rowCount であり、これらは更新されない。呼び出し側が残り入力行数で次の供給を判断すると、完了した画像にもう一度入力を要求する。",
+      "suggested_fix": "全入力を消費した状態を記録し、完了したら remainingInputRows() と remainingOutputRows() の両方が 0 になるようにする。"
+    },
+    {
+      "id": "F9",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 450,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "分割呼び出しの出力ポインタから ROI 全高の終端を作る",
+      "description": "proceed は数行分の出力バッファにも書ける。さらに連続した出力バッファを使う場合も、2 回目以降の dst は既に先の行を指し得る。融合の可否を調べる前にその dst に ROI 全高分のオフセットを足すと、実際の配列の one-past を越すポインタ演算になり、逆参照しなくても C++ では未定義動作になる。",
+      "suggested_fix": "全入力を一括で処理する初回の融合候補だけで重なりを調べるよう、判定を移動する。"
+    },
+    {
+      "id": "F10",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1359,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "親画像の退避バイト数を int で乗算している",
+      "description": "in-place の浮動小数点 ROI で下端を退避するとき、dy2*snapStep は int 同士の積なので、size_t の引数に渡す前にオーバーフローする。例えば親の 1 行が 640 MB で下端を 4 行退避する場合、各行のサイズは int に収まっても合計は収まらない。コピー時の idx*snapStep にも同じ問題がある。",
+      "suggested_fix": "snapStep、srcLeft、退避領域内のオフセットとサイズは乗算の前から size_t または ptrdiff_t で計算する。"
+    },
+    {
+      "id": "F11",
+      "file": "modules/imgproc/src/box_filter_2d.simd.hpp",
+      "line": 499,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "5×5 の行アドレスでストライドの 4 倍が int を超える",
+      "description": "src_inc はバイト単位の int。1 行のストライドは int に収まっても 4 倍が収まらない Mat は表現できる。例えば行間が 600 MB ある広い親画像の ROI では、第 5 行を求める src_inc*4 がポインタ加算より前に符号付きオーバーフローする。",
+      "suggested_fix": "行オフセットの乗算を ptrdiff_t で行い、同じループの 2 倍、3 倍にも適用する。"
+    },
+    {
+      "id": "F12",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1359,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "定数境界でも親画像の幅いっぱいの退避領域を確保する",
+      "description": "in-place かつ dy2>0 なら常に dy2*snapStep バイトを確保する。一方 BORDER_CONSTANT のときはコピーを行わず、下にはみ出た行には定数行を使う。幅が小さい ROI に対しても親画像の幅に比例した不要なメモリが必要になる。",
+      "suggested_fix": "退避領域の確保に、コピーと同じ borderType != BORDER_CONSTANT の条件を使う。"
+    },
+    {
+      "id": "F13",
+      "file": "modules/imgproc/src/filter.simd.hpp",
+      "line": 384,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "左右端の処理で一時領域を繰り返し確保する",
+      "description": "内部を 64 行ずつ処理するたびに両端それぞれで同じサイズの vector を構築・破棄する。外側でも同じ最大サイズの AutoBuffer を毎回作る。端処理は直列であり、背の高い画像ほどこの確保回数が増える。影響の大きさは未計測。",
+      "suggested_fix": "最大 1 ブロック分の領域をループ外で一度確保し、各区間で必要な範囲を上書きする。"
+    },
+    {
+      "id": "F14",
+      "file": "modules/imgproc/test/test_filter.cpp",
+      "line": 699,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "追加の整数 ROI テストでは期待画像も blur 自身で作る",
+      "description": "inplace_roi は別出力と in-place の差を検出できるが、正しい側を特定できず、両経路に共通する誤差も通す。画素ごとに参照和を計算する small_roi_parent_border の対象は小さい浮動小数点 ROI で、整数の融合経路を通らない。",
+      "suggested_fix": "幅の広い整数 ROI、非中央の縦アンカー、左右で異なる画素、丸め境界の合計を含む入力について、独立した参照和と照合する。"
+    }
+  ]
+}

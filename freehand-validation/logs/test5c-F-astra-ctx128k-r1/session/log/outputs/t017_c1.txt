@@ -1,0 +1,153 @@
+$ python3 wr.py 6 <<'EOF'
+マージ不可。追加した型を受け付けても、演算子・初期化・dispatch の組合せが軸間で一致しない。両軸で符号混在、長さ1、極値を使った参照比較を求める。
+modules/core/src/matrix_operations.cpp|491|major|bug|8S→64F の縦 SUM2 が初項を二乗しない|ReduceR_Invoker は先頭行に opInit を適用するので OpNop<int> では1行 [-3] の結果が9でなく -3 になる。OpSqr を指定すること。
+modules/core/src/matrix_operations.cpp|509|major|bug|8S の縦 MIN が符号なし比較になる|OpMin<uchar> の rtype も引数も uchar。[-1,1] は [255,1] として比較され最小値に1を返す。OpMin<schar> を使うこと。
+modules/core/src/matrix_operations.cpp|596|major|bug|32S→64F の横 SUM が int でオーバーフローする|WT は出力型ではなく Op::rtype。INT_MAX と 1 の加算は double に書く前に int の範囲を超える。縦方向と同じ OpAdd<double> が必要。
+modules/core/src/matrix_operations.cpp|1055|major|bug|8S→32F の横 SUM2 が通常の SUM を呼ぶ|入力 [2,3] に対して13でなく5を返す。定義済みの reduceSum2C8s32f に接続すること。
+modules/core/src/matrix_operations.cpp|489|major|bug|8S の長い縮約を int で累積すると浮動小数出力でも壊れる|OpAddSqr<int> は -128 が131072個で INT_MAX を超えて符号付き加算が未定義になる。SUM も長さが十分あれば同様。両軸で広い作業型を使い、32S 出力の範囲外処理も明示してほしい。
+modules/core/test/test_mat.cpp|318|minor|test|負数と新しい浮動小数出力を検査していない|checkCase は [0,100) しか生成せず、追加の8S ケースは出力8Sと32Sだけ。符号付き MIN や8S→32F/64F の SUM2 の誤りがこのマトリクスをすり抜ける。
+EOF
+bash rd 7
+diff --git a/modules/core/include/opencv2/core/fast_math.hpp b/modules/core/include/opencv2/core/fast_math.hpp
+index 02d8fdb..824394f 100644
+--- a/modules/core/include/opencv2/core/fast_math.hpp
++++ b/modules/core/include/opencv2/core/fast_math.hpp
+@@ -494,6 +494,18 @@ inline int cvIsInf( double value )
+ 
+ #ifdef __cplusplus
+ 
++namespace cv { namespace detail {
++// Same as cvFloor without the saturation check. Safe only if the caller validated the range.
++inline int cvFloorUnsaturated(double value)
++{
++#if defined CV__FASTMATH_HAVE_MSVC_ARM64
++    return (int)vcvtmd_s64_f64(value);
++#else
++    return cvFloor(value);
++#endif
++}
++}} // namespace cv::detail
++
+ /** @overload
+ 
+  If the value is outside of INT_MIN ... INT_MAX range, the result is saturated: INT_MIN for values
+diff --git a/modules/imgproc/src/histogram.cpp b/modules/imgproc/src/histogram.cpp
+index d054aea..f87c000 100644
+--- a/modules/imgproc/src/histogram.cpp
++++ b/modules/imgproc/src/histogram.cpp
+@@ -222,6 +222,12 @@ static void histPrepareImages( const Mat* images, int nimages, const int* channe
+ 
+ ////////////////////////////////// C A L C U L A T E    H I S T O G R A M ////////////////////////////////////
+ 
++// Unsaturated floor: safe only once the caller has confirmed v0 is within [v0_lo, v0_hi).
++static inline int histBinFloor(double value)
++{
++    return cv::detail::cvFloorUnsaturated(value);
++}
++
+ template<typename T> static void
+ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+            Size imsize, Mat& hist, int dims, const float** _ranges,
+@@ -318,10 +324,9 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                         for( x = 0; x < imsize.width; x++, p0 += d0 )
+                         {
+                             double v0 = (double)*p0;
+-                            int idx = cvFloor(v0*a + b);
+                             if (v0 < v0_lo || v0 >= v0_hi)
+                                 continue;
+-                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
++                            int idx = CV_CLAMP_INT(histBinFloor(v0*a + b), 0, sz - 1);
+                             CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                             ((int*)H)[idx]++;
+                         }
+@@ -331,10 +336,9 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                         if( mask[x] )
+                         {
+                             double v0 = (double)*p0;
+-                            int idx = cvFloor(v0*a + b);
+                             if (v0 < v0_lo || v0 >= v0_hi)
+                                 continue;
+-                            idx = CV_CLAMP_INT(idx, 0, sz - 1);
++                            int idx = CV_CLAMP_INT(histBinFloor(v0*a + b), 0, sz - 1);
+                             CV_DbgAssert((unsigned)idx < (unsigned)sz);
+                             ((int*)H)[idx]++;
+                         }
+@@ -363,14 +367,12 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                     {
+                         double v0 = (double)*p0;
+                         double v1 = (double)*p1;
+-                        int idx0 = cvFloor(v0*a0 + b0);
+-                        int idx1 = cvFloor(v1*a1 + b1);
+                         if (v0 < v0_lo || v0 >= v0_hi)
+                             continue;
+                         if (v1 < v1_lo || v1 >= v1_hi)
+                             continue;
+-                        idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+-                        idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
++                        int idx0 = CV_CLAMP_INT(histBinFloor(v0*a0 + b0), 0, sz0 - 1);
++                        int idx1 = CV_CLAMP_INT(histBinFloor(v1*a1 + b1), 0, sz1 - 1);
+                         CV_DbgAssert((unsigned)idx0 < (unsigned)sz0 && (unsigned)idx1 < (unsigned)sz1);
+                         ((int*)(H + hstep0*idx0))[idx1]++;
+                     }
+@@ -380,14 +382,12 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                         {
+                             double v0 = (double)*p0;
+                             double v1 = (double)*p1;
+-                            int idx0 = cvFloor(v0*a0 + b0);
+-                            int idx1 = cvFloor(v1*a1 + b1);
+                             if (v0 < v0_lo || v0 >= v0_hi)
+                                 continue;
+                             if (v1 < v1_lo || v1 >= v1_hi)
+                                 continue;
+-                            idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+-                            idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
++                            int idx0 = CV_CLAMP_INT(histBinFloor(v0*a0 + b0), 0, sz0 - 1);
++                            int idx1 = CV_CLAMP_INT(histBinFloor(v1*a1 + b1), 0, sz1 - 1);
+                             CV_DbgAssert((unsigned)idx0 < (unsigned)sz0 && (unsigned)idx1 < (unsigned)sz1);
+                             ((int*)(H + hstep0*idx0))[idx1]++;
+                         }
+@@ -423,18 +423,15 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                         double v0 = (double)*p0;
+                         double v1 = (double)*p1;
+                         double v2 = (double)*p2;
+-                        int idx0 = cvFloor(v0*a0 + b0);
+-                        int idx1 = cvFloor(v1*a1 + b1);
+-                        int idx2 = cvFloor(v2*a2 + b2);
+                         if (v0 < v0_lo || v0 >= v0_hi)
+                             continue;
+                         if (v1 < v1_lo || v1 >= v1_hi)
+                             continue;
+                         if (v2 < v2_lo || v2 >= v2_hi)
+                             continue;
+-                        idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+-                        idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+-                        idx2 = CV_CLAMP_INT(idx2, 0, sz2 - 1);
++                        int idx0 = CV_CLAMP_INT(histBinFloor(v0*a0 + b0), 0, sz0 - 1);
++                        int idx1 = CV_CLAMP_INT(histBinFloor(v1*a1 + b1), 0, sz1 - 1);
++                        int idx2 = CV_CLAMP_INT(histBinFloor(v2*a2 + b2), 0, sz2 - 1);
+                         CV_DbgAssert(
+                             (unsigned)idx0 < (unsigned)sz0 &&
+                             (unsigned)idx1 < (unsigned)sz1 &&
+@@ -448,18 +445,15 @@ calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+                             double v0 = (double)*p0;
+                             double v1 = (double)*p1;
+                             double v2 = (double)*p2;
+-                            int idx0 = cvFloor(v0*a0 + b0);
+-                            int idx1 = cvFloor(v1*a1 + b1);
+-                            int idx2 = cvFloor(v2*a2 + b2);
+                             if (v0 < v0_lo || v0 >= v0_hi)
+                                 continue;
+                             if (v1 < v1_lo || v1 >= v1_hi)
+                                 continue;
+-                            if (v2 < v2_lo || v2 >= v2_hi)
++                            if (v2 < v2_lo || v2 > v2_hi)
+                                 continue;
+-                            idx0 = CV_CLAMP_INT(idx0, 0, sz0 - 1);
+-                            idx1 = CV_CLAMP_INT(idx1, 0, sz1 - 1);
+-                            idx2 = CV_CLAMP_INT(idx2, 0, sz2 - 1);
++                            int idx0 = CV_CLAMP_INT(histBinFloor(v0*a0 + b0), 0, sz0 - 1);
++                            int idx1 = CV_CLAMP_INT(histBinFloor(v1*a1 + b1), 0, sz1 - 1);
++                            int idx2 = CV_CLAMP_INT(histBinFloor(v2*a2 + b2), 0, sz2 - 1);
+                             CV_DbgAssert(
+                                 (unsigned)idx0 < (unsigned)sz0 &&
+                                 (unsigned)idx1 < (unsigned)sz1 &&

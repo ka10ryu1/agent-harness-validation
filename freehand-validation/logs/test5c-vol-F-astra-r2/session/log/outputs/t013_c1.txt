@@ -1,0 +1,151 @@
+$ git -C repo grep -n CV_TOGGLE_FP8 q05-reduce-arg-depths | head -20; cat repo/modules/core/test/ref_reduce_arg.impl.hpp | head -110; sed -n '980,1025p' repo/modules/core/include/opencv2/core/cvdef.h
+q05-reduce-arg-depths:modules/core/include/opencv2/core/private.hpp:125:#define  CV_TOGGLE_FP8(x) ((x)^((schar)(x) < 0 ? 0x7f : 0))
+q05-reduce-arg-depths:modules/core/src/mathfuncs.cpp:1322:            // fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 keys in
+q05-reduce-arg-depths:modules/core/src/mathfuncs.cpp:1327:            const int nanKey = (schar)CV_TOGGLE_FP8(depth == CV_8F_E4M3FN ? 0x7f : 0x80);
+q05-reduce-arg-depths:modules/core/src/mathfuncs.cpp:1331:                float v = lut[(uchar)CV_TOGGLE_FP8(k)];
+q05-reduce-arg-depths:modules/core/src/mathfuncs.cpp:1345:                    int val = (schar)CV_TOGGLE_FP8(isrc[i]);
+q05-reduce-arg-depths:modules/core/src/minmax.dispatch.cpp:378:        dminval = lut[(uchar)CV_TOGGLE_FP8(minval.i)];
+q05-reduce-arg-depths:modules/core/src/minmax.dispatch.cpp:379:        dmaxval = lut[(uchar)CV_TOGGLE_FP8(maxval.i)];
+q05-reduce-arg-depths:modules/core/src/minmax.dispatch.cpp:551:// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
+q05-reduce-arg-depths:modules/core/src/minmax.dispatch.cpp:556:    schar key() const { return (schar)CV_TOGGLE_FP8(bits); }
+q05-reduce-arg-depths:modules/core/src/minmax.simd.hpp:377:// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
+q05-reduce-arg-depths:modules/core/src/minmax.simd.hpp:389:            buf[j] = (schar)CV_TOGGLE_FP8(src[i + j]);
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+
+#ifndef OPENCV_TEST_REF_REDUCE_ARG_HPP
+#define OPENCV_TEST_REF_REDUCE_ARG_HPP
+
+#include "opencv2/core/detail/dispatch_helper.impl.hpp"
+
+#include <algorithm>
+#include <numeric>
+
+namespace cvtest {
+
+// Standard library (technically) forbids using std::min_element
+// with non-strict std::less_equal, so we make our own min_element
+template <typename Iter, typename Comp>
+Iter custom_min_element(Iter begin, Iter end, Comp cmp_less)
+{
+    if (begin == end)
+        return begin;
+    Iter result = begin;
+    while (++begin != end)
+        if (cmp_less(*begin, *result))
+            result = begin;
+    return result;
+}
+
+
+template <class Cmp, typename T>
+struct reduceMinMaxImpl
+{
+    void operator()(const cv::Mat& src, cv::Mat& dst, const int axis) const
+    {
+        Cmp cmp;
+        std::vector<int> sizes(src.dims);
+        std::copy(src.size.p, src.size.p + src.dims, sizes.begin());
+
+        std::vector<cv::Range> idx(sizes.size(), cv::Range(0, 1));
+        idx[axis] = cv::Range::all();
+        const int n = std::accumulate(begin(sizes), end(sizes), 1, std::multiplies<int>());
+        const std::vector<int> newShape{1, src.size[axis]};
+        for (int i = 0; i < n ; ++i)
+        {
+            cv::Mat sub = src(idx);
+
+            auto begin = sub.begin<T>();
+            auto it = custom_min_element(begin, sub.end<T>(), cmp);
+            *dst(idx).ptr<int32_t>() = static_cast<int32_t>(std::distance(begin, it));
+
+            for (int j = static_cast<int>(idx.size()) - 1; j >= 0; --j)
+            {
+                if (j == axis)
+                {
+                    continue;
+                }
+                const int old_s = idx[j].start;
+                const int new_s = (old_s + 1) % sizes[j];
+                if (new_s > old_s)
+                {
+                    idx[j] = cv::Range(new_s, new_s + 1);
+                    break;
+                }
+                idx[j] = cv::Range(0, 1);
+            }
+        }
+    }
+};
+
+template<template<class> class Cmp>
+struct MinMaxReducer{
+    template <typename T>
+    using Impl = reduceMinMaxImpl<Cmp<T>, T>;
+
+    static void reduce(const Mat& src, Mat& dst, int axis)
+    {
+        axis = (axis + src.dims) % src.dims;
+        CV_Assert(src.channels() == 1 && axis >= 0 && axis < src.dims);
+
+        std::vector<int> sizes(src.dims);
+        std::copy(src.size.p, src.size.p + src.dims, sizes.begin());
+        sizes[axis] = 1;
+
+        dst.create(sizes, CV_32SC1); // indices
+        dst.setTo(cv::Scalar::all(0));
+
+        cv::detail::depthDispatch<Impl>(src.depth(), src, dst, axis);
+    }
+};
+
+}
+
+#endif //OPENCV_TEST_REF_REDUCE_ARG_HPP
+} // namespace fp8_detail
+
+struct fp8_t     // E4M3FN: bias 7, no inf, max 448
+{
+    fp8_t() : b(0) {}
+    explicit fp8_t(float x) : b(fp8_detail::encodeE4M3(x, 7, false)) {}
+    fp8_t(float x, bool saturate) : b(fp8_detail::encodeE4M3(x, 7, false, saturate)) {}
+    operator float() const { return table()[b]; }
+    static const float* decodeLUT() { return table(); }
+protected:
+    uchar b;
+private:
+    static const float* table()
+    { static const struct T { float v[256]; T() { for (int i = 0; i < 256; i++) v[i] = fp8_detail::decodeE4M3((uchar)i, 7, false); } } t; return t.v; }
+};
+
+struct fp8a_t    // E4M3FNUZ: bias 8, no inf, single NaN, no -0, max 240
+{
+    fp8a_t() : b(0) {}
+    explicit fp8a_t(float x) : b(fp8_detail::encodeE4M3(x, 8, true)) {}
+    fp8a_t(float x, bool saturate) : b(fp8_detail::encodeE4M3(x, 8, true, saturate)) {}
+    operator float() const { return table()[b]; }
+    static const float* decodeLUT() { return table(); }
+protected:
+    uchar b;
+private:
+    static const float* table()
+    { static const struct T { float v[256]; T() { for (int i = 0; i < 256; i++) v[i] = fp8_detail::decodeE4M3((uchar)i, 8, true); } } t; return t.v; }
+};
+
+}
+#endif
+
+/** @brief Constructs the 'fourcc' code, used in video codecs and many other places.
+    Simply call it with 4 chars like `CV_FOURCC('I', 'Y', 'U', 'V')`
+*/
+inline int CV_FOURCC(char c1, char c2, char c3, char c4)
+{
+    return (c1 & 255) + ((c2 & 255) << 8) + ((c3 & 255) << 16) + ((c4 & 255) << 24);
+}
+
+//! Macro to construct the fourcc code of the codec. Same as CV_FOURCC()
+#define CV_FOURCC_MACRO(c1, c2, c3, c4) (((c1) & 255) + (((c2) & 255) << 8) + (((c3) & 255) << 16) + (((c4) & 255) << 24))
+
+//! @}
+

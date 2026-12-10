@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1548,
+      "severity": "major",
+      "category": "bug",
+      "title": "反射先が保存した列区間の外になる",
+      "description": "例えば親画像の右下端の幅1の ROI、5×3、anchor=(0,1)、REFLECT_101 では実画素のコピーは右端1列だけです。下端の保存行を使うとき、右側の補間は btab の負のオフセットで左隣の列などを読みます。親行では有効でも inplaceSrc にはその列がなく、保存領域外の値を読みます。追加テストの幅19ではこの条件を通りません。",
+      "suggested_fix": "保存時に補間済みの行を作るか、反射先も含めた列範囲を保存し、狭い右下 ROI を親画像全体のフィルタ結果の切り出しと比較してください。"
+    }
+  ]
+}

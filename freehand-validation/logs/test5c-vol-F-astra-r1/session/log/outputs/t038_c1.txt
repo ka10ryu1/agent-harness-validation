@@ -1,0 +1,165 @@
+$ python review.py 10 <<'EOF'
+CPU の同じ符号の64ビット整数出力には、q08 の飽和カーネルを使って低位ビットを保存できます。ただし差分の promote2 は加減算専用ではなく、また OpenCL は別の型解決を使います。
+変更の適用範囲とバックエンド間の整合を修正してからマージ。
+modules/core/src/arithm_expr.cpp|213|major|bug|pow/hypot/atan2 の混合整数演算を double から float に落とす|emitBinary はこれらの演算で base==CV_64F のときだけ double を選びます。例えば texpr の hypot に 64S の16777217と32S の0を渡すと、以前の64F計算では元の大きさが保てたのに、新しい base=64S は32F経路となり入力の時点で16777216に丸められます。|整数昇格を ADD/SUB の作業型選択に限定するか、浮動小数点演算側の精度決定を別にして回帰テストを追加してください。
+modules/core/src/arithm_expr.cpp|214|major|bug|UMat の混合深度加減算には新しい昇格規則が届かない|arithm_op_ocl は emitBinary を使わず、dtype 指定時も coerceTypes で 64S と32S を64Fに昇格します。2^53超の有効ビットが落ちる問題が残ります。dtype 省略時には異種配列を明示的に拒否するため、追加テストの自動推論も UMat では成立しません。|該当する組合せを CPU に戻すか、OpenCL の型推論と整数カーネルを q08 を含めて揃え、UMat でも検証してください。
+EOF
+cd repo; git show q11-findnonzero-1d; git show q11-findnonzero-1d:modules/core/src/count_non_zero.dispatch.cpp | sed -n '150,257p'; rg -n 'dims == 1|dims <= 1' modules/core/src/matrix.cpp | head -65
+commit bd0bcf242a51c37649e99e5612669cf4ab05fd51
+Author: PR Author <pr-author@example.com>
+Date:   Mon Nov 16 15:50:00 2026 +0530
+
+    core: support 1D Mat in findNonZero
+    
+    findNonZero asserted dims == 2 and rejected the 1D Mat that 5.x creates
+    for vectors. A 1D Mat is a single row: accept dims <= 2.
+    
+    - test: findNonZero on a 1D CV_8U Mat
+
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index f4aa0d6..07d06ba 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -153,7 +153,7 @@ int countNonZero(InputArray _src)
+ void findNonZero(InputArray _src, OutputArray _idx)
+ {
+     Mat src = _src.getMat();
+-    CV_Assert( src.channels() == 1 && src.dims == 2 );
++    CV_Assert( src.channels() == 1 && src.dims <= 2 );
+ 
+     int depth = src.depth();
+     std::vector<Point> idxvec;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 4ac8f79..5e867fa 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2460,6 +2460,20 @@ TEST(Core_FindNonZero, wide_rows_8u)
+     EXPECT_EQ(expected, pts);
+ }
+ 
++TEST(Core_FindNonZero, mat_1d)
++{
++    int sz[] = {7};
++    Mat src(1, sz, CV_8U, Scalar(0));
++    src.at<uchar>(2) = 5;
++    src.at<uchar>(6) = 1;
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++
++    std::vector<Point> expected = { Point(2, 0), Point(6, 0) };
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;
+    return nz;
+}
+
+void findNonZero(InputArray _src, OutputArray _idx)
+{
+    Mat src = _src.getMat();
+    CV_Assert( src.channels() == 1 && src.dims <= 2 );
+
+    int depth = src.depth();
+    std::vector<Point> idxvec;
+    int rows = src.rows, cols = src.cols;
+    AutoBuffer<int> buf_(cols + 1);
+    int* buf = buf_.data();
+
+    for( int i = 0; i < rows; i++ )
+    {
+        int j, k = 0;
+        const uchar* ptr8 = src.ptr(i);
+        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
+        {
+            j = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+            // skip whole SIMD blocks of zeros; only scan blocks that contain a non-zero byte
+            const int vlanes = VTraits<v_uint8>::vlanes();
+            const v_uint8 vzero = vx_setzero_u8();
+            for( ; j <= cols - vlanes; j += vlanes )
+            {
+                if( !v_check_any(v_ne(vx_load(ptr8 + j), vzero)) )
+                    continue;
+                for( int t = j; t < j + vlanes; t++ )
+                    if( ptr8[t] != 0 ) buf[k++] = t;
+            }
+#endif
+            for( ; j < cols; j++ )
+                if( ptr8[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16U || depth == CV_16S )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr16[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32S || depth == CV_32U )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr32s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_64S || depth == CV_64U )
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( ptr64s[j] != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_32F )
+        {
+            const int* ptr32s = (const int*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr32s[j]<<1) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_16F || depth == CV_16BF )
+        {
+            const ushort* ptr16 = (const ushort*)ptr8;
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x8000) is treated as zero; cannot use <<1 here
+                // because ushort is promoted to int and the sign bit would not be discarded
+                if( (ptr16[j] & 0x7fff) != 0 ) buf[k++] = j;
+        }
+        else if( depth == CV_8F_E4M3FN )
+        {
+            for( j = 0; j < cols; j++ )
+                // mask sign bit so -0 (0x80) is treated as zero
+                if( (ptr8[j] & 0x7f) != 0 ) buf[k++] = j;
+        }
+        else
+        {
+            const int64* ptr64s = (const int64*)ptr8;
+            for( j = 0; j < cols; j++ )
+                if( (ptr64s[j]<<1) != 0 ) buf[k++] = j;
+        }
+
+        if( k > 0 )
+        {
+            size_t sz = idxvec.size();
+            idxvec.resize(sz + k);
+            for( j = 0; j < k; j++ )
+                idxvec[sz + j] = Point(buf[j], i);
+        }
+    }
+
+    if( idxvec.empty() || (_idx.kind() == _InputArray::MAT && !_idx.getMatRef().isContinuous()) )
+        _idx.release();
+
+    if( !idxvec.empty() )
+        Mat(idxvec).copyTo(_idx);
+}
+
+} // namespace
+810:    if (dims <= 1)
+1346:              (m.dims == 1 && (_rowRange == Range::all() ||
+1590:        else if (dims == 1)
+1608:    else if (dims == 1)
+1656:    else if (dims == 1)
+1702:    else if (dims == 1)
+1749:    size_t minstep = dims <= 1 ? esz : size.p[1] * (dims == 2 ? esz : step.p[1]);
+1762:    else if (dims == 1)
+1784:    if( dims == 1 )
+1822:    if (dims == 1) {
+1882:        if (dims <= 1)

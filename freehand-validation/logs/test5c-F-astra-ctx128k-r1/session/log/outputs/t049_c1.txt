@@ -1,0 +1,69 @@
+$ python3 wr.py 16 <<'EOF'
+マージ保留。スケジューリングの変更は検討可能だが、独立した ROI コピーの縮小は境界の意味を変えるので分離して取り消すべき。
+modules/imgproc/src/filter.simd.hpp|563|critical|bug|重なる非孤立 ROI の外周を親画像ではなく ROI 端から補間する|大きな ROI に対する in-place sepFilter2D 等がタイル経路に入ると、clone 後の locateROI はオフセット0で親も ROI サイズになる。invoker の adjustROI はカーネル半径分の親画素に届かず、親の内部なのに境界パディングを適用する。旧来の周辺付きコピーから ROI を切り出し、外側が異なる定数の画像で out-of-place と比較すること。
+modules/imgproc/src/filter.simd.hpp|576|minor|readability|ストライプ数はスレッドへの割り当てを保証しない|nstripes は連続した区間の個数を制御するだけで、各スレッドにちょうど1区間ずつ配る指定ではない。バックエンドのスケジューリングに依存するため、保証ではなく局所性を狙ったヒューリスティックと記す方が正確。
+EOF
+bash rd 17 | head -330
+diff --git a/modules/imgproc/src/resize.cpp b/modules/imgproc/src/resize.cpp
+index 93b3d7b..52356d6 100644
+--- a/modules/imgproc/src/resize.cpp
++++ b/modules/imgproc/src/resize.cpp
+@@ -3427,7 +3427,7 @@ void resize(int src_type,
+             }
+ 
+             ResizeAreaFunc func = area_tab[depth];
+-            CV_Assert( func != 0 && cn <= 4 );
++            CV_Assert( func != 0 );
+ 
+             AutoBuffer<DecimateAlpha> _xytab((src_width + src_height)*2);
+             DecimateAlpha* xtab = _xytab.data(), *ytab = xtab + src_width*2;
+diff --git a/modules/imgproc/test/test_imgwarp.cpp b/modules/imgproc/test/test_imgwarp.cpp
+index aac50bb..374db83 100644
+--- a/modules/imgproc/test/test_imgwarp.cpp
++++ b/modules/imgproc/test/test_imgwarp.cpp
+@@ -640,6 +640,45 @@ TEST(Imgproc_resize_area, regression)
+     check_resize_area<ushort>(expected, actual, 1.0);
+ }
+ 
++CV_ENUM(MultiChannelResizeInter, cv::INTER_LINEAR, cv::INTER_AREA);
++typedef testing::TestWithParam<testing::tuple<MultiChannelResizeInter, int>> Imgproc_ResizeMultiChannel;
++
++TEST_P(Imgproc_ResizeMultiChannel, smoke)
++{
++    int mode = get<0>(GetParam());
++    int cn = get<1>(GetParam());
++
++    cv::Mat src(64, 64, CV_8UC(cn));
++    cv::randu(src, 0, 255);
++
++    std::vector<cv::Mat> srcChannels;
++    cv::split(src, srcChannels);
++
++    cv::Size dsize = (mode == cv::INTER_LINEAR) ? cv::Size(32, 32) : cv::Size(31, 31);
++
++    cv::Mat dstMulti;
++    ASSERT_NO_THROW(cv::resize(src, dstMulti, dsize, 0, 0, mode));
++    EXPECT_EQ(dstMulti.channels(), cn);
++    EXPECT_EQ(dstMulti.size(), dsize);
++
++    std::vector<cv::Mat> dstChannels(cn);
++    for (int i = 0; i < cn; i++)
++        cv::resize(srcChannels[i], dstChannels[i], dsize, 0, 0, mode);
++
++    cv::Mat dstMerged;
++    cv::merge(dstChannels, dstMerged);
++
++    EXPECT_LE(cv::norm(dstMulti, dstMerged, cv::NORM_INF), 1)
++        << "Multi-channel resize (cn=" << cn << ", mode=" << mode
++        << ") does not match per-channel resize";
++}
++
++INSTANTIATE_TEST_CASE_P(/**/,
++    Imgproc_ResizeMultiChannel,
++        testing::Combine(
++            testing::Values(cv::INTER_LINEAR, cv::INTER_AREA),
++            testing::Values(5, 8, 9)));
++
+ TEST(Imgproc_resize_area, regression_half_round)
+ {
+     static uchar input_data[32 * 32];

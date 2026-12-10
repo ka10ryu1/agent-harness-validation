@@ -1,0 +1,91 @@
+$ grep -R -n 'depthDispatch<\|#define CV_TOGGLE_FP8' repo/modules; sed -n '475,550p' repo/modules/core/src/minmax.dispatch.cpp; grep -R -n 'struct.*fp8_t\|class fp8_t' repo/modules/core/include | head; grep -R -n 'CV_Bool.*255\|non.canonical\|bool8' repo/modules/core/{include,src} | head -40
+repo/modules/core/src/minmax.dispatch.cpp:580:    cv::detail::depthDispatch<reduceMinMaxImpl>(srcMat.depth(), srcMat, dstMat, mode, axis);
+repo/modules/core/test/ref_reduce_arg.impl.hpp:87:        cv::detail::depthDispatch<Impl>(src.depth(), src, dst, axis);
+        else {
+            maxLoc->y = 0;
+        }
+    }
+}
+
+enum class ReduceMode
+{
+    FIRST_MIN = 0, //!< get index of first min occurrence
+    LAST_MIN  = 1, //!< get index of last min occurrence
+    FIRST_MAX = 2, //!< get index of first max occurrence
+    LAST_MAX  = 3, //!< get index of last max occurrence
+};
+
+template <typename T>
+struct reduceMinMaxImpl
+{
+    void operator()(const cv::Mat& src, cv::Mat& dst, ReduceMode mode, const int axis) const
+    {
+        switch(mode)
+        {
+        case ReduceMode::FIRST_MIN:
+            reduceMinMaxApply<std::less>(src, dst, axis);
+            break;
+        case ReduceMode::LAST_MIN:
+            reduceMinMaxApply<std::less_equal>(src, dst, axis);
+            break;
+        case ReduceMode::FIRST_MAX:
+            reduceMinMaxApply<std::greater>(src, dst, axis);
+            break;
+        case ReduceMode::LAST_MAX:
+            reduceMinMaxApply<std::greater_equal>(src, dst, axis);
+            break;
+        }
+    }
+
+    template <template<class> class Cmp>
+    static void reduceMinMaxApply(const cv::Mat& src, cv::Mat& dst, const int axis)
+    {
+        Cmp<T> cmp;
+
+        const auto *src_ptr = src.ptr<T>();
+        auto *dst_ptr = dst.ptr<int32_t>();
+
+        const size_t outer_size = src.total(0, axis);
+        const auto mid_size = static_cast<size_t>(src.size[axis]);
+
+        const size_t outer_step = src.total(axis);
+        const size_t dst_step = dst.total(axis);
+
+        const size_t mid_step = src.total(axis + 1);
+
+        for (size_t outer = 0; outer < outer_size; ++outer)
+        {
+            const size_t outer_offset = outer * outer_step;
+            const size_t dst_offset = outer * dst_step;
+            for (size_t mid = 0; mid != mid_size; ++mid)
+            {
+                const size_t src_offset = outer_offset + mid * mid_step;
+                for (size_t inner = 0; inner < mid_step; inner++)
+                {
+                    int32_t& index = dst_ptr[dst_offset + inner];
+
+                    const size_t prev = outer_offset + index * mid_step + inner;
+                    const size_t curr = src_offset + inner;
+
+                    if (cmp(src_ptr[curr], src_ptr[prev]))
+                    {
+                        index = static_cast<int32_t>(mid);
+                    }
+                }
+            }
+        }
+    }
+};
+
+repo/modules/core/include/opencv2/core/cvdef.h:982:struct fp8_t     // E4M3FN: bias 7, no inf, max 448
+repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:2450:    vbool8_t mask = __riscv_vmseq(one8, 1, VTraits<v_uint8>::vlanes()); \
+repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:2465:    vbool8_t mask = __riscv_vmseq(one8, 1, VTraits<v_uint8>::vlanes()); \
+repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:2479:    vbool8_t mask = __riscv_vmseq(one8, 1, VTraits<v_uint8>::vlanes()); \
+repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:2494:    vbool8_t mask = __riscv_vmseq(one8, 1, VTraits<v_uint8>::vlanes()); \
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:630:    vbool8_t mask=vmslt_vx_i8m1_b8(x.val, 0, 16);
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2151:    vbool8_t mask = vmseq_vx_u8m1_b8(t0, 1, 16);
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2160:    vbool8_t mask = vmslt_vx_i8m1_b8(a.val, 0, 16);
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2315:OPENCV_HAL_IMPL_RISCVV_SELECT(v_int8x16,  i8m1, vbool8_t, 16, vmsne_vx_i8m1_b8)
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2318:OPENCV_HAL_IMPL_RISCVV_SELECT(v_uint8x16, u8m1, vbool8_t, 16, vmsne_vx_u8m1_b8)
+repo/modules/core/src/arithm.simd.hpp:1380:    // CV_Bool is logical, not a one-byte integer: compare it as (x != 0), so a non-canonical
+repo/modules/core/src/arithm.simd.hpp:1423:// CV_Bool: any non-zero byte is true (as in convertTo), so its NOT is x == 0 (a full ~x would give 255/254).

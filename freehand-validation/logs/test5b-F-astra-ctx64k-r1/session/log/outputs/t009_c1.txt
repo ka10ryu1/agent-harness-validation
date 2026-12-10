@@ -1,0 +1,89 @@
+$ sed -n '1232,1295p' repo/modules/core/src/reduce.simd.hpp; nl -ba reduce.tmp | sed -n '593,613p'; git -C repo log -1 --format=%B reduce-8s-32s; ls -a output
+ReduceSumFunc getReduceCSumFunc(int sdepth, int ddepth)
+{
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+    if (sdepth == CV_8U && ddepth == CV_32S) return reduceColSum_8u32s;
+    if (sdepth == CV_8U && ddepth == CV_32F) return reduceColSum_8u32f;
+    if (sdepth == CV_16U && ddepth == CV_32F) return reduceColSum_16u32f;
+    if (sdepth == CV_16S && ddepth == CV_32F) return reduceColSum_16s32f;
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceColSum_32f32f;
+#if CV_SIMD_64F
+    if (sdepth == CV_32F && ddepth == CV_64F) return reduceColSum_32f64f;
+    if (sdepth == CV_64F && ddepth == CV_64F) return reduceColSum_64f64f;
+#endif
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+ReduceSumFunc getReduceRSumFunc(int sdepth, int ddepth)
+{
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+    if (sdepth == CV_8U && ddepth == CV_32S) return reduceRowSum_8u32s;
+    if (sdepth == CV_8U && ddepth == CV_32F) return reduceRowSum_8u32f;
+    if (sdepth == CV_16U && ddepth == CV_32F) return reduceRowSum_16u32f;
+    if (sdepth == CV_16S && ddepth == CV_32F) return reduceRowSum_16s32f;
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceRowSum_32f32f;
+#if CV_SIMD_64F
+    if (sdepth == CV_32F && ddepth == CV_64F) return reduceRowSum_32f64f;
+    if (sdepth == CV_64F && ddepth == CV_64F) return reduceRowSum_64f64f;
+#endif
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+ReduceSumFunc getReduceRSum2Func(int sdepth, int ddepth)
+{
+#if CV_SIMD_SCALABLE
+    if (sdepth == CV_32F && ddepth == CV_32F) return reduceRowSum2_32f32f;
+#else
+    CV_UNUSED(sdepth);
+    CV_UNUSED(ddepth);
+#endif
+    return nullptr;
+}
+
+#endif // CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY
+
+CV_CPU_OPTIMIZATION_NAMESPACE_END
+} // namespace cv
+   593	#define reduceSumC16s32f reduceC_<short, float, OpAdd<float> >
+   594	#define reduceSumC32f32f reduceC_<float, float, OpAdd<float> >
+   595	#define reduceSumC64f64f reduceC_<double,double,OpAdd<double> >
+   596	#define reduceSumC8s32s  reduceC_<schar, int,   OpAdd<int>, OpNop<int> >
+   597	#define reduceSumC8s32f  reduceC_<schar, float, OpAdd<int>, OpNop<int> >
+   598	#define reduceSumC8s64f  reduceC_<schar, double,OpAdd<int>, OpNop<int> >
+   599	#define reduceSumC32s64f reduceC_<int,   double,OpAdd<int> >
+   600	
+   601	#define reduceSum2C8u32s  reduceC_<uchar, int,   OpAddSqr<int>,   OpSqr<int> >
+   602	#define reduceSum2C8u32f  reduceC_<uchar, float, OpAddSqr<int>,   OpSqr<int> >
+   603	#define reduceSum2C16u32f reduceC_<ushort,float, OpAddSqr<float>, OpSqr<float> >
+   604	#define reduceSum2C16s32f reduceC_<short, float, OpAddSqr<float>, OpSqr<float> >
+   605	#define reduceSum2C32f32f reduceC_<float, float, OpAddSqr<float>, OpSqr<float> >
+   606	#define reduceSum2C64f64f reduceC_<double,double,OpAddSqr<double>,OpSqr<double> >
+   607	#define reduceSum2C8s32s  reduceC_<schar, int,   OpAddSqr<int>,   OpSqr<int> >
+   608	#define reduceSum2C8s32f  reduceC_<schar, float, OpAddSqr<int>,   OpSqr<int> >
+   609	#define reduceSum2C8s64f  reduceC_<schar, double,OpAddSqr<int>,   OpSqr<int> >
+   610	#define reduceSum2C32s64f reduceC_<int,   double,OpAddSqr<double>,OpSqr<double> >
+   611	
+   612	#if defined(HAVE_IPP) && !IPP_DISABLE_REDUCE
+   613	#define reduceSumC8u64f  reduceSumC_8u16u16s32f_64f
+core: support CV_8S and CV_32S in cv::reduce
+
+cv::reduce rejected CV_8S and CV_32S inputs for most operations. Add:
+
+- SUM / AVG / SUM2: 8S -> 32S, 32F, 64F (int accumulator, like 8U) and
+  32S -> 64F (double accumulator)
+- MAX / MIN: 8S -> 8S and 32S -> 32S
+- for both reduction directions (rows and columns)
+- tests: extend Core_ReduceTest to 8S -> 8S, 32S and 32S -> 32S, 64F
+
+.
+..
+calchist-parallel
+cornersubpix-parallel

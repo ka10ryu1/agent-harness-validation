@@ -1,0 +1,17 @@
+video: reuse the polynomial expansion between Farneback optical flow calls
+
+On a video, each calc() call's first image is the previous call's second
+image, and its polynomial expansion is computed again at every pyramid
+level.
+
+- new flag OPTFLOW_FARNEBACK_REUSE_EXPANSION (FarnebackOpticalFlow only):
+  calc() keeps the expansion of its second image and reuses it when the
+  next call's first image has the same content and pyrScale, polyN and
+  polySigma are unchanged
+- images are compared by content, not by data pointer: callers commonly
+  refill or swap frame buffers
+- the cache is guarded by a mutex; clearing the flag or collectGarbage()
+  frees it; calcOpticalFlowFarneback ignores the flag
+- tutorial note, perf on a frame sequence, tests: reuse matches no reuse,
+  misses on changed content or parameters, ROI input, release, concurrent
+  calls

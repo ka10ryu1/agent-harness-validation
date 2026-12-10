@@ -1,0 +1,68 @@
+$ cd repo; rg -n '#define BLOCK_SIZE|const int BLOCK_SIZE' modules/core/src/{precomp.hpp,copy.cpp}; rg -n -A48 'AutoBuffer<.*>::allocate\(' modules/core/include/opencv2/core/utility.hpp | head -50; git show q16-setto-memset:modules/core/perf/perf_mat.cpp | nl -ba | sed -n '119,136p'
+1141:AutoBuffer<_Tp, fixed_size>::allocate(size_t _size)
+1142-{
+1143-    resize(_size);      // set the size (resize grows capacity as needed, preserves content); the new
+1144-                        // tail is raw for trivial types - AutoBuffer is a scratch buffer, callers fill it
+1145-}
+1146-
+1147-template<typename _Tp, size_t fixed_size> inline void
+1148-AutoBuffer<_Tp, fixed_size>::deallocate()
+1149-{
+1150-    if( ptr != buf )
+1151-    {
+1152-        delete[] ptr;
+1153-        ptr = buf;
+1154-    }
+1155-    sz = 0;
+1156-    cap = fixed_size;
+1157-}
+1158-
+1159-template<typename _Tp, size_t fixed_size> inline void
+1160-AutoBuffer<_Tp, fixed_size>::reserve(size_t _cap)
+1161-{
+1162-    if( _cap <= cap )       // never shrink; _cap > cap implies _cap > fixed_size, so always heap
+1163-        return;
+1164-    _Tp* prevptr = ptr;
+1165-    ptr = new _Tp[_cap];
+1166-    // only the LIVE elements [0, sz) are copied - for trivial types the inline buf tail beyond sz
+1167-    // is intentionally raw (AutoBuffer is a scratch buffer), which gcc's -Wmaybe-uninitialized
+1168-    // cannot prove when it inlines a grow-from-inline-storage call chain; the annotation below
+1169-    // documents exactly that, it does not change behavior
+1170-#if defined(__GNUC__) && !defined(__clang__)
+1171-#pragma GCC diagnostic push
+1172-#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+1173-#endif
+1174-    for( size_t i = 0; i < sz; i++ )    // preserve the live elements
+1175-        ptr[i] = prevptr[i];
+1176-#if defined(__GNUC__) && !defined(__clang__)
+1177-#pragma GCC diagnostic pop
+1178-#endif
+1179-    if( prevptr != buf )
+1180-        delete[] prevptr;
+1181-    cap = _cap;
+1182-}
+1183-
+1184-template<typename _Tp, size_t fixed_size> inline void
+1185-AutoBuffer<_Tp, fixed_size>::resize(size_t _size)
+1186-{
+1187-    if(_size <= sz)         // shrink: keep the capacity and the surviving content
+1188-    {
+1189-        sz = _size;
+   119	
+   120	PERF_TEST_P(Size_MatType, Mat_SetToUniform,
+   121	            testing::Combine(testing::Values(Size(8, 8), Size(456, 123), Size(1920, 1080)),
+   122	                             testing::Values(CV_8UC1, CV_8UC3)))
+   123	{
+   124	    const Size size = get<0>(GetParam());
+   125	    const int type = get<1>(GetParam());
+   126	    const Scalar value = Scalar::all(27);
+   127	    Mat dst(size, type, Scalar::all(0));
+   128	
+   129	    declare.out(dst);
+   130	    TEST_CYCLE_MULTIRUN(10)
+   131	    {
+   132	        dst.setTo(value);
+   133	    }
+   134	
+   135	    const Mat expected(size, type, value);
+   136	    EXPECT_EQ(0, cv::norm(dst, expected, NORM_INF));

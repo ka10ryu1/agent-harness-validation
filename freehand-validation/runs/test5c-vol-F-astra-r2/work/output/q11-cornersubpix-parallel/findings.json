@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "id": "Q11-F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 104,
+      "severity": "major",
+      "category": "bug",
+      "title": "点配列と入力画像が同じ領域にある場合に読み書きが競合する",
+      "description": "例えば CV_32FC1 画像の一部を N×2 の連続 Mat として渡すと checkVector(2,CV_32F) を満たす。各点の書き戻しが別タスクの getRectSubPix の読んでいる画像領域と重なり得る。重複時は入力を退避するか直列化する。"
+    },
+    {
+      "id": "Q11-F2",
+      "file": "modules/imgproc/perf/perf_cornersubpix.cpp",
+      "line": 8,
+      "severity": "minor",
+      "category": "maintainability",
+      "title": "速度測定の準備で特徴点検出を再実装している",
+      "description": "測りたい処理は cornerSubPix だが固有値・膨張・候補ソートを別に保守する必要がある。既存 goodFeaturesToTrack または固定の初期点列で準備を簡素化できる。"
+    }
+  ]
+}

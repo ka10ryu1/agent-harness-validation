@@ -1,0 +1,238 @@
+$ cd repo; git show q04-calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '130,235p;965,1095p'
+   130	                               std::vector<uchar*>& ptrs, std::vector<int>& deltas,
+   131	                               Size& imsize, std::vector<double>& uniranges )
+   132	{
+   133	    int i, j, c;
+   134	    CV_Assert( channels != 0 || nimages == dims );
+   135	
+   136	    imsize = images[0].size();
+   137	    int depth = images[0].depth(), esz1 = (int)images[0].elemSize1();
+   138	    bool isContinuous = true;
+   139	
+   140	    ptrs.resize(dims + 1);
+   141	    deltas.resize((dims + 1)*2);
+   142	
+   143	    for( i = 0; i < dims; i++ )
+   144	    {
+   145	        if(!channels)
+   146	        {
+   147	            j = i;
+   148	            c = 0;
+   149	            CV_Assert( images[j].channels() == 1 );
+   150	        }
+   151	        else
+   152	        {
+   153	            c = channels[i];
+   154	            CV_Assert( c >= 0 );
+   155	            for( j = 0; j < nimages; c -= images[j].channels(), j++ )
+   156	                if( c < images[j].channels() )
+   157	                    break;
+   158	            CV_Assert( j < nimages );
+   159	        }
+   160	
+   161	        CV_Assert( images[j].size() == imsize && images[j].depth() == depth );
+   162	        if( !images[j].isContinuous() )
+   163	            isContinuous = false;
+   164	        ptrs[i] = images[j].data + c*esz1;
+   165	        deltas[i*2] = images[j].channels();
+   166	        deltas[i*2+1] = (int)(images[j].step/esz1 - imsize.width*deltas[i*2]);
+   167	    }
+   168	
+   169	    if( !mask.empty() )
+   170	    {
+   171	        CV_Assert( mask.size() == imsize && mask.channels() == 1 );
+   172	        isContinuous = isContinuous && mask.isContinuous();
+   173	        ptrs[dims] = mask.data;
+   174	        deltas[dims*2] = 1;
+   175	        deltas[dims*2 + 1] = (int)(mask.step/mask.elemSize1());
+   176	    }
+   177	
+   178	    if( isContinuous )
+   179	    {
+   180	        imsize.width *= imsize.height;
+   181	        imsize.height = 1;
+   182	    }
+   183	
+   184	    if( !ranges ) // implicit uniform ranges for 8U
+   185	    {
+   186	        CV_Assert( depth == CV_8U );
+   187	
+   188	        uniranges.resize( dims*2 );
+   189	        for( i = 0; i < dims; i++ )
+   190	        {
+   191	            uniranges[i*2] = histSize[i]/256.;
+   192	            uniranges[i*2+1] = 0;
+   193	        }
+   194	    }
+   195	    else if( uniform )
+   196	    {
+   197	        uniranges.resize( dims*2 );
+   198	        for( i = 0; i < dims; i++ )
+   199	        {
+   200	            CV_Assert( ranges[i] && ranges[i][0] < ranges[i][1] );
+   201	            double low = ranges[i][0], high = ranges[i][1];
+   202	            double t = histSize[i]/(high - low);
+   203	            uniranges[i*2] = t;
+   204	            uniranges[i*2+1] = -t*low;
+   205	#if 0  // This should be true by math, but it is not accurate numerically
+   206	            CV_Assert(cvFloor(low * uniranges[i*2] + uniranges[i*2+1]) == 0);
+   207	            CV_Assert((high * uniranges[i*2] + uniranges[i*2+1]) < histSize[i]);
+   208	#endif
+   209	        }
+   210	    }
+   211	    else
+   212	    {
+   213	        for( i = 0; i < dims; i++ )
+   214	        {
+   215	            size_t n = histSize[i];
+   216	            for(size_t k = 0; k < n; k++ )
+   217	                CV_Assert( ranges[i][k] < ranges[i][k+1] );
+   218	        }
+   219	    }
+   220	}
+   221	
+   222	
+   223	////////////////////////////////// C A L C U L A T E    H I S T O G R A M ////////////////////////////////////
+   224	
+   225	template<typename T> static void
+   226	calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+   227	           Size imsize, Mat& hist, int dims, const float** _ranges,
+   228	           const double* _uniranges, bool uniform )
+   229	{
+   230	    T** ptrs = (T**)&_ptrs[0];
+   231	    const int* deltas = &_deltas[0];
+   232	    uchar* H = hist.ptr();
+   233	    int i, x;
+   234	    const uchar* mask = _ptrs[dims];
+   235	    int mstep = _deltas[dims*2 + 1];
+   965	    const int64 N = (int64)imsize.width * imsize.height;
+   966	    const size_t M = hist.total();
+   967	
+   968	    if( N < (int64)256 * 1024 )
+   969	    {
+   970	        calcFunc( ptrs, deltas, imsize, hist, dims, ranges, uniranges, uniform );
+   971	        return;
+   972	    }
+   973	
+   974	    int nstripes = M > 0 ? std::max(1, std::min(8, cvRound((double)N * 1e-3 / (double)M))) : 1;
+   975	    nstripes = std::min( nstripes, getNumThreads() );
+   976	    if( nstripes <= 1 )
+   977	    {
+   978	        calcFunc( ptrs, deltas, imsize, hist, dims, ranges, uniranges, uniform );
+   979	        return;
+   980	    }
+   981	
+   982	    const bool splitByRows = imsize.height > 1;
+   983	    const int splitDim = splitByRows ? imsize.height : imsize.width;
+   984	    nstripes = std::min( nstripes, splitDim );
+   985	
+   986	    std::vector<Mat> local_hists( nstripes );
+   987	
+   988	    parallel_for_( Range( 0, nstripes ), [&]( const Range& r )
+   989	    {
+   990	        for( int s = r.start; s < r.end; s++ )
+   991	        {
+   992	            const int start = (int)((int64)s * splitDim / nstripes);
+   993	            const int end   = start + splitDim / nstripes;
+   994	            if( start >= end )
+   995	                continue;
+   996	
+   997	            std::vector<uchar*> local_ptrs = ptrs;
+   998	            Size local_size;
+   999	
+  1000	            if( splitByRows )
+  1001	            {
+  1002	                for( int i = 0; i < dims; i++ )
+  1003	                {
+  1004	                    size_t row_step = (size_t)imsize.width * deltas[i*2] * esz1;
+  1005	                    local_ptrs[i] = (uchar*)((const uchar*)local_ptrs[i] + (size_t)start * row_step);
+  1006	                }
+  1007	                if( local_ptrs[dims] )
+  1008	                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2 + 1]);
+  1009	                local_size = Size( imsize.width, end - start );
+  1010	            }
+  1011	            else
+  1012	            {
+  1013	                for( int i = 0; i < dims; i++ )
+  1014	                    local_ptrs[i] = (uchar*)((const uchar*)local_ptrs[i] + (size_t)start * esz1);
+  1015	                if( local_ptrs[dims] )
+  1016	                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2]);
+  1017	                local_size = Size( end - start, 1 );
+  1018	            }
+  1019	
+  1020	            local_hists[s] = hist.clone();
+  1021	            calcFunc( local_ptrs, deltas, local_size, local_hists[s], dims, ranges, uniranges, uniform );
+  1022	        }
+  1023	    });
+  1024	
+  1025	    for( int s = 0; s < nstripes; s++ )
+  1026	    {
+  1027	        if( !local_hists[s].empty() )
+  1028	            hist += local_hists[s];
+  1029	    }
+  1030	}
+  1031	
+  1032	} // namespace cv
+  1033	
+  1034	void cv::calcHist( const Mat* images, int nimages, const int* channels,
+  1035	                   InputArray _mask, OutputArray _hist, int dims, const int* histSize,
+  1036	                   const float** ranges, bool uniform, bool accumulate )
+  1037	{
+  1038	    CV_INSTRUMENT_REGION();
+  1039	
+  1040	    CV_Assert(images && nimages > 0);
+  1041	
+  1042	    Mat mask = _mask.getMat();
+  1043	
+  1044	    CV_Assert(dims > 0 && histSize);
+  1045	
+  1046	    const uchar* const histdata = _hist.getMat().ptr();
+  1047	    _hist.create(dims, histSize, CV_32F);
+  1048	    Mat hist = _hist.getMat();
+  1049	
+  1050	    if(histdata != hist.data)
+  1051	        accumulate = false;
+  1052	
+  1053	    CV_IPP_RUN(
+  1054	        nimages == 1 && dims == 1 && channels && channels[0] == 0
+  1055	            && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0],
+  1056	        ipp_calchist(images[0], hist, histSize[0], ranges, uniform, accumulate));
+  1057	
+  1058	    if (nimages == 1 && dims == 1 && channels && channels[0] == 0 && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0]) {
+  1059	        CALL_HAL(calcHist, cv_hal_calcHist, images[0].data, images[0].step, images[0].type(), images[0].cols, images[0].rows,
+  1060	                                            hist.ptr<float>(), histSize[0], ranges, uniform, accumulate);
+  1061	    }
+  1062	
+  1063	    Mat ihist = hist;
+  1064	    ihist.flags = (ihist.flags & ~CV_MAT_TYPE_MASK)|CV_32S;
+  1065	
+  1066	    if(!accumulate)
+  1067	        hist = Scalar(0.);
+  1068	    else
+  1069	        hist.convertTo(ihist, CV_32S);
+  1070	
+  1071	    std::vector<uchar*> ptrs;
+  1072	    std::vector<int> deltas;
+  1073	    std::vector<double> uniranges;
+  1074	    Size imsize;
+  1075	
+  1076	    CV_Assert( mask.empty() || mask.type() == CV_8UC1 || mask.type() == CV_BoolC1);
+  1077	    histPrepareImages( images, nimages, channels, mask, dims, hist.size.p, ranges,
+  1078	                       uniform, ptrs, deltas, imsize, uniranges );
+  1079	    const double* _uniranges = uniform ? &uniranges[0] : 0;
+  1080	
+  1081	    int depth = images[0].depth();
+  1082	    int esz1 = (int)images[0].elemSize1();
+  1083	
+  1084	    if( depth == CV_8U )
+  1085	        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_8u );
+  1086	    else if( depth == CV_16U )
+  1087	        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<ushort> );
+  1088	    else if( depth == CV_32F )
+  1089	        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<float> );
+  1090	    else
+  1091	        CV_Error(cv::Error::StsUnsupportedFormat, "");
+  1092	
+  1093	    ihist.convertTo(hist, CV_32F);
+  1094	}
+  1095	

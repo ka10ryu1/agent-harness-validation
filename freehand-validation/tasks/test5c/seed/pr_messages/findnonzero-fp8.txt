@@ -1,0 +1,9 @@
+core: fix findNonZero for fp8 depths
+
+findNonZero fell through to the 64-bit branch for the fp8 depths and read
+eight bytes per element. Handle them as 1-byte elements:
+
+- CV_8F_E4M3FNUZ has a single zero (0x00): scan it like CV_8U.
+- CV_8F_E4M3FN is sign-magnitude, so negative zero (0x80) is zero as well:
+  mask the sign bit (ptr8[j] & 0x7f), the same rule as -0.0 for 16F/32F.
+- test: +0, -0, 1, -2 and NaN converted to both fp8 depths.

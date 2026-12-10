@@ -1,0 +1,222 @@
+$ sed -n '938,1008p' box_filter.simd.hpp; git -C repo show q19-setto-memset:modules/imgproc/src/box_filter.simd.hpp | grep -n -A95 'struct ColumnSum<ushort, uchar>'; git -C repo show q19-setto-memset:modules/imgproc/src/filter.simd.hpp | sed -n '265,302p'; grep -n 'typedef .*v_uint8;\|using v_uint8\|define v_uint8 ' repo/modules/core/include/opencv2/core/hal/intrin.hpp; grep -n 'isRowColumnSeparable\|remainingInputRows' filterengine.hpp; git -C repo show q20-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp | grep -n -A7 'remainingInputRows'; python3 - <<'PY'
+print(next((s,(s+12)*5244//131072,(s+12)//25) for s in range(6376) if (s+12)*5244//131072 != (s+12)//25))
+PY
+   938	    explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SKIP_SCALING, short>(_scale) {}
+   939	    int vecRow( const int*, const int*, int*, short*, int ) const { return 0; }
+   940	};
+   941	#endif
+   942	template<int SCALE_T> struct ColumnSumOps<SCALE_T, int, int> : ColumnSumOpsS32<SCALE_T, int>
+   943	{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, int>(_scale) {} };
+   944	template<int SCALE_T> struct ColumnSumOps<SCALE_T, int, float> : ColumnSumOpsS32<SCALE_T, float>
+   945	{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, float>(_scale) {} };
+   946	
+   947	template<>
+   948	struct ColumnSumOps<APPLY_SCALING, ushort, uchar>
+   949	{
+   950	    enum { SHIFT = 23 };
+   951	
+   952	    explicit ColumnSumOps( double scale ) : divDelta(0), divScale(1)
+   953	    {
+   954	        if( scale != 1 )
+   955	        {
+   956	            int d = cvRound(1./scale);
+   957	            double scalef = ((double)(1 << SHIFT))/d;
+   958	            divScale = cvFloor(scalef);
+   959	            scalef -= divScale;
+   960	            divDelta = d/2;
+   961	            if( scalef < 0.5 )
+   962	                divDelta++;
+   963	            else
+   964	                divScale++;
+   965	        }
+   966	    }
+   967	
+   968	    int accumulate( ushort* SUM, const ushort* Sp, int width ) const
+   969	    {
+   970	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   971	        return columnAccumulate(SUM, Sp, width);
+   972	#else
+   973	        CV_UNUSED(SUM); CV_UNUSED(Sp); CV_UNUSED(width);
+   974	        return 0;
+   975	#endif
+   976	    }
+   977	
+   978	    int vecRow( const ushort* Sp, const ushort* Sm, ushort* SUM, uchar* D, int width ) const
+   979	    {
+   980	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   981	        int i = columnSumRowLoopU16<ColumnSumVx, SHIFT>(Sp, Sm, SUM, D, 0, width, divScale, divDelta);
+   982	#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+   983	        i = columnSumRowLoopU16<ColumnSumV4, SHIFT>(Sp, Sm, SUM, D, i, width, divScale, divDelta);
+   984	#endif
+   985	        return i;
+   986	#else
+   987	        CV_UNUSED(Sp); CV_UNUSED(Sm); CV_UNUSED(SUM); CV_UNUSED(D); CV_UNUSED(width);
+   988	        return 0;
+   989	#endif
+   990	    }
+   991	
+   992	    void scalarRow( const ushort* Sp, const ushort* Sm, ushort* SUM, uchar* D, int i, int width ) const
+   993	    {
+   994	        const int ds = divScale;
+   995	        const int dd = divDelta;
+   996	        for( ; i < width; i++ )
+   997	        {
+   998	            int s0 = SUM[i] + Sp[i];
+   999	            D[i] = (uchar)((s0 + dd)*ds >> SHIFT);
+  1000	            SUM[i] = (ushort)(s0 - Sm[i]);
+  1001	        }
+  1002	    }
+  1003	
+  1004	    int divDelta;
+  1005	    int divScale;
+  1006	};
+  1007	
+  1008	template<int SCALE_T, typename ST, typename T>
+507:struct ColumnSum<ushort, uchar> :
+508-public BaseColumnFilter
+509-{
+510-    enum { SHIFT = 23 };
+511-
+512-    ColumnSum( int _ksize, int _anchor, double _scale )
+513-    {
+514-        ksize = _ksize;
+515-        anchor = _anchor;
+516-        scale = _scale;
+517-        sumCount = 0;
+518-        divDelta = 0;
+519-        divScale = 1;
+520-        if( scale != 1 )
+521-        {
+522-            int d = cvRound(1./scale);
+523-            double scalef = ((double)(1 << SHIFT))/d;
+524-            divScale = cvFloor(scalef);
+525-            scalef -= divScale;
+526-            divDelta = d/2;
+527-            if( scalef < 0.5 )
+528-                divDelta++;
+529-            else
+530-                divScale++;
+531-        }
+532-    }
+533-
+534-    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+535-
+536-    virtual void operator()(const uchar** src, uchar* dst, int dststep, int count, int width) CV_OVERRIDE
+537-    {
+538-        CV_INSTRUMENT_REGION();
+539-
+540-        const int ds = divScale;
+541-        const int dd = divDelta;
+542-        ushort* SUM;
+543-        const bool haveScale = scale != 1;
+544-
+545-        if( width != (int)sum.size() )
+546-        {
+547-            sum.resize(width);
+548-            sumCount = 0;
+549-        }
+550-
+551-        SUM = &sum[0];
+552-        if( sumCount == 0 )
+553-        {
+554-            memset((void*)SUM, 0, width*sizeof(SUM[0]));
+555-            for( ; sumCount < ksize - 1; sumCount++, src++ )
+556-            {
+557-                const ushort* Sp = (const ushort*)src[0];
+558-                int i = 0;
+559-#if (CV_SIMD || CV_SIMD_SCALABLE)
+560-                for( ; i <= width - VTraits<v_uint16>::vlanes(); i += VTraits<v_uint16>::vlanes() )
+561-                {
+562-                    v_store(SUM + i, v_add(vx_load(SUM + i), vx_load(Sp + i)));
+563-                }
+564-#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+565-                for( ; i <= width - VTraits<v_uint16x8>::vlanes(); i += VTraits<v_uint16x8>::vlanes() )
+566-                {
+567-                    v_store(SUM + i, v_add(v_load(SUM + i), v_load(Sp + i)));
+568-                }
+569-#endif
+570-#endif
+571-                for( ; i < width; i++ )
+572-                    SUM[i] += Sp[i];
+573-            }
+574-        }
+575-        else
+576-        {
+577-            CV_Assert( sumCount == ksize-1 );
+578-            src += ksize-1;
+579-        }
+580-
+581-        for( ; count--; src++ )
+582-        {
+583-            const ushort* Sp = (const ushort*)src[0];
+584-            const ushort* Sm = (const ushort*)src[1-ksize];
+585-            uchar* D = (uchar*)dst;
+586-            if( haveScale )
+587-            {
+588-                int i = 0;
+589-#if (CV_SIMD || CV_SIMD_SCALABLE)
+590-                v_uint32 _ds4 = vx_setall_u32((unsigned)ds);
+591-                v_uint16 _dd8 = vx_setall_u16((ushort)dd);
+592-
+593-                for( ; i <= width-VTraits<v_uint8>::vlanes(); i+=VTraits<v_uint8>::vlanes() )
+594-                {
+595-                    v_uint16 _sm0 = vx_load(Sm + i);
+596-                    v_uint16 _sm1 = vx_load(Sm + i + VTraits<v_uint16>::vlanes());
+597-
+598-                    v_uint16 _s0 = v_add_wrap(vx_load(SUM + i), vx_load(Sp + i));
+599-                    v_uint16 _s1 = v_add_wrap(vx_load(SUM + i + VTraits<v_uint16>::vlanes()), vx_load(Sp + i + VTraits<v_uint16>::vlanes()));
+600-
+601-                    v_uint32 _s00, _s01, _s10, _s11;
+602-
+
+            if( isSep )
+                (*this_.rowFilter)(row, brow, width, CV_MAT_CN(this_.srcType));
+        }
+
+        int max_i = std::min(bufRows, this_.roi.height - (this_.dstY + dy) + (kheight - 1));
+        for( i = 0; i < max_i; i++ )
+        {
+            int srcY = borderInterpolate(this_.dstY + dy + i + this_.roi.y - ay,
+                    this_.wholeSize.height, this_.columnBorderType);
+            if( srcY < 0 ) // can happen only with constant border type
+                brows[i] = alignPtr(&this_.constBorderRow[0], VEC_ALIGN);
+            else
+            {
+                CV_Assert(srcY >= this_.startY);
+                if( srcY >= this_.startY + this_.rowCount)
+                    break;
+                int bi = (srcY - this_.startY0) % bufRows;
+                brows[i] = alignPtr(&this_.ringBuf[0], VEC_ALIGN) + bi*this_.bufStep;
+            }
+        }
+        if( i < kheight )
+            break;
+        i -= kheight - 1;
+        if (isSep)
+            (*this_.columnFilter)((const uchar**)brows, dst, dststep, i, this_.roi.width*cn);
+        else
+            (*this_.filter2D)((const uchar**)brows, dst, dststep, i, this_.roi.width, cn);
+    }
+
+    this_.dstY += dy;
+    CV_Assert(this_.dstY <= this_.roi.height);
+    return dy;
+}
+
+// Lightweight tile border fill, templated on element size (bytes) so the
+// compiler can inline and optimize memcpy for common fixed sizes (1, 2, 4 …).
+// Avoids the full cv::copyMakeBorder() overhead: no OpenCL/IPP dispatch,
+455:    typedef v_uint8x64    v_uint8;
+491:    typedef v_uint8x32   v_uint8;
+531:    typedef v_uint8x16  v_uint8;
+286:   286	    bool isRowColumnSeparable() const { return rowColumnFilter != nullptr; }
+289:   289	    int remainingInputRows() const;
+202:int FilterEngine::remainingInputRows() const
+203-{
+204-    return endY - startY - rowCount;
+205-}
+206-
+207-int FilterEngine::remainingOutputRows() const
+208-{
+209-    return roi.height - dstY;
+(4687, 188, 187)

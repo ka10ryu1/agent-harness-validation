@@ -1,0 +1,67 @@
+$ cd repo; sed -n '465,504p' modules/core/src/arithm.cpp; sed -n '557,569p' modules/core/src/arithm.simd.hpp; rg -n 'resolve.*Add|CV_64U.*CV_64S|no .*wider' modules/core/src/arithm_expr.cpp | head -25; rg -n '64S|64U' modules/core/src/arithm.cpp | head -30; rg -n 'wrap|saturate' modules/core/include/opencv2/core/mat.hpp | grep -E '64|32|wrap' | head -20
+    const _InputArray *psrc1 = &_src1, *psrc2 = &_src2;
+    _InputArray::KindFlag kind1 = psrc1->kind(), kind2 = psrc2->kind();
+    bool haveMask = !_mask.empty();
+    bool reallocate = false;
+    int type1 = psrc1->type(), depth1 = CV_MAT_DEPTH(type1), cn = CV_MAT_CN(type1);
+    int type2 = psrc2->type(), depth2 = CV_MAT_DEPTH(type2), cn2 = CV_MAT_CN(type2);
+    int wtype, dims1 = psrc1->dims(), dims2 = psrc2->dims();
+    Size sz1 = dims1 <= 2 ? psrc1->size() : Size();
+    Size sz2 = dims2 <= 2 ? psrc2->size() : Size();
+
+    if (!(OCL_PERFORMANCE_CHECK(_dst.isUMat()) && dims1 <= 2 && dims2 <= 2))
+        return false;
+
+    // min/max: the bitwise-style OpenCL kernel (same-type element-wise, no working-type coercion).
+    if (oclop == OCL_OP_MIN || oclop == OCL_OP_MAX)
+    {
+        bool haveScalar = false;
+        if ((kind1 == _InputArray::MATX) + (kind2 == _InputArray::MATX) == 1 ||
+            !psrc1->sameSize(*psrc2) || type1 != type2)
+        {
+            if (checkScalar(*psrc1, type2, kind1, kind2))
+            { std::swap(psrc1, psrc2); std::swap(type1, type2); }
+            else if (!checkScalar(*psrc2, type1, kind2, kind1))
+                return false;
+            haveScalar = true;
+        }
+        _dst.createSameSize(*psrc1, type1);
+        return ocl_binary_op(*psrc1, *psrc2, _dst, _mask, false, oclop, haveScalar);
+    }
+
+    // reciprocal (scale/src): the OpenCL kernel is unary on src - use src2 for both operands (the CPU
+    // engine received a 0-dim `1` numerator as src1, which the recip kernel would ignore). [TODO.VP: tidy]
+    if (oclop == OCL_OP_RECIP_SCALE)
+    {
+        psrc1 = psrc2; kind1 = kind2; type1 = type2; depth1 = depth2; cn = cn2; dims1 = dims2; sz1 = sz2;
+    }
+
+    // add/sub/mul/div/absdiff/addWeighted/recip: the arithm OpenCL kernel with a coerced work type.
+    bool src1Scalar = checkScalar(*psrc1, type2, kind1, kind2);
+    bool src2Scalar = checkScalar(*psrc2, type1, kind2, kind1);
+    { width *= height; height = 1; }
+
+// Unified binary kernel: T0 x T1 -> Tr (operands same depth for arithmetic; cast is separate).
+//   Wvec     = work vector. Native (v_uint8/...) drives the same-type saturating path
+//              (v_add saturates 8/16-bit, wraps 32-bit); v_float32 drives the widening hub.
+//   WT       = scalar work type for the tail.
+//   Op       = operation functor (vec()/scl()).
+//   use_simd = compile-time switch; false => pure scalar (32/64-bit widened outputs, f64).
+// stepx in {0,1}; dst contiguous. In-place safe (see file header).
+template<typename T, typename Tr, typename WT, class Op, typename ST=WT>
+static int scalarBinaryKernel(const void* src0_, size_t s0y, size_t s0x,
+                              const void* src1_, size_t s1y, size_t s1x,
+                              const void*, size_t, size_t, void* dst_, size_t dsty,
+394:            outD = (Tt==CV_32U || Tt==CV_32S || Tt==CV_64U || Tt==CV_64S || Tt==CV_64F) ? CV_64F : CV_32F;
+1041:        case CV_64U: return "u64"; case CV_64S: return "s64";
+1022:    if (haveScalar && (depth1 == CV_32U || depth1 == CV_64U || depth1 == CV_64S))
+274:synonym is needed to generate Python/Java etc. wrappers properly. At the function implementation
+282:To pass such custom type use rawIn() / rawOut() / rawInOut() wrappers.
+283:Custom type is wrapped as Mat-compatible `CV_8UC<N>` values (N = sizeof(T), N <= CV_CN_MAX).
+426:There are several synonyms for OutputArray that are used to assist automatic Python/Java/... wrapper
+606:/** Helper to wrap custom types. @see InputArray */
+608:/** Helper to wrap custom types. @see InputArray */
+610:/** Helper to wrap custom types. @see InputArray */
+860:            // wrap input buffer
+2550:The class `Mat_<_Tp>` is a *thin* template wrapper on top of the Mat class. It does not have any
+3429:SparseMat_ is a thin wrapper on top of SparseMat created in the same way as Mat_ . It simplifies

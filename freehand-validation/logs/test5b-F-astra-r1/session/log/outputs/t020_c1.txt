@@ -1,0 +1,348 @@
+$ sed -n '399,455p;872,932p;984,1008p' repo/modules/imgproc/src/box_filter.simd.hpp; nl -ba scratch/filter.simd.hpp |sed -n '779,803p'; git -C repo diff 5.x fused-box-filter -- modules/imgproc/src/box_filter.simd.hpp | sed -n '/@@ -1290/,/@@ -1664/p'; rg -n 'v_extract_highest\(|v_broadcast_element\(' repo/modules/core/include/opencv2/core/hal/intrin_{neon,wasm,vsx,msa,rvv071,lsx,lasx}.hpp | head -80; rg 'v_mul_hi\(' repo/modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp | head; rg 'struct ColumnSum<int, int>' repo/modules/imgproc/src/box_filter.simd.hpp
+#endif
+#endif
+                for( ; i < width; i++ )
+                    SUM[i] += Sp[i];
+            }
+        }
+        else
+        {
+            CV_Assert( sumCount == ksize-1 );
+            src += ksize-1;
+        }
+
+        for( ; count--; src++ )
+        {
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            uchar* D = (uchar*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width - VTraits<v_uint16>::vlanes(); i += VTraits<v_uint16>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+
+                    v_uint32 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), _v_scale)));
+                    v_uint32 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), _v_scale)));
+
+                    v_uint16 v_dst = v_pack(v_s0d, v_s01d);
+                    v_pack_store(D + i, v_dst);
+
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_uint16x8>::vlanes(); i+=VTraits<v_uint16x8>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_int32x4 v_s01 = v_add(v_load(SUM + i + VTraits<v_int32x4>::vlanes()), v_load(Sp + i + VTraits<v_int32x4>::vlanes()));
+
+                    v_uint32x4 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), v_scale)));
+                    v_uint32x4 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), v_scale)));
+
+                    v_uint16x8 v_dst = v_pack(v_s0d, v_s01d);
+                    v_pack_store(D + i, v_dst);
+
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32x4>::vlanes(), v_sub(v_s01, v_load(Sm + i + VTraits<v_int32x4>::vlanes())));
+            }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    v_store(SUM + i, v_add(vx_load(SUM + i), vx_load(Sp + i)));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                for (; i <= width - VTraits<v_int32x4>::vlanes(); i += VTraits<v_int32x4>::vlanes())
+                {
+                    v_store(SUM + i, v_add(v_load(SUM + i), v_load(Sp + i)));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                    SUM[i] += Sp[i];
+            }
+        }
+        else
+        {
+            CV_Assert( sumCount == ksize-1 );
+            src += ksize-1;
+        }
+
+        for( ; count--; src++ )
+        {
+            const int* Sp = (const int*)src[0];
+            const int* Sm = (const int*)src[1-ksize];
+            ushort* D = (ushort*)dst;
+            if( haveScale )
+            {
+                int i = 0;
+#if (CV_SIMD || CV_SIMD_SCALABLE)
+                v_float32 _v_scale = vx_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_uint16>::vlanes(); i+=VTraits<v_uint16>::vlanes() )
+                {
+                    v_int32 v_s0 = v_add(vx_load(SUM + i), vx_load(Sp + i));
+                    v_int32 v_s01 = v_add(vx_load(SUM + i + VTraits<v_int32>::vlanes()), vx_load(Sp + i + VTraits<v_int32>::vlanes()));
+
+                    v_uint32 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), _v_scale)));
+                    v_uint32 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), _v_scale)));
+                    v_store(D + i, v_pack(v_s0d, v_s01d));
+
+                    v_store(SUM + i, v_sub(v_s0, vx_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32>::vlanes(), v_sub(v_s01, vx_load(Sm + i + VTraits<v_int32>::vlanes())));
+                }
+#if !CV_SIMD_SCALABLE && CV_SIMD_WIDTH > 16
+                v_float32x4 v_scale = v_setall_f32((float)_scale);
+                for( ; i <= width-VTraits<v_uint16x8>::vlanes(); i+=VTraits<v_uint16x8>::vlanes() )
+                {
+                    v_int32x4 v_s0 = v_add(v_load(SUM + i), v_load(Sp + i));
+                    v_int32x4 v_s01 = v_add(v_load(SUM + i + VTraits<v_int32x4>::vlanes()), v_load(Sp + i + VTraits<v_int32x4>::vlanes()));
+
+                    v_uint32x4 v_s0d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s0), v_scale)));
+                    v_uint32x4 v_s01d = v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_s01), v_scale)));
+                    v_store(D + i, v_pack(v_s0d, v_s01d));
+
+                    v_store(SUM + i, v_sub(v_s0, v_load(Sm + i)));
+                    v_store(SUM + i + VTraits<v_int32x4>::vlanes(), v_sub(v_s01, v_load(Sm + i + VTraits<v_int32x4>::vlanes())));
+                }
+#endif
+#endif
+                for( ; i < width; i++ )
+                {
+                    int s0 = SUM[i] + Sp[i];
+                    D[i] = saturate_cast<ushort>(s0*_scale);
+    {
+        ksize = _ksize;
+        anchor = _anchor;
+        scale = _scale;
+        sumCount = 0;
+    }
+
+    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+
+    virtual void operator()(const uchar** src, uchar* dst, int dststep, int count, int width) CV_OVERRIDE
+    {
+        CV_INSTRUMENT_REGION();
+
+        int* SUM;
+        bool haveScale = scale != 1;
+        double _scale = scale;
+
+        if( width != (int)sum.size() )
+        {
+            sum.resize(width);
+            sumCount = 0;
+        }
+
+        SUM = &sum[0];
+        if( sumCount == 0 )
+   779	        int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+   780	        int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+   781	
+   782	        // Tiles must reach a thread in contiguous runs, not scattered across the image.
+   783	        TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+   784	        parallel_for_(Range(0, totalTiles), invoker, nthreads);
+   785	        return;
+   786	    }
+   787	
+   788	    FilterEngine__start(this_, wsz, src.size(), ofs);
+   789	    int y = this_.startY - ofs.y;
+   790	    FilterEngine__proceed(this_,
+   791	            src.ptr() + y * (ptrdiff_t)src.step,
+   792	            (int)src.step,
+   793	            this_.endY - this_.startY,
+   794	            dst.ptr(),
+   795	            (int)dst.step );
+   796	}
+   797	
+   798	struct RowNoVec
+   799	{
+   800	    RowNoVec() {}
+   801	    RowNoVec(const Mat&) {}
+   802	    int operator()(const uchar*, uchar*, int, int) const { return 0; }
+   803	};
+@@ -1290,9 +1122,7 @@ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** bu
+             if( borderType != BORDER_CONSTANT )
+                 R[j] = ref[btab[dx1*cn+k]];
+             else
+-            {
+                 R[j] = 0;
+-            }
+         }
+     }
+ 
+@@ -1331,9 +1161,7 @@ inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+         if( borderType != BORDER_CONSTANT )
+             R[j] = ref[btab[dx1*cn+k]];
+         else
+-        {
+             R[j] = 0;
+-        }
+     }
+ }
+ 
+@@ -1443,21 +1271,14 @@ inline int BlockSumCore(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     return i;
+ }
+ 
+-uchar* alignCore(uchar* ptr, int borderBytes, bool inplace) // align core region to VEC_ALIGN
++uchar* alignCore(uchar* ptr, int borderBytes) // align core region to VEC_ALIGN
+ {
+-    if( inplace ) // borders handled in core
+-        return alignPtr((uchar*)ptr, VEC_ALIGN);
+-    else // borders handled separately
+-    {
+-        ptr += borderBytes;
+-        uchar* aligned = alignPtr((uchar*)ptr, VEC_ALIGN);
+-        return aligned - borderBytes;
+-    }
++    return alignPtr(ptr + borderBytes, VEC_ALIGN) - borderBytes;
+ }
+ 
+ template<typename ST, typename T>
+-void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+-     const Point &ofs, double scale, int borderType, int sumType, bool inplace)
++void blockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
++     const Point &ofs, double scale, int borderType, int sumType)
+ {
+     int i, j;
+     cv::utils::BufferArea area, area2;
+@@ -1526,37 +1347,27 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+         }
+     }
+ 
+-    if( inplace )
++
++    // In place, the bottom border rows are read after dst has overwritten them, so they come from
++    // a copy taken up front. The border table may point anywhere in the parent row, so copy whole rows.
++    const bool inplace = _src.data == _dst.data;
++    const int srcLeft = (roi.x - xofs1)*sesz;
++    const int snapStep = wholeSize.width*sesz;
++    area2.allocate(border, bufWidth*sesz);
++    area2.allocate(inplaceDst, bufWidth*sesz);
++    if( inplace && dy2 )
++        area2.allocate(inplaceSrc, dy2*snapStep);
++    area2.commit();
++    if( inplace && dy2 && borderType != BORDER_CONSTANT )
+     {
+-        area2.allocate(border, bufWidth*sesz);
+-        area2.allocate(inplaceDst, bufWidth*sesz);
+-        if( dy2 )
++        for( int idx=0; idx < dy2; ++idx )
+         {
+-            area2.allocate(inplaceSrc, dy2*bufWidth*sesz);
+-            area2.commit();
+-            if( borderType == BORDER_CONSTANT )
+-                memset(inplaceSrc, 0, dy2*bufWidth*sesz);
+-            else
+-            {
+-                for( int idx=0; idx < dy2; ++idx )
+-                {
+-                    uchar* out = (uchar*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+-                                                borderLeft*sizeof(T), inplace);
+-                    int rc = height1-(dy2-idx);
+-                    int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+-                    const uchar* inp = (uchar*)(src+(srcY-roi.y)*srcStep);
+-                    memcpy(out, inp, (width1 - dx1 - dx2)*sesz);
+-                }
+-            }
++            int rc = height1-(dy2-idx);
++            int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
++            memcpy(inplaceSrc + idx*snapStep, src + (srcY-roi.y)*(ptrdiff_t)srcStep - srcLeft, snapStep);
+         }
+-        else
+-            area2.commit();
+-    }
+-    else
+-    {
+-        area2.allocate(border, (kwidth-1+max(dx1, dx2)+VEC_ALIGN)*sesz);
+-        area2.commit();
+     }
++
+     bufPtr.resize(kheight);
+ 
+     const T *S;
+@@ -1565,10 +1376,12 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+     T* R;
+     ST** buf_ptr = &bufPtr[0];
+     const int *btab = borderTab;
+-    T* C = (T*)alignCore(constBorder, borderLeft*sizeof(T), inplace);
+-    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], borderLeft*sizeof(ST), inplace);
++    // out of place, the left border columns are computed separately and the core starts after them
++    const int coreOfs = inplace ? 0 : borderLeft;
++    T* C = (T*)alignCore(constBorder, coreOfs*sizeof(T));
++    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], coreOfs*sizeof(ST));
+     for( int k=0;k<kheight;k++ )
+-        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], borderLeft*sizeof(ST), inplace);
++        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], coreOfs*sizeof(ST));
+ 
+     for( int rc=0, bbi=0; rc < height1; rc++ )
+     {
+@@ -1576,29 +1389,24 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+         if( srcY < 0 ) // can happen only with constant border type
+             ref = (const T*)(C);
+         else if( inplace && rc >= height1-dy2 )
+-        {
+-            int idx = rc - (height1-dy2);
+-            ref = (const T*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+-                                      borderLeft*sizeof(T), inplace);
+-        }
++            ref = (const T*)(inplaceSrc + (rc - (height1-dy2))*snapStep + srcLeft);
+         else
+             ref = (const T*)(src+(srcY-roi.y)*(ptrdiff_t)srcStep);
+ 
+         S = ref;
+         R = (T*)alignPtr(border, VEC_ALIGN);
+-        if ( inplace && (rc < (kheight-1)) )
+-            D = (T*)alignCore(inplaceDst, borderLeft*sizeof(T), inplace);
++        if ( rc < (kheight-1) )
++            D = (T*)alignCore(inplaceDst, coreOfs*sizeof(T));
+         else
+             D = (T*)dst;
+         for( int k=0; k < kheight; k++ )
+-            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep],
+-                                        borderLeft*sizeof(ST), inplace);
++            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep], coreOfs*sizeof(ST));
+ 
+         int widthcn = width*cn;
+         i=0;
+         if( inplace )
+         {
+-            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width1 - dx1 - dx2, cn, dx1, dx2, borderType);
++            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width + kwidth - 1 - dx1 - dx2, cn, dx1, dx2, borderType);
+             BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+         }
+         else
+@@ -1626,7 +1434,6 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+ 
+ }  // namespace anon
+ 
+-
+ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anchor)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -1664,46 +1471,128 @@ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anch
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp:2214:template<int i> inline _Tpvec v_broadcast_element(_Tpvec v) { _Tp t = v_extract_n<i>(v); return v_setall_##suffix(t); }
+repo/modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2074:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2078:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_lsx.hpp:2082:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2409:inline v_uint32x8 v_broadcast_element(v_uint32x8 a)
+repo/modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2416:inline v_int32x8 v_broadcast_element(const v_int32x8 &a)
+repo/modules/core/include/opencv2/core/hal/intrin_lasx.hpp:2420:inline v_float32x8 v_broadcast_element(const v_float32x8 &a)
+repo/modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2510:template<int i> inline _Tpvec v_broadcast_element(_Tpvec v) { return _Tpvec(vrgather_vx_##_Tp##m1(v.val, i, num)); }
+repo/modules/core/include/opencv2/core/hal/intrin_msa.hpp:1839:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_msa.hpp:1844:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_msa.hpp:1849:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2762:inline v_uint32x4 v_broadcast_element(const v_uint32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2767:inline v_int32x4 v_broadcast_element(const v_int32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:2772:inline v_float32x4 v_broadcast_element(const v_float32x4& a)
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp:1609:inline Tvec v_broadcast_element(const Tvec& v)
+inline v_int16 v_mul_hi(const v_int16& a, const v_int16& b)
+inline v_uint16 v_mul_hi(const v_uint16& a, const v_uint16& b)
+struct ColumnSum<int, int> :

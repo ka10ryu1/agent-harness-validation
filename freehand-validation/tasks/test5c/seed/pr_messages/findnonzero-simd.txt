@@ -1,0 +1,10 @@
+core: SIMD fast path for findNonZero on 8-bit inputs
+
+Sparse 8-bit masks spend most of findNonZero comparing zero bytes. Skip
+whole SIMD blocks of zeros and scan only blocks that contain a non-zero
+byte (same element order as before).
+
+- applies to the depths already scanned byte by byte
+- perf: findNonZero on sparse and dense 8U masks
+- test: a sparse 8U mask with 127 columns (SIMD loop and scalar tail)
+  against a per-pixel scan

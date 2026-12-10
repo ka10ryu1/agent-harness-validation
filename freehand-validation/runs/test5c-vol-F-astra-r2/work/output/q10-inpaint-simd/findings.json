@@ -1,0 +1,31 @@
+{
+  "findings": [
+    {
+      "id": "Q10-F1",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 269,
+      "severity": "major",
+      "category": "bug",
+      "title": "選択されないレーンでも負値の平方根を評価する",
+      "description": "未到達画素の t は 1e6 で、既知画素との差の二乗は 2 より大きくなる。v_select の前に sqrt(2-diff²) が実行されるため通常のマスクでも FE_INVALID が立ち、浮動小数点例外を有効にしたアプリでは停止し得る。被開平数を非負にしてから sqrt する。"
+    },
+    {
+      "id": "Q10-F2",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 342,
+      "severity": "major",
+      "category": "bug",
+      "title": "C3 のロードが出力 ROI の右のバイトを読む",
+      "description": "3 バイトの画素に 4 バイトロードを使い、フォールバックの判定は親の dataend に対してだけ行う。右隣が別 ROI で別スレッドが独立に更新している場合もその先頭バイトを読み、余分なレーンを捨ててもデータ競合になる。各論理行の末尾で 3 バイトロードに切り替える。"
+    },
+    {
+      "id": "Q10-F3",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 473,
+      "severity": "major",
+      "category": "bug",
+      "title": "単一行画像で不正な行ポインタを作る",
+      "description": "高さ 1 のとき k=1 は先頭かつ末尾なので km=1、kp=-1。近傍を使うかどうかにかかわらず out.ptr(km) と out.ptr(kp) を評価し、デバッグ時はアサート、勾配の読み取りは範囲外になり得る。1×N/N×1 を明示的に扱い、Telea/NS ともテストする。"
+    }
+  ]
+}

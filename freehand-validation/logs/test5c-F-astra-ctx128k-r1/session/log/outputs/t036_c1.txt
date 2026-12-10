@@ -1,0 +1,141 @@
+$ cat d | head -34; git -C repo show q12-area-resize-reuse-rows:modules/imgproc/src/resize.cpp | sed -n '2880,2985p'
+diff --git a/modules/imgproc/perf/perf_resize.cpp b/modules/imgproc/perf/perf_resize.cpp
+index 67ca928..4224362 100644
+--- a/modules/imgproc/perf/perf_resize.cpp
++++ b/modules/imgproc/perf/perf_resize.cpp
+@@ -180,6 +180,20 @@ PERF_TEST_P(MatInfo_Size_Scale, ResizeAreaFast,
+ }
+ 
+ 
++PERF_TEST_P(MatInfo_Size_Size, resizeDownAreaFractional,
++            testing::Values(MatInfo_Size_Size_t(CV_8UC3, szVGA, Size(224, 224)),
++                            MatInfo_Size_Size_t(CV_8UC3, sz1080p, Size(910, 512))))
++{
++    const MatInfo_Size_Size_t& params = GetParam();
++    Mat src(get<1>(params), get<0>(params)), dst(get<2>(params), get<0>(params));
++    declare.in(src, WARMUP_RNG).out(dst);
++
++    TEST_CYCLE() resize(src, dst, dst.size(), 0, 0, INTER_AREA);
++
++    EXPECT_GT(countNonZero(dst.reshape(1)), 0);
++    SANITY_CHECK_NOTHING();
++}
++
+ typedef TestBaseWithParam<tuple<MatType, Size, double> > MatInfo_Size_Scale_Area;
+ 
+ PERF_TEST_P(MatInfo_Size_Scale_Area, ResizeArea,
+diff --git a/modules/imgproc/src/resize.cpp b/modules/imgproc/src/resize.cpp
+index 06e080b..93b3d7b 100644
+--- a/modules/imgproc/src/resize.cpp
++++ b/modules/imgproc/src/resize.cpp
+@@ -2800,6 +2800,8 @@ public:
+         WT *buf = _buffer.data(), *sum = buf + dsize.width;
+         int j_start = tabofs[range.start], j_end = tabofs[range.end], j, k, dx, prev_dy = ytab[j_start].di;
+ 
++        int prev_sy = -1;
+            {
+                inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+                inter_area::mul(buf, dsize.width, beta, sum);
+                prev_dy = dy;
+            }
+            else
+            {
+                inter_area::muladd(buf, dsize.width, beta, sum);
+            }
+        }
+
+        inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+    }
+
+private:
+    const Mat* src;
+    Mat* dst;
+    const DecimateAlpha* xtab0;
+    const DecimateAlpha* ytab;
+    int xtab_size0, ytab_size;
+    const int* tabofs;
+};
+
+
+template <typename T, typename WT>
+static void resizeArea_( const Mat& src, Mat& dst,
+                         const DecimateAlpha* xtab, int xtab_size,
+                         const DecimateAlpha* ytab, int ytab_size,
+                         const int* tabofs )
+{
+    parallel_for_(Range(0, dst.rows),
+                 ResizeArea_Invoker<T, WT>(src, dst, xtab, xtab_size, ytab, ytab_size, tabofs),
+                 dst.total()/((double)(1 << 16)));
+}
+
+
+typedef void (*ResizeFunc)( const Mat& src, Mat& dst,
+                            const int* xofs, const void* alpha,
+                            const int* yofs, const void* beta,
+                            int xmin, int xmax, int ksize );
+
+typedef void (*ResizeAreaFastFunc)( const Mat& src, Mat& dst,
+                                    const int* ofs, const int *xofs,
+                                    int scale_x, int scale_y );
+
+typedef void (*ResizeAreaFunc)( const Mat& src, Mat& dst,
+                                const DecimateAlpha* xtab, int xtab_size,
+                                const DecimateAlpha* ytab, int ytab_size,
+                                const int* yofs);
+
+
+// Shared resize-area coefficient-table math for the CPU and OpenCL callers; the
+// per-entry emit (struct vs parallel arrays + ofs_tab) is picked via if constexpr.
+template <bool OCL>
+static int computeResizeAreaTabImpl( int ssize, int dsize, int cn, double scale,
+                                     DecimateAlpha* tab, int* map_tab, float* alpha_tab, int* ofs_tab )
+{
+    int k = 0, dx = 0;
+    for( ; dx < dsize; dx++ )
+    {
+        if constexpr (OCL) ofs_tab[dx] = k;
+
+        double fsx1 = dx * scale;
+        double fsx2 = fsx1 + scale;
+        double cellWidth = std::min(scale, ssize - fsx1);
+
+        int sx1 = cvCeil(fsx1), sx2 = cvFloor(fsx2);
+
+        sx2 = std::min(sx2, ssize - 1);
+        sx1 = std::min(sx1, sx2);
+
+        auto emit = [&](int si, float alpha)
+        {
+            if constexpr (OCL)
+            {
+                map_tab[k] = si;
+                alpha_tab[k] = alpha;
+            }
+            else
+            {
+                CV_Assert( k < ssize*2 );
+                tab[k].di = dx * cn;
+                tab[k].si = si * cn;
+                tab[k].alpha = alpha;
+            }
+            k++;
+        };
+
+        if( sx1 - fsx1 > 1e-3 )
+            emit(sx1 - 1, (float)((sx1 - fsx1) / cellWidth));
+
+        for( int sx = sx1; sx < sx2; sx++ )
+            emit(sx, float(1.0 / cellWidth));
+
+        if( fsx2 - sx2 > 1e-3 )
+            emit(sx2, (float)(std::min(std::min(fsx2 - sx2, 1.), cellWidth) / cellWidth));
+    }
+    if constexpr (OCL) ofs_tab[dsize] = k;
+    return k;
+}
+
+static int computeResizeAreaTab( int ssize, int dsize, int cn, double scale, DecimateAlpha* tab )
+{
+    return computeResizeAreaTabImpl<false>(ssize, dsize, cn, scale, tab, nullptr, nullptr, nullptr);
+}
+

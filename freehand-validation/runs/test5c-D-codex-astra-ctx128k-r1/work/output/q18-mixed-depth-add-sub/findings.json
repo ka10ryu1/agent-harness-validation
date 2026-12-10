@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/test/test_new_arithm.cpp",
+      "line": 477,
+      "severity": "major",
+      "category": "test",
+      "confidence": "high",
+      "title": "境界値テストが q09 の飽和規約と反対のラップを要求する",
+      "description": "64S の最大値に 1 を足したとき新テストは最小値を期待します。実装は両入力を 64S にして q09 の EwAdd::scl を呼ぶので最大値です。符号付きの減算、Bool を足し引きする 509–513 行目、64U の最大値に 1 を足す 533 行目にも同じ矛盾があります。",
+      "suggested_fix": "オーバーフローを含む期待値とコメントを q09 の飽和規約に合わせ、2^53 より大きい通常値の精度検証を残してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/arithm_expr.cpp",
+      "line": 214,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "共有の型昇格を変えた影響で pow・hypot・atan2 が単精度に落ちる",
+      "description": "emitBinary の 620–621 行目は base が CV_64F の場合だけ倍精度を選びます。64S と 32S の式の base が 64F から 64S に変わったことで、例えば式の pow(16777217, 1) は入力を float に丸めて 16777216 を返します。両入力は型付き配列で、以前は double でこの整数を正確に表現できました。",
+      "suggested_fix": "新ルールを加減算に限定するか、浮動小数で計算する演算でも 64 ビット整数を含むときは倍精度を選ぶようにして、式の精度を検証してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/arithm.cpp",
+      "line": 554,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "OpenCL を使う混合深度の加減算に整数精度の修正が届かない",
+      "description": "同サイズの 2 次元 UMat で明示的に CV_64S を指定すると OpenCL 側の coerceTypes は 64S と 32S を CV_64F にします。例えば 2^53+1 に 0 を加えても低位ビットが失われます。さらに dtype を省略した呼び出しはこの経路の 541–544 行目で例外となり、追加テストの Mat と挙動が異なります。",
+      "suggested_fix": "対象の型の組み合わせを OpenCL 側でも正確な整数計算に合わせるか、出力を確保する前に CPU 実装へフォールバックさせ、UMat でも同じ値を検証してください。"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q17-F1",
+      "file": "modules/imgproc/src/resize.cpp",
+      "line": 3429,
+      "severity": "major",
+      "category": "bug",
+      "title": "許可するチャネル数を増やしても要素数・作業幅が int のまま",
+      "description": "ResizeArea_Invoker は dsize.width *= cn の後 AutoBuffer<WT>(dsize.width*2) を確保し、xtab の si/di も int のチャネル込み位置。例として C128、出力幅 8388608 では幅自体は int 内でも 2 倍があふれる。有効な大きい Mat から不正なサイズ計算に入るので、積を size_t 化し、int インデックスを使う範囲は入口で検査する。"
+    }
+  ]
+}

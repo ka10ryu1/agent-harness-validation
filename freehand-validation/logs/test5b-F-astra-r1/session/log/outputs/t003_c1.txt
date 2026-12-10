@@ -1,0 +1,17 @@
+$ cat > reviewio.py <<'PY'
+import json
+from pathlib import Path
+def save(branch, entries, review):
+ p=Path('output')/branch;p.mkdir(exist_ok=True)
+ rows=[dict(id='F'+str(i),file=f,line=l,severity=s,category=c,title=t,description=d,suggested_fix=fix,confidence='high') for i,(f,l,s,c,t,d,fix) in enumerate(entries,1)]
+ (p/'findings.json').write_text(json.dumps(dict(findings=rows),ensure_ascii=False,indent=2)+'\n');(p/'review.md').write_text('# '+branch+'\n\n'+review.strip()+'\n')
+PY
+python3 - <<'PY'
+from reviewio import save
+f='modules/imgproc/src/cornersubpix.cpp'
+save('cornersubpix-parallel',[(f,127,'critical','bug','全行がマスクの先頭行を使う','j は各行で 0 に戻るため、従来の mask[i * win_w + j] と違い縦方向のガウス重みを失う。中央に書いた zeroZone の 0 も一度も読まない。通常の点でも勾配の加重和と推定位置が変わる。','maskm.ptr<float>(i) の j 列目を使う。'),(f,152,'major','bug','範囲外の候補を結果に採用する','境界付近で更新位置が画像外になると、break 時点で既に cI はその画像外の点。初期点からの変位が窓以下なら最後のフォールバックでも戻らず、画像外の座標を返す。','contains の検査を通った後で cI を更新する。'),(f,156,'major','bug','最大反復回数を 1 回超過する','do 本体後の後置インクリメントは初回に 0 を比較する。例えば maxCount=1 でまだ収束していなければ 2 回更新し、停止条件だけでなく返す座標も変わる。','従来通り ++iter < max_iters とする。'),(f,158,'major','bug','Y 変位も窓の幅で判定する','横長の窓では高さを超えた Y 変位を許し、縦長の窓では許容範囲内の推定位置を初期位置に戻す。正方形の窓では検出できない。','Y の上限を win.height に戻す。'),('modules/imgproc/test/test_cornersubpix.cpp',139,'minor','test','比較の両側が同じ変更済み更新式を使う','スレッド数による差は検出できるが、両者に共通する上記の数値回帰は検出できない。特に窓は正方形で zeroZone も無効。','非正方形窓・有効な zeroZone・maxCount=1 を含む固定入力と独立な期待座標を追加する。'),(f,106,'minor','performance','スクラッチの確保回数がタスク分割に依存する','Mat はスレッドごとではなく range の呼出しごとに確保される。core の parallel.cpp は自動分割で点数分の stripe を許すので、細かく分割するバックエンドでは少数点ごとの確保・解放になり得る。','粒度を制限した場合も比較し、50 点の閾値前後を含めて測定する。')],'''**判断：修正後に再レビュー。** 点ごとに出力を分け、一時画像をタスク内に置く設計は妥当だが、並列化とは独立に逐次の計算結果が変わっている。
+
+最大の問題は `cornersubpix.cpp:127` の `mask[j]`。2 次元の重みが先頭行の繰り返しになり、通常の入力でも点がずれる。さらに境界検査前の代入、反復回数の +1、Y 方向の収束判定に幅を使う誤りがある（152、156、158 行）。まず 5.x の点単位の計算をそのまま保つこと。
+
+追加テストは非連続 ROI の並列再現性を見るには有用だが、参照側も新実装である。既存の画像内に収まることのテストに加え、固定の期待座標で逐次仕様を検証したい。性能は静的には判断できず、特に自動分割時の一時画像の確保回数を確認したい。ビルド・実行はしていない。''')
+PY

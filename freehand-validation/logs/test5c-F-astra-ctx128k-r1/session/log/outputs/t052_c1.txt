@@ -1,0 +1,33 @@
+$ python3 wr.py 17 <<'EOF'
+q12 の修正を条件にマージ可。係数表の si/di はチャンネル数を掛けたオフセットで、ResizeArea_Invoker の一般分岐も c<cn で全成分を累積する。4チャンネル制限そのものは不要。ただし現キューのままでは新規に受理される入力にも行再利用の誤差が現れる。
+modules/imgproc/test/test_imgwarp.cpp|666|minor|test|各チャンネルを同じ resize で補間した参照は共有行の欠落を検出できない|64→31 の INTER_AREA では多チャンネル側も分割した単チャンネル側も q12 の共有行をゼロにする経路に入る。チャンネルの混線の検査にはなるが、数値の正しさを独立に確認するため、チャンネルごとに異なる非ゼロ定数を設定して出力でも値が保存されるケースを加えたい。
+EOF
+bash rd 18 | grep '^diff\|^@@'; sed -n '/^diff .*src\//,/^diff .*test\//p' d | head -560
+diff --git a/modules/core/src/arithm_expr.cpp b/modules/core/src/arithm_expr.cpp
+@@ -203,11 +203,15 @@ int absdiffResultDepth(int depth)
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+@@ -466,4 +466,81 @@ TEST(Core_EW_AddSub, saturation_s64_u64)
+diff --git a/modules/core/test/test_new_arithm_extensive.cpp b/modules/core/test/test_new_arithm_extensive.cpp
+@@ -40,6 +40,8 @@ static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==C
+diff --git a/modules/core/src/arithm_expr.cpp b/modules/core/src/arithm_expr.cpp
+index 4da9ec1..89b5fb4 100644
+--- a/modules/core/src/arithm_expr.cpp
++++ b/modules/core/src/arithm_expr.cpp
+@@ -203,11 +203,15 @@ int absdiffResultDepth(int depth)
+ }
+ 
+ // numpy-ish promotion of two KNOWN depths for the COMPUTE type (float dominates; the wider integer
+-// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
++// otherwise). Two integers of which one is 64-bit meet at promoteArith's integer type, as in numpy
++// (int64 + int32 -> int64, uint64 + uint32 -> uint64), so the op is not rounded through a double;
++// only uint64 with a signed integer, which no integer type holds, still promotes to 64F.
+ // This is cv::add's "wtype": the type both operands are brought to before the op runs.
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp

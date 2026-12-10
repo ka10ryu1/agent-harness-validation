@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 453,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "入力行の開始位置が step を無視する",
+      "description": "親画像を切り出した ROI や行末にパディングがある Mat では、2 行目以降の中心画素がずれます。近傍アクセスには sstep を使うため、上側の行を参照すると入力の先頭より前に達する場合もあります。",
+      "suggested_fix": "src.ptr(py) で各行を取得し、非連続 ROI とその clone の結果を比較してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 510,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "アンロールの第 4 画素を第 3 画素の座標で集計する",
+      "description": "ptr[9..11] は x+3 の色ですが、採択時の位置を x+2 として加算します。丸めた重心と次の窓が変わり、同じ入力でもスカラー経路と異なる色を返し得ます。",
+      "suggested_fix": "この項を x+3 に戻してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 348,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "一部重なる入出力では並列読み書きが競合する",
+      "description": "同一親画像を縦に 1 行ずらした同サイズの ROI は data が異なるため浅いコピーになります。level=0 では、別の行の作業者が近傍として読む画素を出力側が同時に書き換えられます。",
+      "suggested_fix": "共有または重複する入力領域を検出し、書き込み前に入力を保存してください。"
+    }
+  ]
+}

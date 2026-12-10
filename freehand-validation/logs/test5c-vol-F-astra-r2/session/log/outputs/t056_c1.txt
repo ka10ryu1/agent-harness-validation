@@ -1,0 +1,184 @@
+$ ./s 20 modules/imgproc/src/box_filter.simd.hpp 1010,1065; ./s 20 modules/imgproc/src/box_filter.simd.hpp 1284,1369; nl -ba /tmp/p | sed -n '336,347p'; cat /tmp/p | grep -A4 'inpaintNSLoad4('; grep -A4 -n 'void BaseRowColumnFilter::reset' /tmp/q20; git -C repo grep -n 'FilterEngine' q20-fused-box-filter -- modules/imgproc/src/deriv.cpp | head -30
+  1010	        public BaseColumnFilter
+  1011	{
+  1012	    ColumnSum( int _ksize, int _anchor, double _scale ) :
+  1013	        BaseColumnFilter(), ops(_scale)
+  1014	    {
+  1015	        ksize = _ksize;
+  1016	        anchor = _anchor;
+  1017	        sumCount = 0;
+  1018	    }
+  1019	
+  1020	    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+  1021	
+  1022	    virtual void operator()(const uchar** src, uchar* dst, int dststep, int count, int width) CV_OVERRIDE
+  1023	    {
+  1024	        CV_INSTRUMENT_REGION();
+  1025	
+  1026	        if( width != (int)sum.size() )
+  1027	        {
+  1028	            sum.resize(width);
+  1029	            sumCount = 0;
+  1030	        }
+  1031	
+  1032	        ST* SUM = &sum[0];
+  1033	        if( sumCount == 0 )
+  1034	        {
+  1035	            memset((void*)SUM, 0, width*sizeof(ST));
+  1036	            for( ; sumCount < ksize - 1; sumCount++, src++ )
+  1037	            {
+  1038	                const ST* Sp = (const ST*)src[0];
+  1039	                int i = ops.accumulate(SUM, Sp, width);
+  1040	                for( ; i < width; i++ )
+  1041	                    SUM[i] += Sp[i];
+  1042	            }
+  1043	        }
+  1044	        else
+  1045	        {
+  1046	            CV_Assert( sumCount == ksize-1 );
+  1047	            src += ksize-1;
+  1048	        }
+  1049	
+  1050	        for( ; count--; src++ )
+  1051	        {
+  1052	            const ST* Sp = (const ST*)src[0];
+  1053	            const ST* Sm = (const ST*)src[1-ksize];
+  1054	            T* D = (T*)dst;
+  1055	
+  1056	            int i = ops.vecRow(Sp, Sm, SUM, D, width);
+  1057	            ops.scalarRow(Sp, Sm, SUM, D, i, width);
+  1058	
+  1059	            dst += dststep;
+  1060	        }
+  1061	    }
+  1062	
+  1063	    ColumnSumOps<SCALE_T, ST, T> ops;
+  1064	    int sumCount;
+  1065	    std::vector<ST> sum;
+  1284	    cv::utils::BufferArea area, area2;
+  1285	    int* borderTab = 0;
+  1286	    uchar* buf = 0, *constBorder = 0;
+  1287	    uchar* border = 0, *inplaceSrc = 0, *inplaceDst = 0;
+  1288	    std::vector<ST*> bufPtr;
+  1289	    const uchar* src = _src.ptr();
+  1290	    uchar* dst = _dst.ptr();
+  1291	    Size wholeSize = wsz;
+  1292	    Rect roi = Rect(ofs, _src.size());
+  1293	    CV_Assert( roi.x >= 0 && roi.y >= 0 && roi.width >= 0 && roi.height >= 0 &&
+  1294	        roi.x + roi.width <= wholeSize.width &&
+  1295	        roi.y + roi.height <= wholeSize.height );
+  1296	
+  1297	    size_t srcStep = _src.step;
+  1298	    size_t dstStep = _dst.step;
+  1299	    int srcType = _src.type();
+  1300	    int cn = CV_MAT_CN(srcType);
+  1301	    int sesz = (int)getElemSize(srcType);
+  1302	    int besz = (int)getElemSize(sumType);
+  1303	    int kwidth = ksize.width;
+  1304	    int kheight = ksize.height;
+  1305	    int borderLength = std::max(kwidth - 1, 1);
+  1306	    int width = roi.width;
+  1307	    int height = roi.height;
+  1308	    int width1 = width + kwidth - 1;
+  1309	    int height1 = height + kheight - 1;
+  1310	    int xofs1 = std::min(roi.x, anchor.x);
+  1311	    int dx1 = std::max(anchor.x - roi.x, 0);
+  1312	    int dx2 = std::max(kwidth - anchor.x - 1 + roi.x + roi.width - wholeSize.width, 0);
+  1313	    int dy2 = std::max(kheight - anchor.y - 1 + roi.y + roi.height - wholeSize.height, 0);
+  1314	    int borderLeft = min(dx1, width)*cn;
+  1315	    int bufWidth = (width1+borderLeft+VEC_ALIGN);
+  1316	    int bufStep = bufWidth*besz;
+  1317	
+  1318	    src -= xofs1*sesz;
+  1319	    area.allocate(borderTab, borderLength*cn);
+  1320	    area.allocate(buf, bufWidth*(kheight+1)*besz);
+  1321	    area.allocate(constBorder, bufWidth*sesz);
+  1322	    area.commit();
+  1323	    area.zeroFill();
+  1324	
+  1325	    // compute border tables
+  1326	    if( dx1 > 0 || dx2 > 0 )
+  1327	    {
+  1328	        if( borderType != BORDER_CONSTANT )
+  1329	        {
+  1330	            int xofs1w = std::min(roi.x, anchor.x) - roi.x;
+  1331	            int wholeWidth = wholeSize.width;
+  1332	            int* btabx = borderTab;
+  1333	
+  1334	            for( i = 0; i < dx1; i++ )
+  1335	            {
+  1336	                int p0 = (borderInterpolate(i-dx1, wholeWidth, borderType) + xofs1w)*cn;
+  1337	                for( j = 0; j < cn; j++ )
+  1338	                    btabx[i*cn + j] = p0 + j;
+  1339	            }
+  1340	
+  1341	            for( i = 0; i < dx2; i++ )
+  1342	            {
+  1343	                int p0 = (borderInterpolate(wholeWidth+i, wholeWidth, borderType) + xofs1w)*cn;
+  1344	                for( j = 0; j < cn; j++ )
+  1345	                    btabx[(i + dx1)*cn + j] = p0 + j;
+  1346	            }
+  1347	        }
+  1348	    }
+  1349	
+  1350	
+  1351	    // In place, the bottom border rows are read after dst has overwritten them, so they come from
+  1352	    // a copy taken up front. The border table may point anywhere in the parent row, so copy whole rows.
+  1353	    const bool inplace = _src.data == _dst.data;
+  1354	    const int srcLeft = (roi.x - xofs1)*sesz;
+  1355	    const int snapStep = wholeSize.width*sesz;
+  1356	    area2.allocate(border, bufWidth*sesz);
+  1357	    area2.allocate(inplaceDst, bufWidth*sesz);
+  1358	    if( inplace && dy2 )
+  1359	        area2.allocate(inplaceSrc, dy2*snapStep);
+  1360	    area2.commit();
+  1361	    if( inplace && dy2 && borderType != BORDER_CONSTANT )
+  1362	    {
+  1363	        for( int idx=0; idx < dy2; ++idx )
+  1364	        {
+  1365	            int rc = height1-(dy2-idx);
+  1366	            int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+  1367	            memcpy(inplaceSrc + idx*snapStep, src + (srcY-roi.y)*(ptrdiff_t)srcStep - srcLeft, snapStep);
+  1368	        }
+  1369	    }
+   336	   }
+   337	}
+   338	
+   339	#if CV_SIMD128
+   340	static inline v_int32x4 inpaintLoadPixel3(const uchar* p, const uchar* pixelLoadEnd)
+   341	{
+   342	    return p < pixelLoadEnd ? v_reinterpret_as_s32(v_load_expand_q(p)) : v_int32x4(p[0], p[1], p[2], 0);
+   343	}
+   344	#endif
+   345	
+   346	struct InpaintDiskTable
+   347	{
+static inline v_int32x4 inpaintNSLoad4(const uchar* p) { return v_reinterpret_as_s32(v_load_expand_q(p)); }
+static inline v_int32x4 inpaintNSLoad4(const ushort* p) { return v_reinterpret_as_s32(v_load_expand(p)); }
+static inline v_float32x4 inpaintNSLoad4(const float* p) { return v_load(p); }
+static inline v_int32x4 inpaintNSAbsDiff(const v_int32x4& a, const v_int32x4& b) { return v_reinterpret_as_s32(v_absdiff(a, b)); }
+static inline v_float32x4 inpaintNSAbsDiff(const v_float32x4& a, const v_float32x4& b) { return v_absdiff(a, b); }
+static inline v_float32x4 inpaintNSSumToFloat(const v_int32x4& a, const v_int32x4& b) { return v_cvt_f32(v_add(a, b)); }
+static inline v_float32x4 inpaintNSSumToFloat(const v_float32x4& a, const v_float32x4& b) { return v_add(a, b); }
+--
+        const auto A = inpaintNSLoad4(o_k + l - 1);
+        const auto B = inpaintNSLoad4(o_k1 + l - 1);
+        const auto C = inpaintNSLoad4(o_k2 + l - 1);
+        const auto absAB = inpaintNSAbsDiff(A, B), absBC = inpaintNSAbsDiff(B, C);
+        v_float32x4 gx = v_select(kp1,
+                                   v_select(km1, inpaintNSSumToFloat(absAB, absBC), v_mul(inpaintNSToFloat(absAB), v_setall_f32(2.0f))),
+                                   v_select(km1, v_mul(inpaintNSToFloat(absBC), v_setall_f32(2.0f)), vzero));
+        const auto D = inpaintNSLoad4(o_k1 + l);
+        const auto F = inpaintNSLoad4(o_k1 + l - 2);
+        const auto absDB = inpaintNSAbsDiff(D, B), absBF = inpaintNSAbsDiff(B, F);
+        const v_float32x4 gy = v_select(lp1,
+                                         v_select(lm1, inpaintNSSumToFloat(absDB, absBF), v_mul(inpaintNSToFloat(absDB), v_setall_f32(2.0f))),
+                                         v_select(lm1, v_mul(inpaintNSToFloat(absBF), v_setall_f32(2.0f)), vzero));
+3092:+void BaseRowColumnFilter::reset() {}
+3093-+
+3094- BaseFilter::BaseFilter() : ksize(-1, -1), anchor(-1, -1) {}
+3095- BaseFilter::~BaseFilter() {}
+3096- void BaseFilter::reset() {}
+q20-fused-box-filter:modules/imgproc/src/deriv.cpp:175:cv::Ptr<cv::FilterEngine> cv::createDerivFilter(int srcType, int dstType,
+q20-fused-box-filter:modules/imgproc/src/deriv.cpp:694:        Ptr<FilterEngine> fx = createSeparableLinearFilter(stype,
+q20-fused-box-filter:modules/imgproc/src/deriv.cpp:696:        Ptr<FilterEngine> fy = createSeparableLinearFilter(stype,

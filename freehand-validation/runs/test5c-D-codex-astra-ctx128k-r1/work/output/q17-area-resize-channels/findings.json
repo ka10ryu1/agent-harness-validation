@@ -1,0 +1,37 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/resize.cpp",
+      "line": 3430,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "5 チャネル以上を q12 の壊れた行再利用経路に通す",
+      "description": "非整数比の縦縮小で隣の出力行と入力行を共有すると、2814–2818 行目で横和をゼロクリアしてから再計算を省略します。例えば全画素が同じ非ゼロ値の 5 チャネル画像を 64×64 から 31×31 に縮小しても、共有行の寄与が消え、定数になりません。以前この経路はこの入力を拒否していました。",
+      "suggested_fix": "q12 で横和の初期化をキャッシュミス時に限定してから、この制限を解除してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/test/test_imgwarp.cpp",
+      "line": 666,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "期待値も同じ行再利用の不具合を含む",
+      "description": "64×64 から 31×31 の単チャネルの参照計算も ResizeArea_Invoker を通り、同じ位置で同じ寄与を落とします。チャネル間の取り違えは検出できますが、この比較が通っても面積平均が正しいことは確認できません。",
+      "suggested_fix": "チャネルごとに異なる定数を入れ、縮小後の各チャネルがその値を保つことを直接検証してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/resize.cpp",
+      "line": 2797,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "チャネル込みの作業領域サイズを int で 2 倍している",
+      "description": "新たに許可した 128 チャネルでは、出力幅 8,388,608 だけで dsize.width は 2^30 となり、バッファ長 dsize.width*2 は int で表現できません。高さ 1、入力幅が出力より 1 画素大きい CV_8U でもこの非整数比経路に到達でき、符号付きオーバーフローが生じます。",
+      "suggested_fix": "チャネル込みの幅・作業領域長・係数表のオフセットをチェック付きの広い型で計算するか、int で安全に処理できる範囲を明示的に検査してください。"
+    }
+  ]
+}

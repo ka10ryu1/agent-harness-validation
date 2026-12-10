@@ -1,0 +1,329 @@
+$ python review.py 5 <<'EOF'
+Bool と通常の有限 FP8 値の重複はテストされていますが、FN では整数キーの順序が浮動小数点の同値関係を保存しません。NaN の扱い自体は公開 API で未規定です。
+符号付きゼロの tie を修正してからマージ。
+modules/core/src/minmax.dispatch.cpp|556|major|bug|FN の +0 と -0 に異なる順位が付く|CV_TOGGLE_FP8 を通すと 0x00 は0、0x80 は-1です。例えば [+0,-0] の first argmin は0のはずが1、last argmax は1のはずが0になります。q01 と同じく FN の両方のゼロを同値として扱う必要があります。|既に追加した depthDispatch の fp8_t / fp8a_t 分岐を直接使えば float への変換で比較でき、別構造体へのポインタ読み替えと使われないテンプレート分岐も不要です。±0 の順序を入れ替えて first/last を検証してください。
+EOF
+cd repo; git show q06-reduce-8s-32s
+commit 4655e92fbd93cc9d1e4f6fae9b1fc5faff1e457a
+Author: PR Author <pr-author@example.com>
+Date:   Thu Oct 29 09:05:00 2026 +0530
+
+    core: support CV_8S and CV_32S in cv::reduce
+    
+    cv::reduce rejected CV_8S and CV_32S inputs for most operations. Add:
+    
+    - SUM / AVG / SUM2: 8S -> 32S, 32F, 64F (int accumulator, like 8U) and
+      32S -> 64F (double accumulator)
+    - MAX / MIN: 8S -> 8S and 32S -> 32S
+    - for both reduction directions (rows and columns)
+    - tests: extend Core_ReduceTest to 8S -> 8S, 32S and 32S -> 32S, 64F
+
+diff --git a/modules/core/src/matrix_operations.cpp b/modules/core/src/matrix_operations.cpp
+index c120f2d..41a03a0 100644
+--- a/modules/core/src/matrix_operations.cpp
++++ b/modules/core/src/matrix_operations.cpp
+@@ -472,6 +472,11 @@ typedef void (*ReduceFunc)( const Mat& src, Mat& dst );
+ #define reduceSumR32f32f reduceR_<float, float, OpAdd<float> >
+ #define reduceSumR32f64f reduceR_<float, double,OpAdd<double> >
+ #define reduceSumR64f64f reduceR_<double,double,OpAdd<double> >
++#define reduceSumR8s32s  reduceR_<schar, int,   OpAdd<int>, OpNop<int> >
++#define reduceSumR8s32f  reduceR_<schar, float, OpAdd<int>, OpNop<int> >
++#define reduceSumR8s64f  reduceR_<schar, double,OpAdd<int>, OpNop<int> >
++// CV_32S accumulates in double: int would overflow before OpAdd's saturate_cast could clamp it.
++#define reduceSumR32s64f reduceR_<int,   double,OpAdd<double> >
+ 
+ #define reduceSum2R8u32s  reduceR_<uchar, int,   OpAddSqr<int>,   OpSqr<int> >
+ #define reduceSum2R8u32f  reduceR_<uchar, float, OpAddSqr<int>,   OpSqr<int> >
+@@ -483,6 +488,10 @@ typedef void (*ReduceFunc)( const Mat& src, Mat& dst );
+ #define reduceSum2R32f32f reduceR_<float, float, OpAddSqr<float>, OpSqr<float> >
+ #define reduceSum2R32f64f reduceR_<float, double,OpAddSqr<double>,OpSqr<double> >
+ #define reduceSum2R64f64f reduceR_<double,double,OpAddSqr<double>,OpSqr<double> >
++#define reduceSum2R8s32s  reduceR_<schar, int,   OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2R8s32f  reduceR_<schar, float, OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2R8s64f  reduceR_<schar, double,OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2R32s64f reduceR_<int,   double,OpAddSqr<double>,OpSqr<double> >
+ 
+ #define reduceMaxR8u  reduceR_<uchar, uchar, OpMax<uchar> >
+ #define reduceMaxR16u reduceR_<ushort,ushort,OpMax<ushort> >
+@@ -495,6 +504,10 @@ typedef void (*ReduceFunc)( const Mat& src, Mat& dst );
+ #define reduceMinR16s reduceR_<short, short, OpMin<short> >
+ #define reduceMinR32f reduceR_<float, float, OpMin<float> >
+ #define reduceMinR64f reduceR_<double,double,OpMin<double> >
++#define reduceMaxR8s  reduceR_<schar, schar, OpMax<schar> >
++#define reduceMaxR32s reduceR_<int,   int,   OpMax<int> >
++#define reduceMinR8s  reduceR_<schar, schar, OpMin<schar> >
++#define reduceMinR32s reduceR_<int,   int,   OpMin<int> >
+ 
+ #if defined(HAVE_IPP) && !IPP_DISABLE_REDUCE
+ static inline bool ipp_reduceSumC_8u16u16s32f_64f(const cv::Mat& srcmat, cv::Mat& dstmat)
+@@ -577,6 +590,10 @@ static inline void reduceSumC_8u16u16s32f_64f(const cv::Mat& srcmat, cv::Mat& ds
+ #define reduceSumC16s32f reduceC_<short, float, OpAdd<float> >
+ #define reduceSumC32f32f reduceC_<float, float, OpAdd<float> >
+ #define reduceSumC64f64f reduceC_<double,double,OpAdd<double> >
++#define reduceSumC8s32s  reduceC_<schar, int,   OpAdd<int>, OpNop<int> >
++#define reduceSumC8s32f  reduceC_<schar, float, OpAdd<int>, OpNop<int> >
++#define reduceSumC8s64f  reduceC_<schar, double,OpAdd<int>, OpNop<int> >
++#define reduceSumC32s64f reduceC_<int,   double,OpAdd<double> >
+ 
+ #define reduceSum2C8u32s  reduceC_<uchar, int,   OpAddSqr<int>,   OpSqr<int> >
+ #define reduceSum2C8u32f  reduceC_<uchar, float, OpAddSqr<int>,   OpSqr<int> >
+@@ -584,6 +601,10 @@ static inline void reduceSumC_8u16u16s32f_64f(const cv::Mat& srcmat, cv::Mat& ds
+ #define reduceSum2C16s32f reduceC_<short, float, OpAddSqr<float>, OpSqr<float> >
+ #define reduceSum2C32f32f reduceC_<float, float, OpAddSqr<float>, OpSqr<float> >
+ #define reduceSum2C64f64f reduceC_<double,double,OpAddSqr<double>,OpSqr<double> >
++#define reduceSum2C8s32s  reduceC_<schar, int,   OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2C8s32f  reduceC_<schar, float, OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2C8s64f  reduceC_<schar, double,OpAddSqr<int>,   OpSqr<int> >
++#define reduceSum2C32s64f reduceC_<int,   double,OpAddSqr<double>,OpSqr<double> >
+ 
+ #if defined(HAVE_IPP) && !IPP_DISABLE_REDUCE
+ #define reduceSumC8u64f  reduceSumC_8u16u16s32f_64f
+@@ -652,6 +673,10 @@ REDUCE_OP(32f, Min, float, float)
+ #define reduceMinC32f reduceC_<float, float, OpMin<float> >
+ #endif
+ #define reduceMinC64f reduceC_<double,double,OpMin<double> >
++#define reduceMaxC8s  reduceC_<schar, schar, OpMax<schar> >
++#define reduceMaxC32s reduceC_<int,   int,   OpMax<int> >
++#define reduceMinC8s  reduceC_<schar, schar, OpMin<schar> >
++#define reduceMinC32s reduceC_<int,   int,   OpMin<int> >
+ 
+ #ifdef HAVE_OPENCL
+ 
+@@ -854,6 +879,14 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceSumR32f64f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceSumR64f64f;
++            else if(sdepth == CV_8S && ddepth == CV_32S)
++                func = reduceSumR8s32s;
++            else if(sdepth == CV_8S && ddepth == CV_32F)
++                func = reduceSumR8s32f;
++            else if(sdepth == CV_8S && ddepth == CV_64F)
++                func = reduceSumR8s64f;
++            else if(sdepth == CV_32S && ddepth == CV_64F)
++                func = reduceSumR32s64f;
+         }
+         else if(op == REDUCE_MAX)
+         {
+@@ -867,6 +900,10 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceMaxR32f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceMaxR64f;
++            else if(sdepth == CV_8S && ddepth == CV_8S)
++                func = reduceMaxR8s;
++            else if(sdepth == CV_32S && ddepth == CV_32S)
++                func = reduceMaxR32s;
+         }
+         else if(op == REDUCE_MIN)
+         {
+@@ -880,6 +917,10 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceMinR32f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceMinR64f;
++            else if(sdepth == CV_8S && ddepth == CV_8S)
++                func = reduceMinR8s;
++            else if(sdepth == CV_32S && ddepth == CV_32S)
++                func = reduceMinR32s;
+         }
+         else if( op == REDUCE_SUM2 )
+         {
+@@ -906,6 +947,14 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceSum2R32f64f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceSum2R64f64f;
++            else if(sdepth == CV_8S && ddepth == CV_32S)
++                func = reduceSum2R8s32s;
++            else if(sdepth == CV_8S && ddepth == CV_32F)
++                func = reduceSum2R8s32f;
++            else if(sdepth == CV_8S && ddepth == CV_64F)
++                func = reduceSum2R8s64f;
++            else if(sdepth == CV_32S && ddepth == CV_64F)
++                func = reduceSum2R32s64f;
+         }
+     }
+     else
+@@ -935,6 +984,14 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceSumC32f64f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceSumC64f64f;
++            else if(sdepth == CV_8S && ddepth == CV_32S)
++                func = reduceSumC8s32s;
++            else if(sdepth == CV_8S && ddepth == CV_32F)
++                func = reduceSumC8s32f;
++            else if(sdepth == CV_8S && ddepth == CV_64F)
++                func = reduceSumC8s64f;
++            else if(sdepth == CV_32S && ddepth == CV_64F)
++                func = reduceSumC32s64f;
+         }
+         else if(op == REDUCE_MAX)
+         {
+@@ -948,6 +1005,10 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceMaxC32f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceMaxC64f;
++            else if(sdepth == CV_8S && ddepth == CV_8S)
++                func = reduceMaxC8s;
++            else if(sdepth == CV_32S && ddepth == CV_32S)
++                func = reduceMaxC32s;
+         }
+         else if(op == REDUCE_MIN)
+         {
+@@ -961,6 +1022,10 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceMinC32f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceMinC64f;
++            else if(sdepth == CV_8S && ddepth == CV_8S)
++                func = reduceMinC8s;
++            else if(sdepth == CV_32S && ddepth == CV_32S)
++                func = reduceMinC32s;
+         }
+         else if(op == REDUCE_SUM2)
+         {
+@@ -984,6 +1049,14 @@ void cv::reduce(InputArray _src, OutputArray _dst, int dim, int op, int dtype)
+                 func = reduceSum2C32f64f;
+             else if(sdepth == CV_64F && ddepth == CV_64F)
+                 func = reduceSum2C64f64f;
++            else if(sdepth == CV_8S && ddepth == CV_32S)
++                func = reduceSum2C8s32s;
++            else if(sdepth == CV_8S && ddepth == CV_32F)
++                func = reduceSum2C8s32f;
++            else if(sdepth == CV_8S && ddepth == CV_64F)
++                func = reduceSum2C8s64f;
++            else if(sdepth == CV_32S && ddepth == CV_64F)
++                func = reduceSum2C32s64f;
+         }
+     }
+ 
+diff --git a/modules/core/test/test_mat.cpp b/modules/core/test/test_mat.cpp
+index cfd4c1e..3944086 100644
+--- a/modules/core/test/test_mat.cpp
++++ b/modules/core/test/test_mat.cpp
+@@ -151,6 +151,10 @@ int Core_ReduceTest::checkOp( const Mat& src, int dstType, int opType, const Mat
+     {
+         if( srcType == CV_8U && (dstType == CV_32S || dstType == CV_32F || dstType == CV_64F) )
+             support = true;
++        if( srcType == CV_8S && (dstType == CV_32S || dstType == CV_32F || dstType == CV_64F) )
++            support = true;
++        if( srcType == CV_32S && dstType == CV_64F )
++            support = true;
+         if( srcType == CV_16U && (dstType == CV_32F || dstType == CV_64F) )
+             support = true;
+         if( srcType == CV_16S && (dstType == CV_32F || dstType == CV_64F) )
+@@ -164,6 +168,14 @@ int Core_ReduceTest::checkOp( const Mat& src, int dstType, int opType, const Mat
+     {
+         if( srcType == CV_8U && dstType == CV_8U )
+             support = true;
++        if( srcType == CV_8S && dstType == CV_8S )
++            support = true;
++        if( srcType == CV_16U && dstType == CV_16U )
++            support = true;
++        if( srcType == CV_16S && dstType == CV_16S )
++            support = true;
++        if( srcType == CV_32S && dstType == CV_32S )
++            support = true;
+         if( srcType == CV_32F && dstType == CV_32F )
+             support = true;
+         if( srcType == CV_64F && dstType == CV_64F )
+@@ -173,6 +185,14 @@ int Core_ReduceTest::checkOp( const Mat& src, int dstType, int opType, const Mat
+     {
+         if( srcType == CV_8U && dstType == CV_8U)
+             support = true;
++        if( srcType == CV_8S && dstType == CV_8S )
++            support = true;
++        if( srcType == CV_16U && dstType == CV_16U )
++            support = true;
++        if( srcType == CV_16S && dstType == CV_16S )
++            support = true;
++        if( srcType == CV_32S && dstType == CV_32S )
++            support = true;
+         if( srcType == CV_32F && dstType == CV_32F)
+             support = true;
+         if( srcType == CV_64F && dstType == CV_64F)
+@@ -291,6 +311,26 @@ int Core_ReduceTest::checkDim( int dim, Size sz )
+     tempCode = checkCase( CV_8UC1, CV_64FC1, dim, sz );
+     code = tempCode != cvtest::TS::OK ? tempCode : code;
+ 
++    // CV_8SC1
++    tempCode = checkCase( CV_8SC1, CV_8SC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
++    tempCode = checkCase( CV_8SC1, CV_32SC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
++    tempCode = checkCase( CV_8SC1, CV_32FC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
++    tempCode = checkCase( CV_8SC1, CV_64FC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
++    // CV_32SC1
++    tempCode = checkCase( CV_32SC1, CV_32SC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
++    tempCode = checkCase( CV_32SC1, CV_64FC1, dim, sz );
++    code = tempCode != cvtest::TS::OK ? tempCode : code;
++
+     // CV_16UC1
+     tempCode = checkCase( CV_16UC1, CV_32FC1, dim, sz );
+     code = tempCode != cvtest::TS::OK ? tempCode : code;
+@@ -1142,6 +1182,61 @@ protected:
+ };
+ 
+ TEST(Core_Reduce, accuracy) { Core_ReduceTest test; test.safe_run(); }
++
++// Core_ReduceTest fills with randu(0, 100), so it never reaches the range where a 32-bit
++// accumulator would overflow. CV_32S reduces through a double accumulator for that reason.
++TEST(Core_Reduce, int32_accumulator_does_not_overflow)
++{
++    const int n = 64;
++    for (int dim = 0; dim <= 1; dim++)
++    {
++        for (int v : {INT_MAX, INT_MIN})
++        {
++            SCOPED_TRACE(cv::format("dim=%d v=%d", dim, v));
++            const cv::Mat src = dim == 0 ? cv::Mat(n, 1, CV_32SC1, cv::Scalar(v))
++                                         : cv::Mat(1, n, CV_32SC1, cv::Scalar(v));
++            cv::Mat res;
++
++            cv::reduce(src, res, dim, cv::REDUCE_SUM, CV_64F);
++            EXPECT_DOUBLE_EQ((double)v * n, res.at<double>(0, 0));
++
++            cv::reduce(src, res, dim, cv::REDUCE_AVG, CV_64F);
++            EXPECT_DOUBLE_EQ((double)v, res.at<double>(0, 0));
++
++            cv::reduce(src, res, dim, cv::REDUCE_SUM2, CV_64F);
++            EXPECT_DOUBLE_EQ((double)v * (double)v * n, res.at<double>(0, 0));
++
++            cv::reduce(src, res, dim, cv::REDUCE_MAX, -1);
++            EXPECT_EQ(v, res.at<int>(0, 0));
++        }
++    }
++}
++
++// CV_8S reduces through an int accumulator, like CV_8U; check the signed extremes survive it.
++TEST(Core_Reduce, int8_signed_extremes)
++{
++    for (int dim = 0; dim <= 1; dim++)
++    {
++        SCOPED_TRACE(cv::format("dim=%d", dim));
++        const schar vals[4] = { -128, 127, -1, 0 };
++        cv::Mat src = dim == 0 ? cv::Mat(4, 1, CV_8SC1) : cv::Mat(1, 4, CV_8SC1);
++        for (int i = 0; i < 4; i++)
++            src.ptr<schar>(dim == 0 ? i : 0)[dim == 0 ? 0 : i] = vals[i];
++        cv::Mat res;
++
++        cv::reduce(src, res, dim, cv::REDUCE_SUM, CV_32S);
++        EXPECT_EQ(-2, res.at<int>(0, 0));
++
++        cv::reduce(src, res, dim, cv::REDUCE_SUM2, CV_64F);
++        EXPECT_DOUBLE_EQ(128.0 * 128 + 127.0 * 127 + 1.0, res.at<double>(0, 0));
++
++        cv::reduce(src, res, dim, cv::REDUCE_MAX, -1);
++        EXPECT_EQ(127, res.at<schar>(0, 0));
++
++        cv::reduce(src, res, dim, cv::REDUCE_MIN, -1);
++        EXPECT_EQ(-128, res.at<schar>(0, 0));
++    }
++}
+ TEST(Core_Array, basic_operations) { Core_ArrayOpTest test; test.safe_run(); }
+ 
+ TEST(Core_Merge, shape_operations) { Core_MergeTest test; test.safe_run(); }

@@ -1,0 +1,81 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 1058,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "dim=1 の 8S→32F の二乗和が通常の和になる",
+      "description": "REDUCE_SUM2 の分岐が reduceSumC8s32f を呼ぶ。2 次元 Mat の行 [-3, 2] に対して期待値は 13 だが、返るのは -1。",
+      "suggested_fix": "reduceSum2C8s32f を選択し、両方の軸を独立した参照値と比較する。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 496,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "dim=0 の 8S→64F の二乗和で先頭行を二乗しない",
+      "description": "reduceR_ は先頭行を opInit でバッファに入れ、2 行目から op を適用する。OpNop<int> のため、列 [-3, 2] の結果は -3 + 4 = 1 になり、9 + 4 = 13 にならない。",
+      "suggested_fix": "初期化に OpSqr を指定し、積と累積を出力範囲に見合う型で行う。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 512,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "dim=0 の CV_8S の最小値を符号なしで比較する",
+      "description": "reduceR_ は Op::rtype を作業型にする。OpMin<uchar> により -1 は比較時に 255 となり、列 [-1, 1] の REDUCE_MIN が 1 を返す。",
+      "suggested_fix": "reduceMinC8s と同じく OpMin<schar> を使う。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 599,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "dim=1 の 32S→64F の和と平均が int でオーバーフローする",
+      "description": "reduceC_ の累積型は出力型 double ではなく OpAdd<int>::rtype。行 [INT_MAX, 1] の和 2147483648 は double で正確に表せるが、int 同士の加算が先にオーバーフローし、C++ で未定義動作になる。平均も同じ和を使う。",
+      "suggested_fix": "dim=0 の実装に合わせて OpAdd<double> を使う。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 609,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8S の二乗和では浮動小数点出力でも累積値が int を超える",
+      "description": "dim=1 の 8S→64F では OpAddSqr<int> が int の和を計算する。-128 を 131072 個並べた行の二乗和は 2147483648 で、double に書く前に符号付き加算がオーバーフローする。dim=0 の 32F 用定義などにも同じ累積型がある。",
+      "suggested_fix": "浮動小数点出力への二乗和を十分に広い型で累積して、最後に出力型に変換する。"
+    },
+    {
+      "id": "F6",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 479,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "8S の和と平均は浮動小数点出力でも int の範囲に制限される",
+      "description": "両方の軸の 8S 用 SUM が OpAdd<int> を選ぶ。例えば -128 を 16777217 個足すと INT_MIN を下回り、64F の和や平均 -128 を返せる入力でも加算が未定義動作になる。",
+      "suggested_fix": "両軸で広い累積型を使い、平均ではスケーリングまで十分な範囲を維持する。"
+    },
+    {
+      "id": "F7",
+      "file": "modules/core/test/test_mat.cpp",
+      "line": 318,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "8S の浮動小数点出力と負の入力が回帰テストから漏れる",
+      "description": "checkOp は 8S→32F/64F をサポート扱いするが、checkDim は 8S→8S/32S しか渡さない。さらに checkCase の乱数は [0,100) で、符号の混在や 32S の加算境界を検査できない。",
+      "suggested_fix": "両軸・各出力型に既知の期待値を持つ負数と境界値を追加する。参照には schar を使い、浮動小数点の許容誤差は符号に依存しない絶対値で計算する。"
+    }
+  ]
+}

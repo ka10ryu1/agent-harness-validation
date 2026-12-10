@@ -1,0 +1,162 @@
+$ grep -A5 -n 'v_load_expand_q(const uchar\|v_load_expand_q(const _Tp\|v_load_expand_q(const _Tp' repo/modules/core/include/opencv2/core/hal/intrin_{sse,neon,wasm,vsx}.hpp; nl -ba /tmp/p | sed -n '242,275p;663,759p'; grep -n 'INSTANTIATE_TEST_CASE_P.*Values(CV' repo/modules/photo/test/test_inpaint.cpp; grep -n 'v_load_expand_q' repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp | head
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp:1961:    inline _Tpvec v_load_expand_q(const _Tp* ptr)                  \
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp-1962-    {                                                              \
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp-1963-        typedef int CV_DECL_ALIGNED(1) unaligned_int;              \
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp-1964-        __m128i a = _mm_cvtsi32_si128(*(const unaligned_int*)ptr); \
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp-1965-        return _Tpvec(intrin(a));                                  \
+repo/modules/core/include/opencv2/core/hal/intrin_sse.hpp-1966-    }
+--
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp:2047:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp-2048-{
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp-2049-    typedef unsigned int CV_DECL_ALIGNED(1) unaligned_uint;
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp-2050-    uint8x8_t v0 = vcreate_u8(*(unaligned_uint*)ptr);
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp-2051-    uint16x4_t v1 = vget_low_u16(vmovl_u8(v0));
+repo/modules/core/include/opencv2/core/hal/intrin_neon.hpp-2052-    return v_uint32x4(vmovl_u16(v1));
+--
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp:1870:inline _Tpvec v_load_expand_q(const _Tp* ptr)               \
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp-1871-{                                                           \
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp-1872-    using lane_t =  typename _Tpvec::lane_type;             \
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp-1873-    alignas(16) lane_t tmp[_Tpvec::nlanes];                 \
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp-1874-    for(int i = 0; i < _Tpvec::nlanes; i++)                 \
+repo/modules/core/include/opencv2/core/hal/intrin_wasm.hpp-1875-        tmp[i] = static_cast<lane_t>(ptr[i]);               \
+--
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp:389:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp-390-{
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp-391-    // Zero-extend the extra 24B instead of unpacking. Usually faster in small kernel
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp-392-    // Likewise note, value is zero extended and upper 4 bytes are zero'ed.
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp-393-    vec_uchar16 pmu = {8, 12, 12, 12, 9, 12, 12, 12, 10, 12, 12, 12, 11, 12, 12, 12};
+repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp-394-    vec_uchar16 out;
+   242	#if !CV_SIMD128_64F
+   243	static float FastMarching_solve(int i1,int j1,int i2,int j2, const Mat &f, const Mat &t)
+   244	{
+   245	    double sol, a11, a22, m12;
+   246	    a11=t.at<float>(i1,j1);
+   247	    a22=t.at<float>(i2,j2);
+   248	    m12=MIN(a11,a22);
+   249	
+   250	    if( f.at<uchar>(i1,j1) != INSIDE )
+   251	        if( f.at<uchar>(i2,j2) != INSIDE )
+   252	            if( fabs(a11-a22) >= 1.0 )
+   253	                sol = 1+m12;
+   254	            else
+   255	                sol = (a11+a22+sqrt((double)(2-(a11-a22)*(a11-a22))))*0.5;
+   256	        else
+   257	            sol = 1+a11;
+   258	    else if( f.at<uchar>(i2,j2) != INSIDE )
+   259	        sol = 1+a22;
+   260	    else
+   261	        sol = 1+m12;
+   262	
+   263	    return (float)sol;
+   264	}
+   265	#else
+   266	static inline v_float64x2 inpaintFastMarchingSolve2(const v_float64x2& a11, const v_float64x2& a22, const v_float64x2& known11, const v_float64x2& known22)
+   267	{
+   268	    const v_float64x2 one = v_setall_f64(1.), diff = v_sub(a11, a22), onePlusMin = v_add(one, v_min(a11, a22));
+   269	    const v_float64x2 sqrtSol = v_mul(v_add(v_add(a11, a22), v_sqrt(v_sub(v_setall_f64(2.), v_mul(diff, diff)))), v_setall_f64(0.5));
+   270	    return v_select(known11, v_select(known22, v_select(v_ge(v_abs(diff), one), onePlusMin, sqrtSol), v_add(one, a11)), v_select(known22, v_add(one, a22), onePlusMin));
+   271	}
+   272	#endif
+   273	
+   274	static inline float inpaintFastMarchingMin4(const Mat &f, const Mat &t, int i, int j)
+   275	{
+   663	static inline v_int32x4 inpaintNSAbsDiff(const v_int32x4& a, const v_int32x4& b) { return v_reinterpret_as_s32(v_absdiff(a, b)); }
+   664	static inline v_float32x4 inpaintNSAbsDiff(const v_float32x4& a, const v_float32x4& b) { return v_absdiff(a, b); }
+   665	static inline v_float32x4 inpaintNSSumToFloat(const v_int32x4& a, const v_int32x4& b) { return v_cvt_f32(v_add(a, b)); }
+   666	static inline v_float32x4 inpaintNSSumToFloat(const v_float32x4& a, const v_float32x4& b) { return v_add(a, b); }
+   667	static inline v_float32x4 inpaintNSToFloat(const v_int32x4& a) { return v_cvt_f32(a); }
+   668	static inline v_float32x4 inpaintNSToFloat(const v_float32x4& a) { return a; }
+   669	static inline v_float32x4 inpaintNSKnownMask4(const uchar* p)
+   670	{
+   671	    return v_reinterpret_as_f32(v_ne(v_load_expand_q(p), v_setall_u32(INSIDE)));
+   672	}
+   673	
+   674	static inline v_float32x4 inpaintDivSqrt(const v_float32x4& num, const v_float32x4& len2)
+   675	{
+   676	#if CV_NEON && !CV_SIMD128_64F
+   677	    float n[4], d[4];
+   678	    v_store(n, num); v_store(d, len2);
+   679	    for (int k = 0; k < 4; k++)
+   680	        n[k] = (float)(n[k]/sqrt(d[k]));
+   681	    return v_load(n);
+   682	#else
+   683	    return v_div(num, v_sqrt(len2));
+   684	#endif
+   685	}
+   686	
+   687	template <typename data_type>
+   688	static int inpaintNSRowWeights(const uchar* fk, const uchar* fkm1, const uchar* fkp1,
+   689	                         const data_type* o_k2, const data_type* o_k1, const data_type* o_k,
+   690	                         const float* drow, int i, int k, int j, int lbeg, int lend, float dirThreshold, float* w)
+   691	{
+   692	    const v_int32x4 laneIdx(0, 1, 2, 3);
+   693	    const float ry = (float)(i-k);
+   694	    const v_float32x4 vry = v_setall_f32(ry), vRySq = v_mul(vry, vry);
+   695	    const v_float32x4 vzero = v_setall_f32(0.f), vthr = v_setall_f32(dirThreshold), vsmall = v_setall_f32(0.000001f);
+   696	    const int nlanes = VTraits<v_float32x4>::vlanes();
+   697	    int l = lbeg;
+   698	    for (; l <= lend - nlanes + 1; l += nlanes)
+   699	    {
+   700	        const v_float32x4 kp1 = inpaintNSKnownMask4(fkp1 + l), km1 = inpaintNSKnownMask4(fkm1 + l);
+   701	        const v_float32x4 lp1 = inpaintNSKnownMask4(fk + l + 1), lm1 = inpaintNSKnownMask4(fk + l - 1);
+   702	        const auto A = inpaintNSLoad4(o_k + l - 1);
+   703	        const auto B = inpaintNSLoad4(o_k1 + l - 1);
+   704	        const auto C = inpaintNSLoad4(o_k2 + l - 1);
+   705	        const auto absAB = inpaintNSAbsDiff(A, B), absBC = inpaintNSAbsDiff(B, C);
+   706	        v_float32x4 gx = v_select(kp1,
+   707	                                   v_select(km1, inpaintNSSumToFloat(absAB, absBC), v_mul(inpaintNSToFloat(absAB), v_setall_f32(2.0f))),
+   708	                                   v_select(km1, v_mul(inpaintNSToFloat(absBC), v_setall_f32(2.0f)), vzero));
+   709	        const auto D = inpaintNSLoad4(o_k1 + l);
+   710	        const auto F = inpaintNSLoad4(o_k1 + l - 2);
+   711	        const auto absDB = inpaintNSAbsDiff(D, B), absBF = inpaintNSAbsDiff(B, F);
+   712	        const v_float32x4 gy = v_select(lp1,
+   713	                                         v_select(lm1, inpaintNSSumToFloat(absDB, absBF), v_mul(inpaintNSToFloat(absDB), v_setall_f32(2.0f))),
+   714	                                         v_select(lm1, v_mul(inpaintNSToFloat(absBF), v_setall_f32(2.0f)), vzero));
+   715	        gx = v_xor(gx, v_setall_f32(-0.f));
+   716	        const v_float32x4 rx = v_cvt_f32(v_sub(v_setall_s32(j - l), laneIdx));
+   717	        v_float32x4 dir = v_add(v_mul(rx, gx), v_mul(vry, gy));
+   718	        const v_float32x4 rLen2 = v_add(v_mul(rx, rx), vRySq);
+   719	        const v_float32x4 gradLen2 = v_add(v_mul(gx, gx), v_mul(gy, gy));
+   720	        const v_float32x4 smallMask = v_le(v_abs(dir), vthr);
+   721	        const v_float32x4 safeLen2 = v_select(smallMask, v_setall_f32(1.f), v_mul(rLen2, gradLen2));
+   722	        const v_float32x4 dirNorm = v_abs(inpaintDivSqrt(dir, safeLen2));
+   723	        dir = v_select(smallMask, vsmall, dirNorm);
+   724	        v_store(w + (l - lbeg), v_mul(v_load(drow + (l - j)), dir));
+   725	    }
+   726	    return l;
+   727	}
+   728	#endif
+   729	
+   730	template <typename data_type, int cn>
+   731	static void inpaintNSPixel(const Mat &f, Mat &out, const InpaintDiskTable &diskTab, int i, int j,
+   732	                           float dirThreshold, float *weightBuf)
+   733	{
+   734	   const int range = diskTab.range;
+   735	   const int kbeg = std::max(i-range, 1), kend = std::min(i+range, f.rows-2);
+   736	   float Ia[cn], s[cn];
+   737	   for (int c = 0; c < cn; c++) { Ia[c] = 0; s[c] = 1.0e-20f; }
+   738	   for (int k=kbeg; k<=kend; k++) {
+   739	      int km=k-1+(k==1),kp=k-1-(k==f.rows-2);
+   740	      int rowHalfWidth = diskTab.halfWidth[k-i+range];
+   741	      int lbeg = std::max(j-rowHalfWidth, 1), lend = std::min(j+rowHalfWidth, f.cols-2);
+   742	      const float* drow = diskTab.dstRow(k-i);
+   743	      const uchar* fk = f.ptr<uchar>(k);
+   744	      const uchar* fkm1 = f.ptr<uchar>(k-1);
+   745	      const uchar* fkp1 = f.ptr<uchar>(k+1);
+   746	      const data_type* o_km = out.ptr<data_type>(km);
+   747	      const data_type* o_kp = out.ptr<data_type>(kp);
+   748	      const data_type* o_kp1 = out.ptr<data_type>(kp+1);
+   749	      const data_type* o_km1 = out.ptr<data_type>(km-1);
+   750	      const data_type* o_k1 = out.ptr<data_type>(k-1);
+   751	      int vecBegin = std::max(lbeg, 2), vecEnd = vecBegin;
+   752	#if CV_SIMD128
+   753	      if (cn == 1 && k != 1 && k != f.rows-2 && vecBegin <= std::min(lend, f.cols-3))
+   754	         vecEnd = inpaintNSRowWeights<data_type>(fk, fkm1, fkp1, out.ptr<data_type>(k-2), o_k1, out.ptr<data_type>(k),
+   755	                                       drow, i, k, j, vecBegin, std::min(lend, f.cols-3), dirThreshold, weightBuf);
+   756	#else
+   757	      CV_UNUSED(dirThreshold); CV_UNUSED(weightBuf);
+   758	#endif
+   759	      for (int l=lbeg; l<=lend; l++) {
+140:INSTANTIATE_TEST_CASE_P(Photo_Inpaint, formats, testing::Values(CV_32FC1, CV_16UC1, CV_8UC1, CV_8UC3));
+184:INSTANTIATE_TEST_CASE_P(/*nothing*/, Photo_InpaintSmallBorders,  Values(CV_8UC1, CV_8UC3));
+1961:    inline _Tpvec v_load_expand_q(const _Tp* ptr)                  \

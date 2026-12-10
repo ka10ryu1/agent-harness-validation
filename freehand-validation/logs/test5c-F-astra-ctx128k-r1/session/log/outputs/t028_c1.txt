@@ -1,0 +1,125 @@
+$ cd repo; sed -n '2045,2060p' modules/core/include/opencv2/core/hal/intrin_neon.hpp; sed -n '724,760p' modules/photo/src/inpaint.cpp; sed -n '608,625p;379,399p;508,530p' modules/photo/src/inpaint.cpp; rg -n 'CV_SIMD128_CPP|intrin_cpp' modules/core/include/opencv2/core/hal/intrin.hpp | head -20; ls /freehand-home/sessions/*/transcript.json
+OPENCV_HAL_IMPL_NEON_EXPAND(v_int32x4, v_int64x2, int, s32)
+
+inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+{
+    typedef unsigned int CV_DECL_ALIGNED(1) unaligned_uint;
+    uint8x8_t v0 = vcreate_u8(*(unaligned_uint*)ptr);
+    uint16x4_t v1 = vget_low_u16(vmovl_u8(v0));
+    return v_uint32x4(vmovl_u16(v1));
+}
+
+inline v_int32x4 v_load_expand_q(const schar* ptr)
+{
+    typedef unsigned int CV_DECL_ALIGNED(1) unaligned_uint;
+    int8x8_t v0 = vcreate_s8(*(unaligned_uint*)ptr);
+    int16x4_t v1 = vget_low_s16(vmovl_s8(v0));
+    return v_int32x4(vmovl_s16(v1));
+    mask.create(erows, ecols, CV_8UC1);
+    el_cross = cv::getStructuringElement(cv::MORPH_CROSS, cv::Size(3, 3), cv::Point(1, 1));
+
+    input_img.copyTo( output_img );
+    mask.setTo(Scalar(KNOWN,0,0,0));
+    COPY_MASK_BORDER1_C1(inpaint_mask,mask,uchar);
+    SET_BORDER1_C1(mask,uchar,0);
+    f.setTo(Scalar(KNOWN,0,0,0));
+    t.setTo(Scalar(1.0e6f,0,0,0));
+    cv::dilate(mask, band, el_cross, cv::Point(1, 1));
+    Heap=cv::makePtr<CvPriorityQueueFloat>();
+    subtract(band, mask, band);
+    SET_BORDER1_C1(band,uchar,0);
+    if (!Heap->Add(band))
+        return;
+
+    f.setTo(Scalar(BAND,0,0,0),band);
+    f.setTo(Scalar(INSIDE,0,0,0),mask);
+    t.setTo(Scalar(0,0,0,0),band);
+
+    if( flags == cv::INPAINT_TELEA )
+    {
+        out.create(erows, ecols, CV_8UC1);
+        el_range = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(2 * range + 1, 2 * range + 1));
+        cv::dilate(mask, out, el_range);
+        subtract(out, mask, out);
+        Out=cv::makePtr<CvPriorityQueueFloat>();
+        if (!Out->Add(band))
+            return;
+        subtract(out, band, out);
+        SET_BORDER1_C1(out,uchar,0);
+        icvCalcFMM(out,t,Out,true);
+        switch(output_img.depth())
+        {
+            case CV_8U:
+                icvTeleaInpaintFMM<uchar>(mask,t,output_img,range,Heap);
+                break;
+                           FastMarching_solve(i+1,j,i,j+1,f,t));
+               t.at<float>(i,j) = dist;
+
+               for (color=0; color<=0; color++) {
+                  cv::Point2f gradI,gradT,r;
+                  float Ia=0,Jx=0,Jy=0,s=1.0e-20f,w,dst,lev,dir,sat;
+
+                  if (f.at<uchar>(i,j+1)!=INSIDE) {
+                     if (f.at<uchar>(i,j-1)!=INSIDE) {
+                        gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j-1)))*0.5f;
+                     } else {
+                        gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j)));
+                     }
+                  } else {
+                     if (f.at<uchar>(i,j-1)!=INSIDE) {
+                        gradT.x=(float)((t.at<float>(i,j)-t.at<float>(i,j-1)));
+                     } else {
+                        gradT.x=0;
+                     }
+                  }
+                  if (f.at<uchar>(i+1,j)!=INSIDE) {
+               for (k=i-range; k<=i+range; k++) {
+                  int km=k-1+(k==1),kp=k-1-(k==f.rows-2);
+                  for (l=j-range; l<=j+range; l++) {
+                     int lm=l-1+(l==1),lp=l-1-(l==f.cols-2);
+                     if (k>0&&l>0&&k<f.rows-1&&l<f.cols-1) {
+                        if ((f.at<uchar>(k,l)!=INSIDE)&&
+                            ((l-j)*(l-j)+(k-i)*(k-i)<=range*range)) {
+                           for (color=0; color<=2; color++) {
+                              r.y=(float)(k-i);
+                              r.x=(float)(l-j);
+
+                              dst = 1/(VectorLength(r)*VectorLength(r)+1);
+
+                              if (f.at<uchar>(k+1,l)!=INSIDE) {
+                                 if (f.at<uchar>(k-1,l)!=INSIDE) {
+                                    gradI.x=(float)(abs(out.at<PixelT>(kp+1,lm)[color]-out.at<PixelT>(kp,lm)[color])+
+                                                    abs(out.at<PixelT>(kp,lm)[color]-out.at<PixelT>(km-1,lm)[color]));
+                                 } else {
+                                    gradI.x=(float)(abs(out.at<PixelT>(kp+1,lm)[color]-out.at<PixelT>(kp,lm)[color]))*2.0f;
+                                 }
+                              } else {
+                                 if (f.at<uchar>(k-1,l)!=INSIDE) {
+                                    gradI.x=(float)(abs(out.at<PixelT>(kp,lm)[color]-out.at<PixelT>(km-1,lm)[color]))*2.0f;
+
+                              dst = 1/(VectorLength(r)*VectorLength(r)+1);
+
+                              if (f.at<uchar>(k+1,l)!=INSIDE) {
+                                 if (f.at<uchar>(k-1,l)!=INSIDE) {
+                                    gradI.x=(float)(std::abs(out.at<data_type>(kp+1,lm)-out.at<data_type>(kp,lm))+
+                                                    std::abs(out.at<data_type>(kp,lm)-out.at<data_type>(km-1,lm)));
+                                 } else {
+                                    gradI.x=(float)(std::abs(out.at<data_type>(kp+1,lm)-out.at<data_type>(kp,lm)))*2.0f;
+                                 }
+                              } else {
+                                 if (f.at<uchar>(k-1,l)!=INSIDE) {
+                                    gradI.x=(float)(std::abs(out.at<data_type>(kp,lm)-out.at<data_type>(km-1,lm)))*2.0f;
+                                 } else {
+                                    gradI.x=0;
+                                 }
+                              }
+                              if (f.at<uchar>(k,l+1)!=INSIDE) {
+241:#define CV_SIMD128_CPP 0
+264:#include "opencv2/core/hal/intrin_cpp.hpp"
+316:#ifndef CV_SIMD128_CPP
+317:#define CV_SIMD128_CPP 0
+381:#if CV_SIMD128 || CV_SIMD128_CPP
+391:#if CV_SIMD128_64F || CV_SIMD128_CPP
+517:#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+518:#if defined CV_SIMD128_CPP
+/freehand-home/sessions/20261210-084255-bb863e/transcript.json

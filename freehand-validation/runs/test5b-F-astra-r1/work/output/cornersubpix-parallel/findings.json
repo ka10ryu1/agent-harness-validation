@@ -1,0 +1,70 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 127,
+      "severity": "critical",
+      "category": "bug",
+      "title": "全行がマスクの先頭行を使う",
+      "description": "j は各行で 0 に戻るため、従来の mask[i * win_w + j] と違い縦方向のガウス重みを失う。中央に書いた zeroZone の 0 も一度も読まない。通常の点でも勾配の加重和と推定位置が変わる。",
+      "suggested_fix": "maskm.ptr<float>(i) の j 列目を使う。",
+      "confidence": "high"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 152,
+      "severity": "major",
+      "category": "bug",
+      "title": "範囲外の候補を結果に採用する",
+      "description": "境界付近で更新位置が画像外になると、break 時点で既に cI はその画像外の点。初期点からの変位が窓以下なら最後のフォールバックでも戻らず、画像外の座標を返す。",
+      "suggested_fix": "contains の検査を通った後で cI を更新する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 156,
+      "severity": "major",
+      "category": "bug",
+      "title": "最大反復回数を 1 回超過する",
+      "description": "do 本体後の後置インクリメントは初回に 0 を比較する。例えば maxCount=1 でまだ収束していなければ 2 回更新し、停止条件だけでなく返す座標も変わる。",
+      "suggested_fix": "従来通り ++iter < max_iters とする。",
+      "confidence": "high"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 158,
+      "severity": "major",
+      "category": "bug",
+      "title": "Y 変位も窓の幅で判定する",
+      "description": "横長の窓では高さを超えた Y 変位を許し、縦長の窓では許容範囲内の推定位置を初期位置に戻す。正方形の窓では検出できない。",
+      "suggested_fix": "Y の上限を win.height に戻す。",
+      "confidence": "high"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/test/test_cornersubpix.cpp",
+      "line": 139,
+      "severity": "minor",
+      "category": "test",
+      "title": "比較の両側が同じ変更済み更新式を使う",
+      "description": "スレッド数による差は検出できるが、両者に共通する上記の数値回帰は検出できない。特に窓は正方形で zeroZone も無効。",
+      "suggested_fix": "非正方形窓・有効な zeroZone・maxCount=1 を含む固定入力と独立な期待座標を追加する。",
+      "confidence": "high"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 106,
+      "severity": "minor",
+      "category": "performance",
+      "title": "スクラッチの確保回数がタスク分割に依存する",
+      "description": "Mat はスレッドごとではなく range の呼出しごとに確保される。core の parallel.cpp は自動分割で点数分の stripe を許すので、細かく分割するバックエンドでは少数点ごとの確保・解放になり得る。",
+      "suggested_fix": "粒度を制限した場合も比較し、50 点の閾値前後を含めて測定する。",
+      "confidence": "high"
+    }
+  ]
+}

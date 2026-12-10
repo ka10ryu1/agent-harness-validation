@@ -1,0 +1,60 @@
+$ cd repo; rg -n '::scl|EwAdd|EwSub|int64_t|EW_BIN' modules/core/src/arithm.simd.hpp | head -145; rg -n 'wrap|64-bit|saturat' modules/core/test/test_new_arithm_extensive.cpp |head -80
+171:static inline void vx_setall_as(const int64_t*  p, v_float64& a) { a = vx_setall_f64((double)*p); }
+172:static inline void vx_setall_as(const uint64_t* p, v_float64& a) { a = vx_setall_f64((double)*p); }
+323:struct EwAdd {
+343:struct EwSub {
+347:    // 32-bit lanes: see EwAdd::vec
+353:    template<typename W, typename ST> static W scl(W a, W b, ST) { return W(a - b); }   // see EwAdd::scl
+356:    static uint64_t scl(uint64_t a, uint64_t b, uint64_t) { return uint64_t(a >= b)*(a - b); }
+374:    // The guard matches the v_mul_sat definitions above (like EwAdd's 32-bit overloads): in
+504:    // int64_t, so the difference is taken in uint64 - exact for every pair - and then clamped.
+507:    static int64_t scl(int64_t a, int64_t b, int64_t)
+509:        const uint64_t d = (a > b) ? (uint64_t)a - (uint64_t)b : (uint64_t)b - (uint64_t)a;
+510:        return (int64_t)std::min<uint64_t>(d, (uint64_t)INT64_MAX);
+593:                dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x], (WT)src1[x], scalar));
+598:                dst[x] = saturate_cast<Tr>(Op::scl(sc0, (WT)src1[x], scalar));
+603:                dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x], sc1, scalar));
+1065:            dst[x] = saturate_cast<Tr>(Op::scl((WT)src0[x*s0x], (WT)src1[x*s1x], scalar));
+1112:        fptr = R == CV_32U ? vecBinaryKernel<unsigned, unsigned, v_uint32, int64_t, Op, unsigned> :
+1113:                R == CV_64S ? scalarBinaryKernel<unsigned, int64_t, int64_t, Op> :
+1114:                R == CV_64F ? scalarBinaryKernel<unsigned, double, int64_t, Op> : nullptr;
+1117:        fptr = R == CV_32S ? vecBinaryKernel<int, int, v_int32, int64_t, Op, int> :
+1118:               R == CV_64S ? scalarBinaryKernel<int, int64_t, int64_t, Op> :
+1119:               R == CV_64F ? scalarBinaryKernel<int, double, int64_t, Op> : nullptr;
+1122:        fptr = R == CV_64U ? scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op> :
+1123:               R == CV_64F ? scalarBinaryKernel<uint64_t, double, double, Op> : nullptr;
+1126:        fptr = R == CV_64S ? scalarBinaryKernel<int64_t, int64_t, int64_t, Op> :
+1127:               R == CV_64F ? scalarBinaryKernel<int64_t, double, double, Op> : nullptr;
+1225:        fptr = R == CV_64F ? scalarBinaryKernel<uint64_t, double, double, EwMul> : nullptr;
+1228:        fptr = R == CV_64F ? scalarBinaryKernel<int64_t,  double, double, EwMul> : nullptr;
+1274:    case CV_64U:  fptr = R==CV_64F ? DIVW(uint64_t, double) : nullptr; break;
+1275:    case CV_64S:  fptr = R==CV_64F ? DIVW(int64_t,  double) : nullptr; break;
+1297:    case CV_32U:  fptr = vecBinaryKernel<unsigned, unsigned, v_uint32,  int64_t, Op, unsigned>; break;
+1298:    case CV_32S:  fptr = vecBinaryKernel<int,      int,      v_int32,   int64_t, Op, int>; break;
+1308:    case CV_64U:  fptr = scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op>; break;
+1309:    case CV_64S:  fptr = scalarBinaryKernel<int64_t,  int64_t,  int64_t,  Op>; break;
+1332:    case CV_32U:  fptr = R == CV_32U ? vecBinaryKernel<unsigned, unsigned, v_uint32, int64_t, EwAbsdiff, unsigned> : nullptr; break;
+1337:    case CV_32S:  fptr = R == CV_32S ? vecBinaryKernel<int,   int,   v_int32, int64_t, EwAbsdiffS, int> :
+1338:                         R == CV_32U ? vecBinaryKernel<int, unsigned, v_int32, int64_t, EwAbsdiff,  int> : nullptr; break;
+1346:    case CV_64U:  fptr = R == CV_64U  ? scalarBinaryKernel<uint64_t, uint64_t, uint64_t, EwAbsdiff> : nullptr; break;
+1347:    case CV_64S:  fptr = R == CV_64S  ? scalarBinaryKernel<int64_t,  int64_t,  int64_t,  EwAbsdiffS> :
+1348:                         R == CV_64U  ? scalarBinaryKernel<int64_t,  uint64_t, int64_t,  EwAbsdiff> : nullptr; break;
+1383:    case CV_64U:  return scalarCompareKernel<uint64_t, uint64_t, Cmp>;
+1384:    case CV_64S:  return scalarCompareKernel<int64_t,  int64_t,  Cmp>;
+1470:    case 8: return scalarBinaryKernel<uint64_t, uint64_t, uint64_t, Op>;
+1498:    case 8: f = notKernel<uint64_t, v_uint32>; break;   // SIMD path compiled out for 8-byte -> scalar ~
+1606:    case CV_64U: f = R==CV_64F ? AWD(uint64_t, double) : nullptr; break;
+1607:    case CV_64S: f = R==CV_64F ? AWD(int64_t,  double) : nullptr; break;
+1756:    case 8: fptr = selectKernel<uint64_t, v_uint32>; break;   // SIMD path compiled out -> scalar
+1881:    case CV_64U:  fptr = scalarClampKernel<uint64_t, uint64_t>; break;
+1882:    case CV_64S:  fptr = scalarClampKernel<int64_t,  int64_t >; break;
+1913:                uint64_t* rowptr = (uint64_t*)(dst + dsty*y);
+1914:                uint64_t val = rowptr[0];
+1954:TKernel getAddFunc_(int T, int R) { return getAddSubFunc<EwAdd>(T, R); }
+1955:TKernel getSubFunc_(int T, int R) { return getAddSubFunc<EwSub>(T, R); }
+60:// data range per depth: 8/16-bit wide enough to exercise saturation; 32/64-bit kept modest.
+69:    default:     lo = -1000; hi = 1000; break;   // 32/64-bit ints and floats: no overflow
+256:    const int Cr = C;   // min/max/absdiff all resolve to C (absdiff saturates its wide |a-b| back to C)
+380:// for <=16-bit, double for 32/64-bit), matching cv::multiply/divide; integer divide-by-zero => 0.
+429:    // keeps products <= 1e6 (no overflow), while still exercising saturation for small outputs.
+443:    // float work type Wf (float for <=16-bit common type, double for 32/64-bit), op in Wf, then cast

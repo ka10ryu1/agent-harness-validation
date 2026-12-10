@@ -1,0 +1,147 @@
+$ ./s 02 modules/imgproc/src/segmentation.cpp 341,456; git -C repo grep -n 'boxFilter\.cpp' q20-fused-box-filter -- modules/imgproc | head; sed -n '70,98p' repo/modules/core/src/opencl/arithm.cl; git -C repo grep -n 'void cv::cornerMinEigenVal' q11-cornersubpix-parallel | head
+   341	    if( src0.empty() )
+   342	        return;
+   343	
+   344	    _dst.create( src0.size(), src0.type() );
+   345	    Mat dst0 = _dst.getMat();
+   346	
+   347	    Mat srcCopy;
+   348	    if( src0.data != dst0.data )
+   349	        srcCopy = src0;
+   350	    else
+   351	        src0.copyTo(srcCopy);
+   352	
+   353	    const int cn = 3;
+   354	    const int MAX_LEVELS = 8;
+   355	
+   356	    if( (unsigned)max_level > (unsigned)MAX_LEVELS )
+   357	        CV_Error( cv::Error::StsOutOfRange, "The number of pyramid levels is too large or negative" );
+   358	
+   359	    std::vector<cv::Mat> src_pyramid(max_level+1);
+   360	    std::vector<cv::Mat> dst_pyramid(max_level+1);
+   361	    cv::Mat mask0;
+   362	    int i, j, level;
+   363	    //uchar* submask = 0;
+   364	
+   365	    #define cdiff(ofs0) (tab[c0-dptr[ofs0]+255] + \
+   366	        tab[c1-dptr[(ofs0)+1]+255] + tab[c2-dptr[(ofs0)+2]+255] >= isr22)
+   367	
+   368	    double sr2 = sr * sr;
+   369	    int isr2 = cvRound(sr2), isr22 = MAX(isr2,16);
+   370	    int tab[768];
+   371	
+   372	
+   373	    if( src0.type() != CV_8UC3 )
+   374	        CV_Error( cv::Error::StsUnsupportedFormat, "Only 8-bit, 3-channel images are supported" );
+   375	
+   376	    if( src0.type() != dst0.type() )
+   377	        CV_Error( cv::Error::StsUnmatchedFormats, "The input and output images must have the same type" );
+   378	
+   379	    if( src0.size() != dst0.size() )
+   380	        CV_Error( cv::Error::StsUnmatchedSizes, "The input and output images must have the same size" );
+   381	
+   382	    if( !(termcrit.type & TermCriteria::MAX_ITER) )
+   383	        termcrit.maxCount = 5;
+   384	    termcrit.maxCount = MAX(termcrit.maxCount,1);
+   385	    termcrit.maxCount = MIN(termcrit.maxCount,100);
+   386	    if( !(termcrit.type & TermCriteria::EPS) )
+   387	        termcrit.epsilon = 1.f;
+   388	    termcrit.epsilon = MAX(termcrit.epsilon, 0.f);
+   389	
+   390	    for( i = 0; i < 768; i++ )
+   391	        tab[i] = (i - 255)*(i - 255);
+   392	
+   393	    // 1. construct pyramid
+   394	    src_pyramid[0] = srcCopy;
+   395	    dst_pyramid[0] = dst0;
+   396	    for( level = 1; level <= max_level; level++ )
+   397	    {
+   398	        src_pyramid[level].create( (src_pyramid[level-1].rows+1)/2,
+   399	                        (src_pyramid[level-1].cols+1)/2, src_pyramid[level-1].type() );
+   400	        dst_pyramid[level].create( src_pyramid[level].rows,
+   401	                        src_pyramid[level].cols, src_pyramid[level].type() );
+   402	        cv::pyrDown( src_pyramid[level-1], src_pyramid[level], src_pyramid[level].size() );
+   403	    }
+   404	
+   405	    mask0.create(src0.rows, src0.cols, CV_8UC1);
+   406	    //CV_CALL( submask = (uchar*)cvAlloc( (sp+2)*(sp+2) ));
+   407	    const double nstripes = (src0.total() >= 640 * 480) ? -1. : 1.;
+   408	
+   409	    // 2. apply meanshift, starting from the pyramid top (i.e. the smallest layer)
+   410	    for( level = max_level; level >= 0; level-- )
+   411	    {
+   412	        cv::Mat src = src_pyramid[level];
+   413	        cv::Size size = src.size();
+   414	        const uchar* sptr = src.ptr();
+   415	        int sstep = (int)src.step;
+   416	        uchar* dptr;
+   417	        int dstep;
+   418	        float sp = (float)(sp0 / (1 << level));
+   419	        sp = MAX( sp, 1 );
+   420	
+   421	        cv::Mat m;
+   422	        if( level < max_level )
+   423	        {
+   424	            cv::Size size1 = dst_pyramid[level+1].size();
+   425	            m = cv::Mat(size.height, size.width, CV_8UC1, mask0.ptr());
+   426	            dstep = (int)dst_pyramid[level+1].step;
+   427	            dptr = dst_pyramid[level+1].ptr() + dstep + cn;
+   428	            cv::pyrUp( dst_pyramid[level+1], dst_pyramid[level], dst_pyramid[level].size() );
+   429	            m.setTo(cv::Scalar::all(0));
+   430	
+   431	            for( i = 1; i < size1.height-1; i++, dptr += dstep - (size1.width-2)*3)
+   432	            {
+   433	                uchar* mask = m.ptr(1 + i * 2);
+   434	                for( j = 1; j < size1.width-1; j++, dptr += cn )
+   435	                {
+   436	                    int c0 = dptr[0], c1 = dptr[1], c2 = dptr[2];
+   437	                    mask[j*2 - 1] = cdiff(-3) || cdiff(3) || cdiff(-dstep-3) || cdiff(-dstep) ||
+   438	                        cdiff(-dstep+3) || cdiff(dstep-3) || cdiff(dstep) || cdiff(dstep+3);
+   439	                }
+   440	            }
+   441	
+   442	            cv::dilate( m, m, cv::Mat() );
+   443	        }
+   444	
+   445	        dptr = dst_pyramid[level].ptr();
+   446	        dstep = (int)dst_pyramid[level].step;
+   447	
+   448	        const uchar* sptr_base = sptr;
+   449	        uchar* dptr_base = dptr;
+   450	        parallel_for_(Range(0, size.height), [&](const Range& range) {
+   451	            for( int py = range.start; py < range.end; py++ )
+   452	            {
+   453	                const uchar* psptr = sptr_base + (size_t)py * sstep;
+   454	                uchar* pdptr = dptr_base + (size_t)py * dstep;
+   455	                uchar* mask = m.empty() ? NULL : m.ptr(py);
+   456	                for( int px = 0; px < size.width; px++, psptr += 3, pdptr += 3 )
+#pragma OPENCL FP_FAST_FMAF ON
+#pragma OPENCL FP_FAST_FMA ON
+#endif
+
+#if !defined(DEPTH_dst)
+#error "Kernel configuration error: DEPTH_dst value is required"
+#elif !(DEPTH_dst >= 0 && DEPTH_dst <= 7)
+#error "Kernel configuration error: invalid DEPTH_dst value"
+#endif
+#if defined(depth)
+#error "Kernel configuration error: ambiguous 'depth' value is defined, use 'DEPTH_dst' instead"
+#endif
+
+#define CAT__(x, y) x ## y
+#define CAT_(x, y) CAT__(x, y)
+#define CAT(x, y) CAT_(x, y)
+
+
+#if DEPTH_dst < 5 /* CV_32F */
+#define CV_DST_TYPE_IS_INTEGER
+#else
+#define CV_DST_TYPE_IS_FP
+#endif
+
+#if DEPTH_dst != 6 /* CV_64F */
+#define CV_DST_TYPE_FIT_32F 1
+#else
+#define CV_DST_TYPE_FIT_32F 0
+#endif
+q11-cornersubpix-parallel:modules/imgproc/src/corner.cpp:550:void cv::cornerMinEigenVal( InputArray _src, OutputArray _dst, int blockSize, int ksize, int borderType )

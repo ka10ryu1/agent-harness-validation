@@ -1,0 +1,191 @@
+$ sed -n '2785,2939p' repo/modules/imgproc/src/resize.cpp; grep -n 'MatInfo_Size_Size' repo/modules/imgproc/perf/perf_resize.cpp; cat > /work/s <<'SH'
+b=$(git -C repo branch --format='%(refname:short)' --list q$1\*); git -C repo show $b:$2 | nl -ba | sed -n "${3}p"
+SH
+chmod +x s
+        xtab0 = _xtab;
+        xtab_size0 = _xtab_size;
+        ytab = _ytab;
+        ytab_size = _ytab_size;
+        tabofs = _tabofs;
+    }
+
+    virtual void operator() (const Range& range) const CV_OVERRIDE
+    {
+        Size dsize = dst->size();
+        int cn = dst->channels();
+        dsize.width *= cn;
+        AutoBuffer<WT> _buffer(dsize.width*2);
+        const DecimateAlpha* xtab = xtab0;
+        int xtab_size = xtab_size0;
+        WT *buf = _buffer.data(), *sum = buf + dsize.width;
+        int j_start = tabofs[range.start], j_end = tabofs[range.end], j, k, dx, prev_dy = ytab[j_start].di;
+
+        for( dx = 0; dx < dsize.width; dx++ )
+            sum[dx] = (WT)0;
+
+        for( j = j_start; j < j_end; j++ )
+        {
+            WT beta = ytab[j].alpha;
+            int dy = ytab[j].di;
+            int sy = ytab[j].si;
+
+            {
+                const T* S = src->template ptr<T>(sy);
+                for( dx = 0; dx < dsize.width; dx++ )
+                    buf[dx] = (WT)0;
+
+                if( cn == 1 )
+                    for( k = 0; k < xtab_size; k++ )
+                    {
+                        int dxn = xtab[k].di;
+                        WT alpha = xtab[k].alpha;
+                        buf[dxn] += S[xtab[k].si]*alpha;
+                    }
+                else if( cn == 2 )
+                    for( k = 0; k < xtab_size; k++ )
+                    {
+                        int sxn = xtab[k].si;
+                        int dxn = xtab[k].di;
+                        WT alpha = xtab[k].alpha;
+                        WT t0 = buf[dxn] + S[sxn]*alpha;
+                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+                        buf[dxn] = t0; buf[dxn+1] = t1;
+                    }
+                else if( cn == 3 )
+                    for( k = 0; k < xtab_size; k++ )
+                    {
+                        int sxn = xtab[k].si;
+                        int dxn = xtab[k].di;
+                        WT alpha = xtab[k].alpha;
+                        WT t0 = buf[dxn] + S[sxn]*alpha;
+                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+                        WT t2 = buf[dxn+2] + S[sxn+2]*alpha;
+                        buf[dxn] = t0; buf[dxn+1] = t1; buf[dxn+2] = t2;
+                    }
+                else if( cn == 4 )
+                {
+                    for( k = 0; k < xtab_size; k++ )
+                    {
+                        int sxn = xtab[k].si;
+                        int dxn = xtab[k].di;
+                        WT alpha = xtab[k].alpha;
+                        WT t0 = buf[dxn] + S[sxn]*alpha;
+                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+                        buf[dxn] = t0; buf[dxn+1] = t1;
+                        t0 = buf[dxn+2] + S[sxn+2]*alpha;
+                        t1 = buf[dxn+3] + S[sxn+3]*alpha;
+                        buf[dxn+2] = t0; buf[dxn+3] = t1;
+                    }
+                }
+                else
+                {
+                    for( k = 0; k < xtab_size; k++ )
+                    {
+                        int sxn = xtab[k].si;
+                        int dxn = xtab[k].di;
+                        WT alpha = xtab[k].alpha;
+                        for( int c = 0; c < cn; c++ )
+                            buf[dxn + c] += S[sxn + c]*alpha;
+                    }
+                }
+            }
+
+            if( dy != prev_dy )
+            {
+                inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+                inter_area::mul(buf, dsize.width, beta, sum);
+                prev_dy = dy;
+            }
+            else
+            {
+                inter_area::muladd(buf, dsize.width, beta, sum);
+            }
+        }
+
+        inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+    }
+
+private:
+    const Mat* src;
+    Mat* dst;
+    const DecimateAlpha* xtab0;
+    const DecimateAlpha* ytab;
+    int xtab_size0, ytab_size;
+    const int* tabofs;
+};
+
+
+template <typename T, typename WT>
+static void resizeArea_( const Mat& src, Mat& dst,
+                         const DecimateAlpha* xtab, int xtab_size,
+                         const DecimateAlpha* ytab, int ytab_size,
+                         const int* tabofs )
+{
+    parallel_for_(Range(0, dst.rows),
+                 ResizeArea_Invoker<T, WT>(src, dst, xtab, xtab_size, ytab, ytab_size, tabofs),
+                 dst.total()/((double)(1 << 16)));
+}
+
+
+typedef void (*ResizeFunc)( const Mat& src, Mat& dst,
+                            const int* xofs, const void* alpha,
+                            const int* yofs, const void* beta,
+                            int xmin, int xmax, int ksize );
+
+typedef void (*ResizeAreaFastFunc)( const Mat& src, Mat& dst,
+                                    const int* ofs, const int *xofs,
+                                    int scale_x, int scale_y );
+
+typedef void (*ResizeAreaFunc)( const Mat& src, Mat& dst,
+                                const DecimateAlpha* xtab, int xtab_size,
+                                const DecimateAlpha* ytab, int ytab_size,
+                                const int* yofs);
+
+
+// Shared resize-area coefficient-table math for the CPU and OpenCL callers; the
+// per-entry emit (struct vs parallel arrays + ofs_tab) is picked via if constexpr.
+template <bool OCL>
+static int computeResizeAreaTabImpl( int ssize, int dsize, int cn, double scale,
+                                     DecimateAlpha* tab, int* map_tab, float* alpha_tab, int* ofs_tab )
+{
+    int k = 0, dx = 0;
+    for( ; dx < dsize; dx++ )
+    {
+        if constexpr (OCL) ofs_tab[dx] = k;
+
+        double fsx1 = dx * scale;
+        double fsx2 = fsx1 + scale;
+        double cellWidth = std::min(scale, ssize - fsx1);
+
+8:typedef tuple<MatType, Size, Size> MatInfo_Size_Size_t;
+9:typedef TestBaseWithParam<MatInfo_Size_Size_t> MatInfo_Size_Size;
+18:PERF_TEST_P(MatInfo_Size_Size, resizeUpLinear,
+20:                MatInfo_Size_Size_t(CV_8UC1, szVGA, szqHD),
+21:                MatInfo_Size_Size_t(CV_8UC2, szVGA, szqHD),
+22:                MatInfo_Size_Size_t(CV_8UC3, szVGA, szqHD),
+23:                MatInfo_Size_Size_t(CV_8UC4, szVGA, szqHD),
+24:                MatInfo_Size_Size_t(CV_8UC1, szVGA, sz720p),
+25:                MatInfo_Size_Size_t(CV_8UC2, szVGA, sz720p),
+26:                MatInfo_Size_Size_t(CV_8UC3, szVGA, sz720p),
+27:                MatInfo_Size_Size_t(CV_8UC4, szVGA, sz720p)
+75:PERF_TEST_P(MatInfo_Size_Size, resizeDownLinear,
+77:                MatInfo_Size_Size_t(CV_8UC1, szVGA, szQVGA),
+78:                MatInfo_Size_Size_t(CV_8UC2, szVGA, szQVGA),
+79:                MatInfo_Size_Size_t(CV_8UC3, szVGA, szQVGA),
+80:                MatInfo_Size_Size_t(CV_8UC4, szVGA, szQVGA),
+81:                MatInfo_Size_Size_t(CV_8UC1, szqHD, szVGA),
+82:                MatInfo_Size_Size_t(CV_8UC2, szqHD, szVGA),
+83:                MatInfo_Size_Size_t(CV_8UC3, szqHD, szVGA),
+84:                MatInfo_Size_Size_t(CV_8UC4, szqHD, szVGA),
+85:                MatInfo_Size_Size_t(CV_8UC1, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+86:                MatInfo_Size_Size_t(CV_8UC2, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+87:                MatInfo_Size_Size_t(CV_8UC3, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+88:                MatInfo_Size_Size_t(CV_8UC4, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+89:                MatInfo_Size_Size_t(CV_8UC1, sz720p, szVGA),
+90:                MatInfo_Size_Size_t(CV_8UC2, sz720p, szVGA),
+91:                MatInfo_Size_Size_t(CV_8UC3, sz720p, szVGA),
+92:                MatInfo_Size_Size_t(CV_8UC4, sz720p, szVGA),
+93:                MatInfo_Size_Size_t(CV_8UC1, sz720p, szQVGA),
+94:                MatInfo_Size_Size_t(CV_8UC2, sz720p, szQVGA),
+95:                MatInfo_Size_Size_t(CV_8UC3, sz720p, szQVGA),
+96:                MatInfo_Size_Size_t(CV_8UC4, sz720p, szQVGA)

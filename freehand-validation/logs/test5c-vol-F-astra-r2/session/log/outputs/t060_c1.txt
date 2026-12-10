@@ -1,0 +1,252 @@
+$ sed -n '68,110p;411,466p;483,549p' repo/modules/core/src/arithm.cpp; grep -nE 'OP_ADD|OP_SUB' repo/modules/core/src/opencl/arithm.cl | head -20; sed -n '282,353p' repo/modules/core/src/convert.simd.hpp; grep -n 'CV_64[SU]' repo/modules/core/src/ocl.cpp | tail -30; grep -n -A10 -B4 'define _ARITHM_OP' repo/modules/core/src/opencl/arithm.cl | head -70; cat output/q17*/review.md
+static void arithm_op(ew::TOp op, InputArray src1, InputArray src2, OutputArray dst,
+                      InputArray mask, int dtype, int oclop, bool muldiv, const Scalar& params = Scalar(1));
+
+// The unary counterpart (bitwise NOT, unary math later). Forward-declared for the same reason.
+static void unary_op(ew::TOp op, InputArray src, OutputArray dst, InputArray mask,
+                     int dtype, const Scalar& params = Scalar());
+
+#ifdef HAVE_OPENCL
+
+static const char* oclop2str[] = { "OP_ADD", "OP_SUB", "OP_RSUB", "OP_ABSDIFF",
+    "OP_MUL", "OP_MUL_SCALE", "OP_DIV_SCALE", "OP_RECIP_SCALE",
+    "OP_ADDW", "OP_AND", "OP_OR", "OP_XOR", "OP_NOT", "OP_MIN", "OP_MAX", "OP_RDIV_SCALE", 0 };
+
+// depths with no OpenCL type name (ocl::typeToStr() asserts on them)
+static inline bool noOclType(int depth)
+{
+    return depth == CV_16BF || depth == CV_Bool || depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ;
+}
+
+static bool ocl_binary_op(InputArray _src1, InputArray _src2, OutputArray _dst,
+                          InputArray _mask, bool bitwise, int oclop, bool haveScalar )
+{
+    bool haveMask = !_mask.empty();
+    int srctype = _src1.type();
+    int srcdepth = CV_MAT_DEPTH(srctype);
+    int cn = CV_MAT_CN(srctype);
+
+    const ocl::Device d = ocl::Device::getDefault();
+    bool doubleSupport = d.doubleFPConfig() > 0;
+    if( oclop < 0 || ((haveMask || haveScalar) && cn > 4) ||
+            (!doubleSupport && srcdepth == CV_64F && !bitwise) ||
+            (noOclType(srcdepth) && !bitwise))
+        return false;
+
+    char opts[1024];
+    int kercn = haveMask || haveScalar ? cn : ocl::predictOptimalVectorWidth(_src1, _src2, _dst);
+    int scalarcn = kercn == 3 ? 4 : kercn;
+    int rowsPerWI = d.isIntel() ? 4 : 1;
+
+    const int dstDepth = srcdepth;
+    const int dstType = CV_MAKETYPE(dstDepth, kercn);
+    const int dstType1 = CV_MAKETYPE(dstDepth, 1);
+    const int scalarType = CV_MAKETYPE(srcdepth, scalarcn);
+                k.args(src1arg, dstarg, scalararg);
+            else if(n == 1)
+                k.args(src1arg, dstarg, scalararg,
+                       ocl::KernelArg(ocl::KernelArg::CONSTANT, 0, 0, 0, usrdata_p, usrdata_esz));
+            else
+                CV_Error(Error::StsNotImplemented, "unsupported number of extra parameters");
+        }
+        else
+            k.args(src1arg, maskarg, dstarg, scalararg);
+    }
+    else
+    {
+        src2 = _src2.getUMat();
+        ocl::KernelArg src2arg = ocl::KernelArg::ReadOnlyNoSize(src2, cn, kercn);
+
+        if( !haveMask )
+        {
+            if (n == 0)
+                k.args(src1arg, src2arg, dstarg);
+            else if (n == 1)
+                k.args(src1arg, src2arg, dstarg,
+                       ocl::KernelArg(ocl::KernelArg::CONSTANT, 0, 0, 0, usrdata_p, usrdata_esz));
+            else if (n == 3)
+                k.args(src1arg, src2arg, dstarg,
+                       ocl::KernelArg(ocl::KernelArg::CONSTANT, 0, 0, 0, usrdata_p, usrdata_esz),
+                       ocl::KernelArg(ocl::KernelArg::CONSTANT, 0, 0, 0, usrdata_p + usrdata_esz, usrdata_esz),
+                       ocl::KernelArg(ocl::KernelArg::CONSTANT, 0, 0, 0, usrdata_p + usrdata_esz*2, usrdata_esz));
+            else
+                CV_Error(Error::StsNotImplemented, "unsupported number of extra parameters");
+        }
+        else
+            k.args(src1arg, src2arg, maskarg, dstarg);
+    }
+
+    size_t globalsize[] = { (size_t)src1.cols * cn / kercn, ((size_t)src1.rows + rowsPerWI - 1) / rowsPerWI };
+    return k.run(2, globalsize, NULL, false);
+}
+
+#endif
+
+// OpenCL branch of the arithmetic ops, extracted from the former arithm_op (whose CPU compute is now
+// the element-wise engine). Returns true if an OpenCL kernel handled the op, false to let the caller
+// fall through to the CPU engine. min/max use the bitwise-style kernel; every other op the arithm
+// kernel with a coerced working type. `usrdata` carries the mul/div/addWeighted scale block, `oclop`
+// the kernel id. Only reached for a UMat dst; sizes/types that don't fit the scalar/same-size pattern
+// (e.g. a broadcast) decline (return false) so the engine handles them on the CPU.
+static bool arithm_op_ocl(InputArray _src1, InputArray _src2, OutputArray _dst,
+                          InputArray _mask, int dtype, int oclop, bool muldiv, void* usrdata)
+{
+#ifndef HAVE_OPENCL
+    CV_UNUSED(_src1); CV_UNUSED(_src2); CV_UNUSED(_dst); CV_UNUSED(_mask);
+    CV_UNUSED(dtype); CV_UNUSED(oclop); CV_UNUSED(muldiv); CV_UNUSED(usrdata);
+    return false;
+#else
+    const _InputArray *psrc1 = &_src1, *psrc2 = &_src2;
+    _InputArray::KindFlag kind1 = psrc1->kind(), kind2 = psrc2->kind();
+            !psrc1->sameSize(*psrc2) || type1 != type2)
+        {
+            if (checkScalar(*psrc1, type2, kind1, kind2))
+            { std::swap(psrc1, psrc2); std::swap(type1, type2); }
+            else if (!checkScalar(*psrc2, type1, kind2, kind1))
+                return false;
+            haveScalar = true;
+        }
+        _dst.createSameSize(*psrc1, type1);
+        return ocl_binary_op(*psrc1, *psrc2, _dst, _mask, false, oclop, haveScalar);
+    }
+
+    // reciprocal (scale/src): the OpenCL kernel is unary on src - use src2 for both operands (the CPU
+    // engine received a 0-dim `1` numerator as src1, which the recip kernel would ignore). [TODO.VP: tidy]
+    if (oclop == OCL_OP_RECIP_SCALE)
+    {
+        psrc1 = psrc2; kind1 = kind2; type1 = type2; depth1 = depth2; cn = cn2; dims1 = dims2; sz1 = sz2;
+    }
+
+    // add/sub/mul/div/absdiff/addWeighted/recip: the arithm OpenCL kernel with a coerced work type.
+    bool src1Scalar = checkScalar(*psrc1, type2, kind1, kind2);
+    bool src2Scalar = checkScalar(*psrc2, type1, kind2, kind1);
+    bool haveScalar = false;
+
+    if (dims1 != dims2 || sz1 != sz2 || cn != cn2 ||
+        (kind1 == _InputArray::MATX && (sz1 == Size(1,4) || sz1 == Size(1,1))) ||
+        (kind2 == _InputArray::MATX && (sz2 == Size(1,4) || sz2 == Size(1,1))))
+    {
+        if ((type1 == CV_64F && (sz1.height == 1 || sz1.height == 4)) && src1Scalar)
+        {
+            // src1 is a scalar; swap it with src2
+            std::swap(psrc1, psrc2); std::swap(sz1, sz2); std::swap(type1, type2);
+            std::swap(depth1, depth2); std::swap(cn, cn2); std::swap(dims1, dims2);
+            if (oclop == OCL_OP_SUB) oclop = OCL_OP_RSUB;
+            if (oclop == OCL_OP_DIV_SCALE) oclop = OCL_OP_RDIV_SCALE;
+        }
+        else if (!src2Scalar)
+            return false;   // array op array with mismatched size/cn: engine broadcasts on the CPU
+        haveScalar = true;
+        CV_Assert((type2 == CV_64F || type2 == CV_32F) && (sz2.height == 1 || sz2.height == 4));
+
+        if (!muldiv)
+        {
+            Mat sc = psrc2->getMat();
+            depth2 = actualScalarDepth(sc.ptr<double>(), sz2 == Size(1, 1) ? cn2 : cn);
+            if (depth2 == CV_64F && CV_ELEM_SIZE1(depth1) < 8)
+                depth2 = CV_32F;
+        }
+        else
+            depth2 = CV_64F;
+    }
+
+    if (dtype < 0)
+    {
+        if (_dst.fixedType())
+            dtype = _dst.type();
+        else
+        {
+            if (!haveScalar && type1 != type2)
+                CV_Error(cv::Error::StsBadArg,
+                     "When the input arrays in add/subtract/multiply/divide functions have different types, "
+                     "the output array type must be explicitly specified");
+            dtype = type1;
+        }
+    }
+    dtype = CV_MAT_DEPTH(dtype);
+
+183:#if defined OP_ADD
+186:#elif defined OP_SUB
+295:#elif defined OP_ADDW
+469:#if defined OP_AND || defined OP_OR || defined OP_XOR || defined OP_ADD || defined OP_SAT_ADD || \
+470:    defined OP_SUB || defined OP_SAT_SUB || defined OP_RSUB || defined OP_SAT_RSUB || \
+            dst[j] = (_Td)((src[j] != 0)*scale); \
+    } \
+}
+
+#define DEF_CVT_SCALAR_FUNC(suffix, _Ts, _Td) \
+static void cvt##suffix(const uchar* src_, size_t sstep, const uchar*, size_t, \
+                        uchar* dst_, size_t dstep, Size size, void*) \
+{ \
+    CV_INSTRUMENT_REGION(); \
+    const _Ts* src = (const _Ts*)src_; \
+    _Td* dst = (_Td*)dst_; \
+    sstep /= sizeof(src[0]); \
+    dstep /= sizeof(dst[0]); \
+    \
+    for( int i = 0; i < size.height; i++, src += sstep, dst += dstep ) { \
+        for ( int j = 0; j < size.width; j++ ) \
+            dst[j] = saturate_cast<_Td>(src[j]); \
+    } \
+}
+
+#define DEF_CVT_SCALAR_FUNC_S2U(suffix, _Ts, _Td, _Tw) \
+static void cvt##suffix(const uchar* src_, size_t sstep, const uchar*, size_t, \
+                        uchar* dst_, size_t dstep, Size size, void*) \
+{ \
+    CV_INSTRUMENT_REGION(); \
+    const _Ts* src = (const _Ts*)src_; \
+    _Td* dst = (_Td*)dst_; \
+    sstep /= sizeof(src[0]); \
+    dstep /= sizeof(dst[0]); \
+    \
+    for( int i = 0; i < size.height; i++, src += sstep, dst += dstep ) { \
+        for ( int j = 0; j < size.width; j++ ) \
+            dst[j] = saturate_cast<_Td>(std::max((_Tw)src[j], (_Tw)0)); \
+    } \
+}
+
+////////////////////// 8u -> ... ////////////////////////
+
+DEF_CVT_FUNC(8u8s,  cvt_,  uchar, schar,    v_int16)
+DEF_CVT_FUNC(8u16s, cvt_,  uchar, short,    v_int16)
+DEF_CVT_FUNC(8u32s, cvt_,  uchar, int,      v_int32)
+DEF_CVT_FUNC(8u32f, cvt_,  uchar, float,    v_float32)
+DEF_CVT_FUNC(8u64f, cvt_,  uchar, double,   v_int32)
+DEF_CVT_SCALAR_FUNC(8u64s, uchar, int64_t)
+DEF_CVT_FUNC(8u16f, cvt1_, uchar, hfloat, v_float32)
+DEF_CVT_FUNC(8u16bf, cvt1_, uchar, bfloat, v_float32)
+DEF_CVT2BOOL_FUNC(8u8b, uchar, 0)
+
+////////////////////// 8s -> ... ////////////////////////
+
+DEF_CVT_FUNC(8s8u,  cvt_,  schar, uchar,    v_int16)
+DEF_CVT_FUNC(8s16u, cvt_,  schar, ushort,   v_uint16)
+DEF_CVT_FUNC(8s16s, cvt_,  schar, short,    v_int16)
+DEF_CVT_FUNC(8s32u, cvt_,  schar, unsigned, v_uint32)
+DEF_CVT_FUNC(8s32s, cvt_,  schar, int,      v_int32)
+DEF_CVT_FUNC(8s32f, cvt_,  schar, float,    v_float32)
+DEF_CVT_FUNC(8s64f, cvt_,  schar, double,   v_int32)
+DEF_CVT_FUNC(8s64u, cvt_,  schar, uint64_t, v_uint32)
+DEF_CVT_FUNC(8s64s, cvt_,  schar, int64_t,  v_int32)
+DEF_CVT_FUNC(8s16f, cvt1_, schar, hfloat, v_float32)
+DEF_CVT_FUNC(8s16bf, cvt1_, schar, bfloat, v_float32)
+
+////////////////////// 8b -> ... ////////////////////////
+
+DEF_CVTBOOL2_FUNC(8b8u,  uchar, 1)
+DEF_CVTBOOL2_FUNC(8b16s, short, 1)
+DEF_CVTBOOL2_FUNC(8b32s, int, 1)
+DEF_CVTBOOL2_FUNC(8b32f, float, 1)
+DEF_CVTBOOL2_FUNC(8b64f, double, 1)
+DEF_CVTBOOL2_FUNC(8b64s, int64_t, 1)
+DEF_CVTBOOL2_FUNC(8b16f, uint16_t, 0x3c00) // hfloat(1.0f)
+DEF_CVTBOOL2_FUNC(8b16bf, uint16_t, 0x3f80) // bfloat(1.0f)
+7270:        d.preferredVectorWidthLong(), d.preferredVectorWidthLong(),   // CV_64U, CV_64S
+# q17-area-resize-channels
+
+一般的なサイズでは既存のチャネルループに到達し、q12 の行再利用を含めて各チャネルが独立に積算される。ただしチャネル制限を外すと、従来拒否していた入力が符号付き int のサイズ計算に到達する。上限検査を入れてからマージしたい。
+
+- **許可するチャネル数を増やしても要素数・作業幅が int のまま** (`modules/imgproc/src/resize.cpp:3429`) — ResizeArea_Invoker は dsize.width *= cn の後 AutoBuffer<WT>(dsize.width*2) を確保し、xtab の si/di も int のチャネル込み位置。例として C128、出力幅 8388608 では幅自体は int 内でも 2 倍があふれる。有効な大きい Mat から不正なサイズ計算に入るので、積を size_t 化し、int インデックスを使う範囲は入口で検査する。
+
+確認方法：直前のブランチとの差分と関連実装の静的レビュー。ビルド・テストは未実施。

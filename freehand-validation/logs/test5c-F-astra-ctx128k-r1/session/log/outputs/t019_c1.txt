@@ -1,0 +1,544 @@
+$ python3 wr.py 7 <<'EOF'
+マージ保留。範囲外のサンプルの floor を省く変更は有用だが、マスク有無で半開区間の意味が変わる。q04 の並列分割とは独立に、小さい入力でも再現する。
+modules/imgproc/src/histogram.cpp|453|major|bug|マスク付き3次元の第3軸だけ上限を含む|v2==v2_hi を > で棄却できず、計算した sz2 が clamp で末尾ビンに入る。1のマスクを与えただけで結果が変わる。元の >= に戻すこと。
+modules/imgproc/src/histogram.cpp|329|minor|maintainability|範囲検証済みという前提が NaN に成立しない|v0 が NaN なら両方の拒否比較が偽になり、unsaturated 変換を呼ぶ。従来も NaN のビンはプラットフォーム依存だが、新しいヘルパーの契約を満たさない。半開区間への包含を肯定形で検査し、NaN の方針を明示してほしい。
+modules/imgproc/src/histogram.cpp|329|minor|performance|マクロに floor 式を直接渡すと複数回評価され得る|CV_CLAMP_INT は引数を最大3回展開する。最適化器が変換を共通化する保証がないので、特にこのホットループでは以前のように floor の結果をローカル変数に取ってから clamp するのがよい。
+EOF
+bash rd 8
+diff --git a/doc/tutorials/others/optical_flow.markdown b/doc/tutorials/others/optical_flow.markdown
+index 4e933d5..f4a7a67 100644
+--- a/doc/tutorials/others/optical_flow.markdown
++++ b/doc/tutorials/others/optical_flow.markdown
+@@ -177,3 +177,36 @@ corresponds to Value plane. See the code below:
+ See the result below:
+ 
+ ![image](images/opticalfb.jpg)
++
++When you process consecutive frames, the second image of one call is the first image of the next,
++so half of the polynomial expansion work is a repeat. Keep one cv::FarnebackOpticalFlow instance and
++set cv::OPTFLOW_FARNEBACK_REUSE_EXPANSION in its flags to skip the repeat. The result is the same;
++the instance holds about 28 bytes per pixel between calls. This applies to the CPU path only, not to
++UMat flow.
++
++@add_toggle_cpp
++@code{.cpp}
++Ptr<FarnebackOpticalFlow> fb = FarnebackOpticalFlow::create(3, 0.5, false, 15, 3, 5, 1.2);
++fb->setFlags(OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++// in the loop, instead of calcOpticalFlowFarneback():
++fb->calc(prvs, next, flow);
++@endcode
++@end_toggle
++
++@add_toggle_python
++@code{.py}
++fb = cv.FarnebackOpticalFlow.create(3, 0.5, False, 15, 3, 5, 1.2)
++fb.setFlags(cv.OPTFLOW_FARNEBACK_REUSE_EXPANSION)
++# in the loop, instead of cv.calcOpticalFlowFarneback():
++flow = fb.calc(prvs, next, None)
++@endcode
++@end_toggle
++
++@add_toggle_java
++@code{.java}
++FarnebackOpticalFlow fb = FarnebackOpticalFlow.create(3, 0.5, false, 15, 3, 5, 1.2);
++fb.setFlags(Video.OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++// in the loop, instead of Video.calcOpticalFlowFarneback():
++fb.calc(prvs, next, flow);
++@endcode
++@end_toggle
+diff --git a/modules/video/include/opencv2/video/tracking.hpp b/modules/video/include/opencv2/video/tracking.hpp
+index bf85889..07c1f39 100644
+--- a/modules/video/include/opencv2/video/tracking.hpp
++++ b/modules/video/include/opencv2/video/tracking.hpp
+@@ -58,7 +58,8 @@ namespace cv
+ 
+ enum { OPTFLOW_USE_INITIAL_FLOW     = 4,
+        OPTFLOW_LK_GET_MIN_EIGENVALS = 8,
+-       OPTFLOW_FARNEBACK_GAUSSIAN   = 256
++       OPTFLOW_FARNEBACK_GAUSSIAN   = 256,
++       OPTFLOW_FARNEBACK_REUSE_EXPANSION = 512  //!< FarnebackOpticalFlow only, see FarnebackOpticalFlow::setFlags
+      };
+ 
+ /** @brief Finds an object center, size, and orientation.
+@@ -231,6 +232,8 @@ The function finds an optical flow for each prev pixel using the @cite Farneback
+     opencv_source_code/samples/cpp/fback.cpp
+ -   (Python) An example using the optical flow algorithm described by Gunnar Farneback can be
+     found at opencv_source_code/samples/python/opt_flow.py
++
++@sa FarnebackOpticalFlow::setFlags, OPTFLOW_FARNEBACK_REUSE_EXPANSION
+  */
+ CV_EXPORTS_W void calcOpticalFlowFarneback( InputArray prev, InputArray next, InputOutputArray flow,
+                                             double pyr_scale, int levels, int winsize,
+@@ -675,6 +678,16 @@ public:
+     CV_WRAP virtual void setPolySigma(double polySigma) = 0;
+ 
+     CV_WRAP virtual int getFlags() const = 0;
++    /** @brief Sets the operation flags, see calcOpticalFlowFarneback.
++
++    Besides the flags listed there, OPTFLOW_FARNEBACK_REUSE_EXPANSION makes calc() keep the
++    polynomial expansion of its second image and reuse it if the next call's first image is
++    identical and pyrScale, polyN and polySigma are unchanged. This helps on consecutive frames,
++    where each call's prev is the previous call's next. It holds about 28 bytes per pixel of 8-bit
++    input at the default pyrScale, twice that during a call; clearing the flag or collectGarbage()
++    frees it. It is not used when calc() runs on OpenCL (UMat flow), and calcOpticalFlowFarneback
++    ignores it.
++    */
+     CV_WRAP virtual void setFlags(int flags) = 0;
+ 
+     CV_WRAP static Ptr<FarnebackOpticalFlow> create(
+diff --git a/modules/video/perf/perf_optflowfarneback.cpp b/modules/video/perf/perf_optflowfarneback.cpp
+new file mode 100644
+index 0000000..1f42c89
+--- /dev/null
++++ b/modules/video/perf/perf_optflowfarneback.cpp
+@@ -0,0 +1,54 @@
++// This file is part of OpenCV project.
++// It is subject to the license terms in the LICENSE file found in the top-level directory
++// of this distribution and at http://opencv.org/license.html.
++#include "perf_precomp.hpp"
++
++namespace opencv_test { namespace {
++
++const int SEQUENCE_LENGTH = 10;
++
++static std::vector<Mat> makeSequence(Size size)
++{
++    Mat base(size.height * 2, size.width * 2, CV_8U);
++    RNG(0x5eed).fill(base, RNG::UNIFORM, 0, 256);
++    GaussianBlur(base, base, Size(9, 9), 3, 3);
++
++    std::vector<Mat> frames;
++    for( int i = 0; i < SEQUENCE_LENGTH; i++ )
++    {
++        Mat shift = Mat::eye(2, 3, CV_64F);
++        shift.at<double>(0, 2) = 1.7 * i;
++        shift.at<double>(1, 2) = -1.1 * i;
++        Mat warped;
++        warpAffine(base, warped, shift, base.size(), INTER_LINEAR);
++        frames.push_back(warped(Rect(size.width / 2, size.height / 2,
++                                     size.width, size.height)).clone());
++    }
++    return frames;
++}
++
++typedef tuple<Size, bool> FarnebackParams;
++typedef TestBaseWithParam<FarnebackParams> DenseOpticalFlow_Farneback;
++
++PERF_TEST_P(DenseOpticalFlow_Farneback, perf,
++            Combine(Values(szVGA, sz720p), testing::Bool()))
++{
++    const Size size = get<0>(GetParam());
++    const bool reuseExpansion = get<1>(GetParam());
++
++    const std::vector<Mat> frames = makeSequence(size);
++    Mat flow;
++
++    Ptr<FarnebackOpticalFlow> algo = FarnebackOpticalFlow::create();
++    algo->setFlags(reuseExpansion ? OPTFLOW_FARNEBACK_REUSE_EXPANSION : 0);
++
++    TEST_CYCLE()
++    {
++        for( int i = 0; i + 1 < SEQUENCE_LENGTH; i++ )
++            algo->calc(frames[i], frames[i + 1], flow);
++    }
++
++    SANITY_CHECK_NOTHING();
++}
++
++}} // namespace
+diff --git a/modules/video/src/optflowgf.cpp b/modules/video/src/optflowgf.cpp
+index da5f544..56f9b8b 100644
+--- a/modules/video/src/optflowgf.cpp
++++ b/modules/video/src/optflowgf.cpp
+@@ -582,6 +582,17 @@ namespace cv
+ {
+ namespace
+ {
++
++// Compared by content: callers commonly refill or swap frame buffers, so size, type or data
++// pointer would match a different image.
++static bool sameImageContent(const Mat& a, const Mat& b)
++{
++    return !a.empty() &&
++           a.size() == b.size() &&
++           a.type() == b.type() &&
++           cv::norm(a, b, NORM_INF) == 0;
++}
++
+ class FarnebackOpticalFlowImpl : public FarnebackOpticalFlow
+ {
+ public:
+@@ -614,7 +625,12 @@ public:
+     virtual void setPolySigma(double polySigma) CV_OVERRIDE { polySigma_ = polySigma; }
+ 
+     virtual int getFlags() const CV_OVERRIDE { return flags_; }
+-    virtual void setFlags(int flags) CV_OVERRIDE { flags_ = flags; }
++    virtual void setFlags(int flags) CV_OVERRIDE
++    {
++        flags_ = flags;
++        if( !(flags & OPTFLOW_FARNEBACK_REUSE_EXPANSION) )
++            releaseExpansion();
++    }
+ 
+     virtual void calc(InputArray I0, InputArray I1, InputOutputArray flow) CV_OVERRIDE;
+ 
+@@ -630,6 +646,30 @@ private:
+     double polySigma_;
+     int flags_;
+ 
++    // Expansion of the previous call's second image, one plane per pyramid level. The frame
++    // and pyrScale fix every level's size and R.size() the depth; winSize, numIters, flags and
++    // fastPyramids do not enter the expansion.
++    struct PolyExpCache
++    {
++        PolyExpCache() : pyrScale(0), polySigma(0), polyN(0) {}
++
++        Mat frame;
++        std::vector<Mat> R;
++        double pyrScale;
++        double polySigma;
++        int polyN;
++    };
++    PolyExpCache expCache_;
++    // The cache is the only state calc() writes on the CPU path; guarded so concurrent calls on
++    // one instance are safe there.
++    Mutex expCacheMutex_;
++
++    void releaseExpansion()
++    {
++        AutoLock lock(expCacheMutex_);
++        expCache_ = PolyExpCache();
++    }
++
+ #ifdef HAVE_OPENCL
+     bool operator ()(const UMat &frame0, const UMat &frame1, UMat &flowx, UMat &flowy)
+     {
+@@ -797,6 +837,7 @@ private:
+     }
+     virtual void collectGarbage() CV_OVERRIDE {
+         releaseMemory();
++        releaseExpansion();
+     }
+     void releaseMemory()
+     {
+@@ -1091,7 +1132,7 @@ private:
+         return true;
+     }
+ #else // HAVE_OPENCL
+-    virtual void collectGarbage() CV_OVERRIDE {}
++    virtual void collectGarbage() CV_OVERRIDE { releaseExpansion(); }
+ #endif
+ };
+ 
+@@ -1103,6 +1144,7 @@ void FarnebackOpticalFlowImpl::calc(InputArray _prev0, InputArray _next0,
+     CV_OCL_RUN(ocl::isOpenCLActivated() && _flow0.isUMat() &&
+                ocl::Image2D::isFormatSupported(CV_32F, 1, false),
+                calc_ocl(_prev0,_next0,_flow0))
++    const bool reuse = (flags_ & OPTFLOW_FARNEBACK_REUSE_EXPANSION) != 0;
+     Mat prev0 = _prev0.getMat(), next0 = _next0.getMat();
+     const int min_size = 32;
+     const Mat* img[2] = { &prev0, &next0 };
+@@ -1136,6 +1178,23 @@ void FarnebackOpticalFlowImpl::calc(InputArray _prev0, InputArray _next0,
+ 
+     levels = k;
+ 
++    PolyExpCache cached, newCache;
++    if( reuse )
++    {
++        {
++            AutoLock lock(expCacheMutex_);
++            cached = expCache_;
++        }
++        newCache.R.resize(levels + 1);
++        newCache.pyrScale = pyrScale_;
++        newCache.polySigma = polySigma_;
++        newCache.polyN = polyN_;
++        next0.copyTo(newCache.frame);
++    }
++    const bool hit = reuse && cached.R.size() == (size_t)(levels + 1) &&
++                     cached.pyrScale == pyrScale_ &&
++                     cached.polyN == polyN_ && sameImageContent(cached.frame, prev0);
++
+     for( k = levels; k >= 0; k-- )
+     {
+         for( i = 0, scale = 1; i < k; i++ )
+@@ -1172,10 +1231,17 @@ void FarnebackOpticalFlowImpl::calc(InputArray _prev0, InputArray _next0,
+         Mat R[2], I, M;
+         for( i = 0; i < 2; i++ )
+         {
++            if( i == 0 && hit )
++            {
++                R[0] = cached.R[k];
++                continue;
++            }
+             img[i]->convertTo(fimg, CV_32F);
+             GaussianBlur(fimg, fimg, Size(smooth_sz, smooth_sz), sigma, sigma);
+             resize( fimg, I, Size(width, height), INTER_LINEAR );
+             FarnebackPolyExp( I, R[i], polyN_, polySigma_ );
++            if( i == 1 && reuse )
++                newCache.R[k] = R[1];
+         }
+ 
+         FarnebackUpdateMatrices( R[0], R[1], flow, M, 0, flow.rows );
+@@ -1190,6 +1256,12 @@ void FarnebackOpticalFlowImpl::calc(InputArray _prev0, InputArray _next0,
+ 
+         prevFlow = flow;
+     }
++
++    if( reuse )
++    {
++        AutoLock lock(expCacheMutex_);
++        std::swap(expCache_, newCache);
++    }
+ }
+ } // namespace
+ } // namespace cv
+@@ -1201,7 +1273,8 @@ void cv::calcOpticalFlowFarneback( InputArray _prev0, InputArray _next0,
+     CV_INSTRUMENT_REGION();
+ 
+     Ptr<cv::FarnebackOpticalFlow> optflow;
+-    optflow = makePtr<FarnebackOpticalFlowImpl>(levels,pyr_scale,false,winsize,iterations,poly_n,poly_sigma,flags);
++    optflow = makePtr<FarnebackOpticalFlowImpl>(levels,pyr_scale,false,winsize,iterations,poly_n,poly_sigma,
++                                                flags & ~OPTFLOW_FARNEBACK_REUSE_EXPANSION);
+     optflow->calc(_prev0,_next0,_flow0);
+ }
+ 
+diff --git a/modules/video/test/test_OF_accuracy.cpp b/modules/video/test/test_OF_accuracy.cpp
+index d86a9dd..8b58a8e 100644
+--- a/modules/video/test/test_OF_accuracy.cpp
++++ b/modules/video/test/test_OF_accuracy.cpp
+@@ -381,4 +381,172 @@ TEST(Video_OpticalFlowFarneback, InitialFlow_Validation)
+     cv::Mat wrong_type_flow = cv::Mat::zeros(100, 100, CV_8UC1);
+     EXPECT_ANY_THROW(cv::calcOpticalFlowFarneback(frame1, frame2, wrong_type_flow, 0.5, 3, 15, 3, 5, 1.2, cv::OPTFLOW_USE_INITIAL_FLOW));
+ }
++
++const Point2f FARNEBACK_SHIFT(1.7f, -1.1f);
++
++// A blurred noise texture translated by FARNEBACK_SHIFT per frame.
++static std::vector<Mat> makeFarnebackSequence(Size size, int count)
++{
++    Mat base(size.height * 2, size.width * 2, CV_8U);
++    theRNG().fill(base, RNG::UNIFORM, 0, 256);
++    GaussianBlur(base, base, Size(9, 9), 3, 3);
++
++    std::vector<Mat> frames;
++    for( int i = 0; i < count; i++ )
++    {
++        Mat shift = Mat::eye(2, 3, CV_64F);
++        shift.at<double>(0, 2) = FARNEBACK_SHIFT.x * i;
++        shift.at<double>(1, 2) = FARNEBACK_SHIFT.y * i;
++        Mat warped;
++        warpAffine(base, warped, shift, base.size(), INTER_LINEAR);
++        frames.push_back(warped(Rect(size.width / 2, size.height / 2,
++                                     size.width, size.height)).clone());
++    }
++    return frames;
++}
++
++static Ptr<FarnebackOpticalFlow> makeFarneback(bool reuse)
++{
++    return FarnebackOpticalFlow::create(3, 0.5, false, 9, 3, 5, 1.1,
++                                        reuse ? OPTFLOW_FARNEBACK_REUSE_EXPANSION : 0);
++}
++
++static Mat farnebackFlowWithoutReuse(const Mat& prev, const Mat& next)
++{
++    Mat flow;
++    makeFarneback(false)->calc(prev, next, flow);
++    return flow;
++}
++
++static void expectSameFlow(const Mat& expected, const Mat& actual, const std::string& what)
++{
++    ASSERT_EQ(expected.size(), actual.size()) << what;
++    ASSERT_EQ(expected.type(), actual.type()) << what;
++    ASSERT_GT(countNonZero(expected.reshape(1) != 0.0f), 0) << what;
++    const size_t rowBytes = (size_t)expected.cols * expected.elemSize();
++    for( int y = 0; y < expected.rows; y++ )
++        ASSERT_EQ(0, memcmp(expected.ptr(y), actual.ptr(y), rowBytes)) << what << ", row " << y;
++}
++
++TEST(DenseOpticalFlow_Farneback, Accuracy)
++{
++    const std::vector<Mat> frames = makeFarnebackSequence(Size(320, 240), 4);
++    Ptr<FarnebackOpticalFlow> algo = FarnebackOpticalFlow::create();
++    algo->setFlags(OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++
++    for( size_t i = 0; i + 1 < frames.size(); i++ )
++    {
++        Mat flow;
++        algo->calc(frames[i], frames[i + 1], flow);
++        std::vector<Mat> xy;
++        split(flow(Rect(16, 16, flow.cols - 32, flow.rows - 32)), xy);
++        for( int c = 0; c < 2; c++ )
++        {
++            Mat v = xy[c].reshape(1, 1).clone();
++            std::nth_element(v.begin<float>(), v.begin<float>() + v.cols / 2, v.end<float>());
++            EXPECT_NEAR(c == 0 ? FARNEBACK_SHIFT.x : FARNEBACK_SHIFT.y, v.at<float>(v.cols / 2), 0.1)
++                << "pair " << i << ", channel " << c;
++        }
++    }
++}
++
++TEST(DenseOpticalFlow_Farneback, ReuseMatchesNoReuseOnSequence)
++{
++    EXPECT_FALSE(FarnebackOpticalFlow::create()->getFlags() & OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++
++    const std::vector<Mat> frames = makeFarnebackSequence(Size(160, 120), 6);
++    Ptr<FarnebackOpticalFlow> algo = makeFarneback(true);
++    for( size_t i = 0; i + 1 < frames.size(); i++ )
++    {
++        Mat flow;
++        algo->calc(frames[i], frames[i + 1], flow);
++        expectSameFlow(farnebackFlowWithoutReuse(frames[i], frames[i + 1]), flow,
++                       format("pair %d", (int)i));
++    }
++}
++
++// Calls that must not reuse the held expansion: changed content, parameters or frame size.
++TEST(DenseOpticalFlow_Farneback, ReuseMissesOnChangedContentOrParameters)
++{
++    const std::vector<Mat> frames = makeFarnebackSequence(Size(160, 120), 3);
++    const std::vector<Mat> other = makeFarnebackSequence(Size(160, 120), 2);
++
++    // Same buffer refilled between calls: only the content differs.
++    {
++        Ptr<FarnebackOpticalFlow> algo = makeFarneback(true);
++        Mat buf = frames[1].clone(), flow;
++        algo->calc(frames[0], buf, flow);
++        other[0].copyTo(buf);
++        algo->calc(buf, other[1], flow);
++        expectSameFlow(farnebackFlowWithoutReuse(other[0], other[1]), flow, "refilled buffer");
++    }
++
++    typedef std::function<void(const Ptr<FarnebackOpticalFlow>&)> Tweak;
++    const std::pair<std::string, Tweak> tweaks[] = {
++        std::make_pair("polyN", Tweak([](const Ptr<FarnebackOpticalFlow>& f) {
++            f->setPolyN(7); })),
++        std::make_pair("pyrScale", Tweak([](const Ptr<FarnebackOpticalFlow>& f) {
++            f->setPyrScale(0.45); })),  // same pyramid depth as 0.5 at this size
++    };
++    for( size_t t = 0; t < sizeof(tweaks) / sizeof(tweaks[0]); t++ )
++    {
++        Ptr<FarnebackOpticalFlow> algo = makeFarneback(true), fresh = makeFarneback(false);
++        Mat flow, expected;
++        algo->calc(frames[0], frames[1], flow);
++        tweaks[t].second(algo);
++        tweaks[t].second(fresh);
++        algo->calc(frames[1], frames[2], flow);
++        fresh->calc(frames[1], frames[2], expected);
++        expectSameFlow(expected, flow, tweaks[t].first);
++    }
++
++    // Frame size change.
++    {
++        const std::vector<Mat> small = makeFarnebackSequence(Size(96, 72), 2);
++        Ptr<FarnebackOpticalFlow> algo = makeFarneback(true);
++        Mat flow;
++        algo->calc(frames[0], frames[1], flow);
++        algo->calc(small[0], small[1], flow);
++        expectSameFlow(farnebackFlowWithoutReuse(small[0], small[1]), flow, "size change");
++    }
++}
++
++// Non-continuous ROIs, and one frame arriving strided as next and then continuous as prev.
++TEST(DenseOpticalFlow_Farneback, ReuseWithRoiInput)
++{
++    const Size size(96, 72);
++    const Rect roi(6, 4, size.width, size.height);
++    const std::vector<Mat> frames = makeFarnebackSequence(Size(size.width + 19, size.height + 13), 4);
++
++    Ptr<FarnebackOpticalFlow> algo = makeFarneback(true);
++    for( size_t i = 0; i + 1 < frames.size(); i++ )
++    {
++        const Mat prev = frames[i](roi), next = frames[i + 1](roi);
++        ASSERT_FALSE(prev.isContinuous());
++        Mat flow;
++        algo->calc(i == 1 ? prev.clone() : prev, next, flow);
++        expectSameFlow(farnebackFlowWithoutReuse(prev, next), flow, format("pair %d", (int)i));
++    }
++}
++
++TEST(DenseOpticalFlow_Farneback, ReuseReleaseKeepsResult)
++{
++    const std::vector<Mat> frames = makeFarnebackSequence(Size(96, 72), 5);
++    Ptr<FarnebackOpticalFlow> algo = makeFarneback(true);
++    Mat flow;
++
++    algo->calc(frames[0], frames[1], flow);
++    algo->collectGarbage();
++    algo->calc(frames[1], frames[2], flow);
++    expectSameFlow(farnebackFlowWithoutReuse(frames[1], frames[2]), flow, "after collectGarbage");
++
++    algo->setFlags(0);
++    algo->calc(frames[2], frames[3], flow);
++    expectSameFlow(farnebackFlowWithoutReuse(frames[2], frames[3]), flow, "reuse off");
++
++    algo->setFlags(OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++    algo->calc(frames[3], frames[4], flow);
++    expectSameFlow(farnebackFlowWithoutReuse(frames[3], frames[4]), flow, "reuse back on");
++}
++
+ }} // namespace
+diff --git a/modules/video/test/test_OF_reproducibility.cpp b/modules/video/test/test_OF_reproducibility.cpp
+index 2fd40ab..81f0310 100644
+--- a/modules/video/test/test_OF_reproducibility.cpp
++++ b/modules/video/test/test_OF_reproducibility.cpp
+@@ -41,6 +41,10 @@
+ 
+ #include "test_precomp.hpp"
+ 
++#if !defined(OPENCV_DISABLE_THREAD_SUPPORT)
++#include <thread>
++#endif
++
+ namespace opencv_test { namespace {
+ 
+ typedef tuple<Size> OFParams;
+@@ -157,4 +161,46 @@ TEST_P(DenseOpticalFlow_VariationalRefinement, MultithreadReproducibility)
+ 
+ INSTANTIATE_TEST_CASE_P(FullSet, DenseOpticalFlow_VariationalRefinement, Values(szODD, szQVGA));
+ 
++#if !defined(OPENCV_DISABLE_THREAD_SUPPORT)
++// One instance with expansion reuse enabled, driven by several threads on independent sequences.
++TEST(DenseOpticalFlow_Farneback, ReuseConcurrentCalls)
++{
++    const int threads = 4, pairs = 6;
++    std::vector<std::vector<Mat> > frames(threads), actual(threads);
++    for( int t = 0; t < threads; t++ )
++    {
++        actual[t].resize(pairs);
++        for( int i = 0; i <= pairs; i++ )
++        {
++            Mat frame(48, 64, CV_8U);
++            theRNG().fill(frame, RNG::UNIFORM, 0, 256);
++            GaussianBlur(frame, frame, Size(9, 9), 3, 3);
++            frames[t].push_back(frame);
++        }
++    }
++
++    Ptr<FarnebackOpticalFlow> algo =
++        FarnebackOpticalFlow::create(3, 0.5, false, 9, 3, 5, 1.1, OPTFLOW_FARNEBACK_REUSE_EXPANSION);
++    std::vector<std::thread> workers;
++    for( int t = 0; t < threads; t++ )
++        workers.push_back(std::thread([&, t]() {
++            for( int i = 0; i < pairs; i++ )
++                algo->calc(frames[t][i], frames[t][i + 1], actual[t][i]);
++        }));
++    for( size_t t = 0; t < workers.size(); t++ )
++        workers[t].join();
++
++    Ptr<FarnebackOpticalFlow> fresh = FarnebackOpticalFlow::create(3, 0.5, false, 9, 3, 5, 1.1, 0);
++    for( int t = 0; t < threads; t++ )
++        for( int i = 0; i < pairs; i++ )
++        {
++            Mat expected;
++            fresh->calc(frames[t][i], frames[t][i + 1], expected);
++            ASSERT_EQ(expected.size(), actual[t][i].size()) << "thread " << t << ", pair " << i;
++            EXPECT_EQ(0, cvtest::norm(expected, actual[t][i], NORM_INF))
++                << "thread " << t << ", pair " << i;
++        }
++}
++#endif
++
+ }} // namespace

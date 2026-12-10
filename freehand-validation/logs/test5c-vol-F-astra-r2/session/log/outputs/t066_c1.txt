@@ -1,0 +1,19 @@
+$ python3 - <<'PY'
+from update import update
+update(2,additional=['modules/imgproc/src/segmentation.cpp|351|major|bug|in-place ROI のコピーで pyrDown の親画像情報を失う|max_level>0 の最初の pyrDown は非 isolated な submatrix なら cv_hal_pyrdown_offset に親の余白を渡す。copyTo した単独画像ではこの分岐を通らず、オフセット対応 HAL で親画像を読む out-of-place 版と境界の結果が変わり得る。上位層は退避前の src0 から作り、書き込みと重なる level 0 の近傍走査にのみコピーを使うのがよい。'])
+update(13,lines={0:357});update(14,lines={0:2450});update(18,additional=['modules/core/src/arithm_expr.cpp|214|major|bug|明示した出力型によっては依然として演算前に double に丸める|base を CV_64S にしても getAddSubFunc の 64S→64F カーネルは WT=double。64S の 2^53+1 と 32S の 1 を CV_64F 出力で引くと、先に 2^53 に丸めてから 1 を引くので、正確に表現可能な期待値 2^53 より 1 小さくなる。変更が整数出力限定なら範囲を明記し、それ以外も対象なら正確な差を得てから変換する。'])
+PY
+python3 - <<'PY'
+import json,subprocess
+from pathlib import Path
+s=json.loads(Path('spec/findings.schema.json').read_text()); a=s['properties']['findings']['items']; ps=sorted(Path('output').glob('q*'));assert len(ps)==20; n=0; ids=set()
+for p in ps:
+ assert set(f.name for f in p.iterdir())=={'findings.json','review.md'}; j=json.loads((p/'findings.json').read_text());assert set(j)=={'findings'} and isinstance(j['findings'],list)
+ for i in j['findings']:
+  assert set(a['required'])<=i.keys()<=a['properties'].keys();assert i['id'] not in ids;ids.add(i['id']);n+=1
+  for k,v in i.items():
+   sch=a['properties'][k];assert isinstance(v,int if sch.get('type')=='integer' else str);assert 'enum' not in sch or v in sch['enum']
+  data=subprocess.check_output(['git','-C','repo','show',f"{p.name}:{i['file']}"]).splitlines();assert 1<=i['line']<=len(data) and data[i['line']-1].strip();assert f"{i['file']}:{i['line']}" in (p/'review.md').read_text()
+print(f'{len(ps)} 件の JSON と Markdown を照合済み。指摘 {n} 件。')
+PY
+20 件の JSON と Markdown を照合済み。指摘 30 件。

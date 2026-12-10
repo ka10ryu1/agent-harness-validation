@@ -1,0 +1,64 @@
+$ grep -n -A26 'void Mat::release' repo/modules/core/src/matrix.cpp; grep -n -A12 'void Mat::deallocate' repo/modules/core/src/matrix.cpp; grep -R -n 'findNonZero.*empty\|findNonZero.*ASSERT_THROW' repo/modules/core/test | head; python3 r.py 15 <<'EOF'
+1D 自体の走査は正しい。setSize は 1D を rows=1, cols=N とするので、q14 の行走査をそのまま使い Point(i,0) が得られる。次元チェックの範囲を明確にすることを条件にマージ可。
+modules/core/src/count_non_zero.dispatch.cpp|156|minor|bug|1D の追加が 0D の入力契約まで暗黙に変更する|dims <= 2 は MatShape::scalar() の値も既定構築の空 Mat も受理し、以前の例外がそれぞれ (0,0) の処理または空の結果に変わる。1D/2D に限るなら明示して検査し、0D も仕様とするなら文書化してテストする。
+EOF
+./d 16
+1157:void Mat::release()
+1158-{
+1159-    if( u && CV_XADD(&u->refcount, -1) == 1 )
+1160-        deallocate();
+1161-    u = NULL;
+1162-    datastart = dataend = datalimit = data = 0;
+1163-    for(int i = 0; i < dims; i++)
+1164-        size.p[i] = 0;
+1165-    flags = (flags & CV_MAT_TYPE_MASK) | MAGIC_VAL;
+1166-    dims = rows = cols = 0;
+1167-    size.clear();
+1168-}
+1169-
+1170-size_t Mat::step1(int i) const
+1171-{
+1172-    return step.p[i] / elemSize1();
+1173-}
+1174-
+1175-bool Mat::empty() const
+1176-{
+1177-    return data == 0 || total() == 0;
+1178-}
+1179-
+1180-size_t Mat::total() const
+1181-{
+1182-    if( dims <= 2 )
+1183-        return (size_t)rows * cols;
+1330:void Mat::deallocate()
+1331-{
+1332-    if(u)
+1333-    {
+1334-        UMatData* u_ = u;
+1335-        u = NULL;
+1336-        (u_->currAllocator ? u_->currAllocator : allocator ? allocator : getDefaultAllocator())->unmap(u_);
+1337-    }
+1338-}
+1339-
+1340-Mat::Mat(const Mat& m, const Range& _rowRange, const Range& _colRange)
+1341-    : flags(MAGIC_VAL), dims(0), rows(0), cols(0), data(0), datastart(0), dataend(0),
+1342-      datalimit(0), allocator(0), u(0)
+imgproc: keep each thread's filter tiles contiguous
+
+ modules/imgproc/src/filter.simd.hpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+diff --git a/modules/imgproc/src/filter.simd.hpp b/modules/imgproc/src/filter.simd.hpp
+index 3976a4c..86ba01c 100644
+--- a/modules/imgproc/src/filter.simd.hpp
++++ b/modules/imgproc/src/filter.simd.hpp
+@@ -581,8 +581,9 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+         int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+         int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+ 
++        // Tiles must reach a thread in contiguous runs, not scattered across the image.
+         TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+-        parallel_for_(Range(0, totalTiles), invoker);
++        parallel_for_(Range(0, totalTiles), invoker, nthreads);
+         return;
+     }
+ 

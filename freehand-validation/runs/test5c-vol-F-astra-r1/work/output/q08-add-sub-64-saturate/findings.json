@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/arithm.simd.hpp",
+      "line": 343,
+      "severity": "major",
+      "category": "bug",
+      "title": "OpenCL 経路は64ビット加減算を飽和しない",
+      "description": "UMat 出力では arithm_op が CPU より前に arithm_op_ocl を呼びます。OpenCL の OP_ADD/SUB は srcelem1 ± srcelem2 の後に convertToDT するだけで、同一幅の加算で既に失われた桁は戻せません。例えば64ビット整数作業型での UINT64_MAX+1 は CPU では最大値、OpenCL では0になります。追加テストは Mat のみです。",
+      "suggested_fix": "64ビット整数用の飽和カーネルを使うかこの組合せを CPU にフォールバックし、UMat でも同じ境界値を確認してください。"
+    }
+  ]
+}

@@ -1,0 +1,1100 @@
+     1	/*M///////////////////////////////////////////////////////////////////////////////////////
+     2	//
+     3	//  IMPORTANT: READ BEFORE DOWNLOADING, COPYING, INSTALLING OR USING.
+     4	//
+     5	//  By downloading, copying, installing or using the software you agree to this license.
+     6	//  If you do not agree to this license, do not download, install,
+     7	//  copy or use the software.
+     8	//
+     9	//
+    10	//                        Intel License Agreement
+    11	//                For Open Source Computer Vision Library
+    12	//
+    13	// Copyright (C) 2000, Intel Corporation, all rights reserved.
+    14	// Third party copyrights are property of their respective icvers.
+    15	//
+    16	// Redistribution and use in source and binary forms, with or without modification,
+    17	// are permitted provided that the following conditions are met:
+    18	//
+    19	//   * Redistribution's of source code must retain the above copyright notice,
+    20	//     this list of conditions and the following disclaimer.
+    21	//
+    22	//   * Redistribution's in binary form must reproduce the above copyright notice,
+    23	//     this list of conditions and the following disclaimer in the documentation
+    24	//     and/or other materials provided with the distribution.
+    25	//
+    26	//   * The name of Intel Corporation may not be used to endorse or promote products
+    27	//     derived from this software without specific prior written permission.
+    28	//
+    29	// This software is provided by the copyright holders and contributors "as is" and
+    30	// any express or implied warranties, including, but not limited to, the implied
+    31	// warranties of merchantability and fitness for a particular purpose are disclaimed.
+    32	// In no event shall the Intel Corporation or contributors be liable for any direct,
+    33	// indirect, incidental, special, exemplary, or consequential damages
+    34	// (including, but not limited to, procurement of substitute goods or services;
+    35	// loss of use, data, or profits; or business interruption) however caused
+    36	// and on any theory of liability, whether in contract, strict liability,
+    37	// or tort (including negligence or otherwise) arising in any way out of
+    38	// the use of this software, even if advised of the possibility of such damage.
+    39	//
+    40	//M*/
+    41	
+    42	/* ////////////////////////////////////////////////////////////////////
+    43	//
+    44	//  Geometrical transforms on images and matrices: rotation, zoom etc.
+    45	//
+    46	// */
+    47	
+    48	#include <type_traits>
+    49	
+    50	#include "precomp.hpp"
+    51	#include "opencv2/core/hal/intrin.hpp"
+    52	
+    53	using namespace cv;
+    54	
+    55	#undef CV_MAT_ELEM_PTR_FAST
+    56	#define CV_MAT_ELEM_PTR_FAST( mat, row, col, pix_size )  \
+    57	     ((mat).data.ptr + (size_t)(mat).step*(row) + (pix_size)*(col))
+    58	
+    59	template<typename T>
+    60	typename std::enable_if<std::is_floating_point<T>::value, T>::type round_cast(float val) {
+    61	   return cv::saturate_cast<T>(val);
+    62	}
+    63	
+    64	template<typename T>
+    65	typename std::enable_if<!std::is_floating_point<T>::value, T>::type round_cast(float val) {
+    66	   return cv::saturate_cast<T>(val + 0.5);
+    67	}
+    68	
+    69	inline float
+    70	min4( float a, float b, float c, float d )
+    71	{
+    72	    a = MIN(a,b);
+    73	    c = MIN(c,d);
+    74	    return MIN(a,c);
+    75	}
+    76	
+    77	#define KNOWN  0  //known outside narrow band
+    78	#define BAND   1  //narrow band (known)
+    79	#define INSIDE 2  //unknown
+    80	#define CHANGE 3  //servise
+    81	
+    82	static inline int inpaintSkipBlocksBelow(const uchar* p, int j, int n, uchar t)
+    83	{
+    84	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    85	    const int nlanes = VTraits<v_uint8>::vlanes();
+    86	    for (; j <= n - nlanes && v_reduce_max(vx_load(p + j)) < t; j += nlanes) {}
+    87	#else
+    88	    CV_UNUSED(p); CV_UNUSED(n); CV_UNUSED(t);
+    89	#endif
+    90	    return j;
+    91	}
+    92	
+    93	class CvPriorityQueueFloat
+    94	{
+    95	private:
+    96	    CvPriorityQueueFloat(const CvPriorityQueueFloat & ); // copy disabled
+    97	    CvPriorityQueueFloat& operator=(const CvPriorityQueueFloat &); // assign disabled
+    98	
+    99	    struct Node
+   100	    {
+   101	        uint64 key;
+   102	        int i, j;
+   103	    };
+   104	    Node* storage;
+   105	    Node* nodes;
+   106	    size_t count, capacity;
+   107	    int next_order;
+   108	
+   109	    static inline uint64 makeKey(float T, int order)
+   110	    {
+   111	        uint32_t bits;
+   112	        memcpy(&bits, &T, sizeof(bits));
+   113	        if ((bits << 1) == 0)
+   114	            bits = 0;
+   115	        bits = (bits & 0x80000000u) ? ~bits : (bits | 0x80000000u);
+   116	        return ((uint64)bits << 32) | (uint32_t)order;
+   117	    }
+   118	    static inline float keyToT(uint64 key)
+   119	    {
+   120	        uint32_t bits = (uint32_t)(key >> 32);
+   121	        bits = (bits & 0x80000000u) ? (bits & 0x7fffffffu) : ~bits;
+   122	        float T;
+   123	        memcpy(&T, &bits, sizeof(T));
+   124	        return T;
+   125	    }
+   126	
+   127	public:
+   128	    bool Add(const Mat &f) {
+   129	        for (int i = 0; i < f.rows; i++) {
+   130	            const uchar* fRow = f.ptr<uchar>(i);
+   131	            for (int j = inpaintSkipBlocksBelow(fRow, 0, f.cols, 1); j < f.cols; j = inpaintSkipBlocksBelow(fRow, j, f.cols, 1)) {
+   132	                for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
+   133	                    if (fRow[j] != 0 && !Push(i, j, 0))
+   134	                        return false;
+   135	                }
+   136	            }
+   137	        }
+   138	        return true;
+   139	    }
+   140	
+   141	    bool Push(int i, int j, float T) {
+   142	        Node node;
+   143	        node.key = makeKey(T, next_order);
+   144	        node.i = i;
+   145	        node.j = j;
+   146	        ++next_order;
+   147	        if (count == capacity) {
+   148	            size_t newCapacity = capacity ? capacity * 2 : 256;
+   149	            Node* newStorage = (Node*)cv::fastMalloc((newCapacity + 3) * sizeof(Node));
+   150	            if (count)
+   151	                memcpy(newStorage + 3, nodes, count * sizeof(Node));
+   152	            cv::fastFree(storage);
+   153	            storage = newStorage;
+   154	            nodes = newStorage + 3;
+   155	            capacity = newCapacity;
+   156	        }
+   157	        size_t pos = count++;
+   158	        while (pos > 0) {
+   159	            size_t parent = (pos - 1) >> 2;
+   160	            if (nodes[parent].key < node.key)
+   161	                break;
+   162	            nodes[pos] = nodes[parent];
+   163	            pos = parent;
+   164	        }
+   165	        nodes[pos] = node;
+   166	        return true;
+   167	    }
+   168	
+   169	    bool Pop(int *i, int *j) {
+   170	        if (count == 0) {
+   171	            return false;
+   172	        }
+   173	        *i = nodes[0].i;
+   174	        *j = nodes[0].j;
+   175	        const size_t size = --count;
+   176	        const Node last = nodes[size];
+   177	        if (size == 0)
+   178	            return true;
+   179	        size_t pos = 0;
+   180	        for (;;) {
+   181	            size_t child = 4 * pos + 1;
+   182	            if (child + 3 < size) {
+   183	                const uint64 key0 = nodes[child].key, key1 = nodes[child + 1].key, key2 = nodes[child + 2].key, key3 = nodes[child + 3].key;
+   184	                const size_t best01 = key1 < key0 ? child + 1 : child;
+   185	                const uint64 min01 = key1 < key0 ? key1 : key0;
+   186	                const size_t best23 = key3 < key2 ? child + 3 : child + 2;
+   187	                const uint64 min23 = key3 < key2 ? key3 : key2;
+   188	                const size_t best = min23 < min01 ? best23 : best01;
+   189	                const uint64 bestKey = min23 < min01 ? min23 : min01;
+   190	                if (last.key < bestKey)
+   191	                    break;
+   192	                nodes[pos] = nodes[best];
+   193	                pos = best;
+   194	                continue;
+   195	            }
+   196	            if (child >= size)
+   197	                break;
+   198	            size_t best = child;
+   199	            uint64 bestKey = nodes[child].key;
+   200	            for (size_t q = child + 1; q < size; q++) {
+   201	                if (nodes[q].key < bestKey) {
+   202	                    bestKey = nodes[q].key;
+   203	                    best = q;
+   204	                }
+   205	            }
+   206	            if (last.key < bestKey)
+   207	                break;
+   208	            nodes[pos] = nodes[best];
+   209	            pos = best;
+   210	        }
+   211	        nodes[pos] = last;
+   212	        return true;
+   213	    }
+   214	
+   215	    bool Pop(int *i, int *j, float *T) {
+   216	        if (count == 0) {
+   217	            return false;
+   218	        }
+   219	        *T = keyToT(nodes[0].key);
+   220	        return Pop(i, j);
+   221	    }
+   222	
+   223	    CvPriorityQueueFloat(void) : storage(), nodes(), count(), capacity(), next_order() {
+   224	    }
+   225	    ~CvPriorityQueueFloat() { cv::fastFree(storage); }
+   226	};
+   227	
+   228	static inline float VectorScalMult(const cv::Point2f& v1, const cv::Point2f& v2)
+   229	{
+   230	   return v1.x*v2.x+v1.y*v2.y;
+   231	}
+   232	
+   233	static inline float VectorLength(const cv::Point2f& v1)
+   234	{
+   235	    return v1.x*v1.x+v1.y*v1.y;
+   236	}
+   237	
+   238	///////////////////////////////////////////////////////////////////////////////////////////
+   239	//HEAP::iterator Heap_Iterator;
+   240	//HEAP Heap;
+   241	
+   242	#if !CV_SIMD128_64F
+   243	static float FastMarching_solve(int i1,int j1,int i2,int j2, const Mat &f, const Mat &t)
+   244	{
+   245	    double sol, a11, a22, m12;
+   246	    a11=t.at<float>(i1,j1);
+   247	    a22=t.at<float>(i2,j2);
+   248	    m12=MIN(a11,a22);
+   249	
+   250	    if( f.at<uchar>(i1,j1) != INSIDE )
+   251	        if( f.at<uchar>(i2,j2) != INSIDE )
+   252	            if( fabs(a11-a22) >= 1.0 )
+   253	                sol = 1+m12;
+   254	            else
+   255	                sol = (a11+a22+sqrt((double)(2-(a11-a22)*(a11-a22))))*0.5;
+   256	        else
+   257	            sol = 1+a11;
+   258	    else if( f.at<uchar>(i2,j2) != INSIDE )
+   259	        sol = 1+a22;
+   260	    else
+   261	        sol = 1+m12;
+   262	
+   263	    return (float)sol;
+   264	}
+   265	#else
+   266	static inline v_float64x2 inpaintFastMarchingSolve2(const v_float64x2& a11, const v_float64x2& a22, const v_float64x2& known11, const v_float64x2& known22)
+   267	{
+   268	    const v_float64x2 one = v_setall_f64(1.), diff = v_sub(a11, a22), onePlusMin = v_add(one, v_min(a11, a22));
+   269	    const v_float64x2 sqrtSol = v_mul(v_add(v_add(a11, a22), v_sqrt(v_sub(v_setall_f64(2.), v_mul(diff, diff)))), v_setall_f64(0.5));
+   270	    return v_select(known11, v_select(known22, v_select(v_ge(v_abs(diff), one), onePlusMin, sqrtSol), v_add(one, a11)), v_select(known22, v_add(one, a22), onePlusMin));
+   271	}
+   272	#endif
+   273	
+   274	static inline float inpaintFastMarchingMin4(const Mat &f, const Mat &t, int i, int j)
+   275	{
+   276	#if CV_SIMD128_64F
+   277	    const uchar* fRow = f.ptr<uchar>(i);
+   278	    const float* tRow = t.ptr<float>(i);
+   279	    const v_float64x2 tVert((double)t.ptr<float>(i-1)[j], (double)t.ptr<float>(i+1)[j]);
+   280	    const v_float64x2 knownVert = v_reinterpret_as_f64(v_uint64x2(f.ptr<uchar>(i-1)[j] != INSIDE ? ~(uint64)0 : 0, f.ptr<uchar>(i+1)[j] != INSIDE ? ~(uint64)0 : 0));
+   281	    const v_float64x2 knownLeft = v_reinterpret_as_f64(v_setall_u64(fRow[j-1] != INSIDE ? ~(uint64)0 : 0));
+   282	    const v_float64x2 knownRight = v_reinterpret_as_f64(v_setall_u64(fRow[j+1] != INSIDE ? ~(uint64)0 : 0));
+   283	    return v_reduce_min(v_cvt_f32(inpaintFastMarchingSolve2(tVert, v_setall_f64((double)tRow[j-1]), knownVert, knownLeft),
+   284	                                  inpaintFastMarchingSolve2(tVert, v_setall_f64((double)tRow[j+1]), knownVert, knownRight)));
+   285	#else
+   286	    return min4(FastMarching_solve(i-1,j,i,j-1,f,t),
+   287	                FastMarching_solve(i+1,j,i,j-1,f,t),
+   288	                FastMarching_solve(i-1,j,i,j+1,f,t),
+   289	                FastMarching_solve(i+1,j,i,j+1,f,t));
+   290	#endif
+   291	}
+   292	
+   293	/////////////////////////////////////////////////////////////////////////////////////
+   294	
+   295	
+   296	static void
+   297	icvCalcFMM(Mat &f, Mat &t, CvPriorityQueueFloat *Heap, bool negate) {
+   298	   int i, j, ii = 0, jj = 0, q;
+   299	   float dist;
+   300	
+   301	   while (Heap->Pop(&ii,&jj)) {
+   302	
+   303	      unsigned known=(negate)?CHANGE:KNOWN;
+   304	      f.at<uchar>(ii,jj) = (uchar)known;
+   305	
+   306	      for (q=0; q<4; q++) {
+   307	         i=0; j=0;
+   308	         if     (q==0) {i=ii-1; j=jj;}
+   309	         else if(q==1) {i=ii;   j=jj-1;}
+   310	         else if(q==2) {i=ii+1; j=jj;}
+   311	         else {i=ii;   j=jj+1;}
+   312	         if ((i<=0)||(j<=0)||(i>f.rows)||(j>f.cols)) continue;
+   313	
+   314	         if (f.at<uchar>(i,j)==INSIDE) {
+   315	            dist = inpaintFastMarchingMin4(f, t, i, j);
+   316	            t.at<float>(i,j) = dist;
+   317	            f.at<uchar>(i,j) = BAND;
+   318	            Heap->Push(i,j,dist);
+   319	         }
+   320	      }
+   321	   }
+   322	
+   323	   if (negate) {
+   324	      for (i=0; i<f.rows; i++) {
+   325	         uchar* fRow = f.ptr<uchar>(i);
+   326	         float* tRow = t.ptr<float>(i);
+   327	         for (j = inpaintSkipBlocksBelow(fRow, 0, f.cols, CHANGE); j < f.cols; j = inpaintSkipBlocksBelow(fRow, j, f.cols, CHANGE)) {
+   328	            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
+   329	               if (fRow[j] == CHANGE) {
+   330	                  fRow[j] = KNOWN;
+   331	                  tRow[j] = -tRow[j];
+   332	               }
+   333	            }
+   334	         }
+   335	      }
+   336	   }
+   337	}
+   338	
+   339	#if CV_SIMD128
+   340	static inline v_int32x4 inpaintLoadPixel3(const uchar* p, const uchar* pixelLoadEnd)
+   341	{
+   342	    return p < pixelLoadEnd ? v_reinterpret_as_s32(v_load_expand_q(p)) : v_int32x4(p[0], p[1], p[2], 0);
+   343	}
+   344	#endif
+   345	
+   346	struct InpaintDiskTable
+   347	{
+   348	    int range, side;
+   349	    cv::AutoBuffer<int> halfWidth;
+   350	    cv::AutoBuffer<float> dst;
+   351	
+   352	    explicit InpaintDiskTable(int r) : range(r), side(2 * r + 1), halfWidth(2 * r + 1), dst((2 * r + 1) * (2 * r + 1))
+   353	    {
+   354	        for (int dk = -r; dk <= r; dk++)
+   355	        {
+   356	            int rowHalfWidth = 0;
+   357	            while ((rowHalfWidth + 1) * (rowHalfWidth + 1) + dk * dk <= r * r)
+   358	                rowHalfWidth++;
+   359	            halfWidth[dk + r] = rowHalfWidth;
+   360	        }
+   361	    }
+   362	    float* dstRow(int dk) { return dst.data() + (dk + range) * side + range; }
+   363	    const float* dstRow(int dk) const { return dst.data() + (dk + range) * side + range; }
+   364	};
+   365	
+   366	static float inpaintDirThreshold()
+   367	{
+   368	    float result = (float)0.01;
+   369	    while ((double)result > 0.01)
+   370	        result = std::nextafter(result, 0.f);
+   371	    while ((double)std::nextafter(result, 1.f) <= 0.01)
+   372	        result = std::nextafter(result, 1.f);
+   373	    return result;
+   374	}
+   375	
+   376	static inline cv::Point2f inpaintGradientT(const Mat &f, const Mat &t, int i, int j)
+   377	{
+   378	    cv::Point2f gradT;
+   379	    if (f.at<uchar>(i,j+1)!=INSIDE) {
+   380	        if (f.at<uchar>(i,j-1)!=INSIDE) {
+   381	            gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j-1)))*0.5f;
+   382	        } else {
+   383	            gradT.x=(float)((t.at<float>(i,j+1)-t.at<float>(i,j)));
+   384	        }
+   385	    } else {
+   386	        if (f.at<uchar>(i,j-1)!=INSIDE) {
+   387	            gradT.x=(float)((t.at<float>(i,j)-t.at<float>(i,j-1)));
+   388	        } else {
+   389	            gradT.x=0;
+   390	        }
+   391	    }
+   392	    if (f.at<uchar>(i+1,j)!=INSIDE) {
+   393	        if (f.at<uchar>(i-1,j)!=INSIDE) {
+   394	            gradT.y=(float)((t.at<float>(i+1,j)-t.at<float>(i-1,j)))*0.5f;
+   395	        } else {
+   396	            gradT.y=(float)((t.at<float>(i+1,j)-t.at<float>(i,j)));
+   397	        }
+   398	    } else {
+   399	        if (f.at<uchar>(i-1,j)!=INSIDE) {
+   400	            gradT.y=(float)((t.at<float>(i,j)-t.at<float>(i-1,j)));
+   401	        } else {
+   402	            gradT.y=0;
+   403	        }
+   404	    }
+   405	    return gradT;
+   406	}
+   407	
+   408	static void inpaintTeleaRowWeights(const float* tRow, float tij, const float* dstRow, int j, int lbeg, int lend,
+   409	                             float ry, const cv::Point2f& gradT, float dirThreshold, float* w)
+   410	{
+   411	    int l = lbeg;
+   412	#if CV_SIMD128
+   413	    const v_int32x4 laneIdx(0, 1, 2, 3);
+   414	    const v_float32x4 vtij = v_setall_f32(tij), vone = v_setall_f32(1.f);
+   415	    const v_float32x4 vRyGy = v_mul(v_setall_f32(ry), v_setall_f32(gradT.y));
+   416	    const v_float32x4 vgx = v_setall_f32(gradT.x), vthr = v_setall_f32(dirThreshold), vsmall = v_setall_f32(0.000001f);
+   417	#if CV_SIMD128_64F
+   418	    const v_float64x2 vone64 = v_setall_f64(1.);
+   419	#endif
+   420	    const int nlanes = VTraits<v_float32x4>::vlanes();
+   421	    for (; l <= lend - nlanes + 1; l += nlanes)
+   422	    {
+   423	        v_float32x4 rx = v_cvt_f32(v_sub(v_setall_s32(j - l), laneIdx));
+   424	        v_float32x4 b = v_add(v_abs(v_sub(v_load(tRow + l), vtij)), vone);
+   425	#if CV_SIMD128_64F
+   426	        v_float32x4 lev = v_cvt_f32(v_div(vone64, v_cvt_f64(b)), v_div(vone64, v_cvt_f64_high(b)));
+   427	#else
+   428	        float bArr[4], levArr[4];
+   429	        v_store(bArr, b);
+   430	        for (int lane = 0; lane < 4; lane++)
+   431	            levArr[lane] = (float)(1./(double)bArr[lane]);
+   432	        v_float32x4 lev = v_load(levArr);
+   433	#endif
+   434	        v_float32x4 dir = v_add(v_mul(rx, vgx), vRyGy);
+   435	        dir = v_select(v_le(v_abs(dir), vthr), vsmall, dir);
+   436	        v_float32x4 dst = v_load(dstRow + (l - j));
+   437	        v_store(w + (l - lbeg), v_abs(v_mul(v_mul(dst, lev), dir)));
+   438	    }
+   439	#else
+   440	    CV_UNUSED(dirThreshold);
+   441	#endif
+   442	    for (; l <= lend; l++)
+   443	    {
+   444	        cv::Point2f r;
+   445	        r.y = ry;
+   446	        r.x = (float)(j-l);
+   447	        float lev = (float)(1./(double)(1.f+std::abs(tRow[l]-tij)));
+   448	        float dir = VectorScalMult(r,gradT);
+   449	        if (fabs(dir)<=0.01) dir=0.000001f;
+   450	        w[l - lbeg] = (float)fabs(dstRow[l - j]*lev*dir);
+   451	    }
+   452	}
+   453	
+   454	template <typename data_type, int cn>
+   455	static void inpaintTeleaPixel(const Mat &f, const Mat &t, Mat &out, const InpaintDiskTable &diskTab, int i, int j,
+   456	                              const cv::Point2f &gradT, float dirThreshold, float *weightBuf)
+   457	{
+   458	   const int range = diskTab.range;
+   459	   const float tij = t.at<float>(i,j);
+   460	   const int kbeg = std::max(i-range, 1), kend = std::min(i+range, t.rows-2);
+   461	   float Ia[cn], Jx[cn], Jy[cn], s[cn];
+   462	   for (int c = 0; c < cn; c++) { Ia[c] = Jx[c] = Jy[c] = 0; s[c] = 1.0e-20f; }
+   463	   for (int k=kbeg; k<=kend; k++) {
+   464	      int km=k-1+(k==1),kp=k-1-(k==t.rows-2);
+   465	      int rowHalfWidth = diskTab.halfWidth[k-i+range];
+   466	      int lbeg = std::max(j-rowHalfWidth, 1), lend = std::min(j+rowHalfWidth, t.cols-2);
+   467	      if (lbeg > lend) continue;
+   468	      const float ry = (float)(i-k);
+   469	      inpaintTeleaRowWeights(t.ptr<float>(k), tij, diskTab.dstRow(k-i), j, lbeg, lend, ry, gradT, dirThreshold, weightBuf);
+   470	      const uchar* fk = f.ptr<uchar>(k);
+   471	      const uchar* fkm1 = f.ptr<uchar>(k-1);
+   472	      const uchar* fkp1 = f.ptr<uchar>(k+1);
+   473	      const data_type* o_km = out.ptr<data_type>(km);
+   474	      const data_type* o_kp = out.ptr<data_type>(kp);
+   475	      const data_type* o_kp1 = out.ptr<data_type>(kp+1);
+   476	      const data_type* o_km1 = out.ptr<data_type>(km-1);
+   477	      const data_type* o_k1 = out.ptr<data_type>(k-1);
+   478	      for (int l=lbeg; l<=lend; l++) {
+   479	         if (fk[l]==INSIDE) continue;
+   480	         int lm=l-1+(l==1),lp=l-1-(l==t.cols-2);
+   481	         const float rx = (float)(j-l);
+   482	         const float w = weightBuf[l-lbeg];
+   483	         for (int c = 0; c < cn; c++) {
+   484	            cv::Point2f gradI;
+   485	            if (fk[l+1]!=INSIDE) {
+   486	               if (fk[l-1]!=INSIDE) {
+   487	                  gradI.x=(float)((o_km[cn*(lp+1)+c]-o_km[cn*(lm-1)+c]))*2.0f;
+   488	               } else {
+   489	                  gradI.x=(float)((o_km[cn*(lp+1)+c]-o_km[cn*lm+c]));
+   490	               }
+   491	            } else {
+   492	               if (fk[l-1]!=INSIDE) {
+   493	                  gradI.x=(float)((o_km[cn*lp+c]-o_km[cn*(lm-1)+c]));
+   494	               } else {
+   495	                  gradI.x=0;
+   496	               }
+   497	            }
+   498	            if (fkp1[l]!=INSIDE) {
+   499	               if (fkm1[l]!=INSIDE) {
+   500	                  gradI.y=(float)((o_kp1[cn*lm+c]-o_km1[cn*lm+c]))*2.0f;
+   501	               } else {
+   502	                  gradI.y=(float)((o_kp1[cn*lm+c]-o_km[cn*lm+c]));
+   503	               }
+   504	            } else {
+   505	               if (fkm1[l]!=INSIDE) {
+   506	                  gradI.y=(float)((o_kp[cn*lm+c]-o_km1[cn*lm+c]));
+   507	               } else {
+   508	                  gradI.y=0;
+   509	               }
+   510	            }
+   511	            Ia[c] += (float)w * (float)(o_k1[cn*(l-1)+c]);
+   512	            Jx[c] -= (float)w * (float)(gradI.x*rx);
+   513	            Jy[c] -= (float)w * (float)(gradI.y*ry);
+   514	            s[c]  += w;
+   515	         }
+   516	      }
+   517	   }
+   518	   data_type* o = out.ptr<data_type>(i-1) + cn*(j-1);
+   519	   for (int c = 0; c < cn; c++) {
+   520	      float sat = (float)(Ia[c]/s[c]+(Jx[c]+Jy[c])/(sqrt(Jx[c]*Jx[c]+Jy[c]*Jy[c])+1.0e-20f));
+   521	      o[c] = round_cast<data_type>(sat);
+   522	   }
+   523	}
+   524	
+   525	static void inpaintTeleaPixelC3(const Mat &f, const Mat &t, Mat &out, const InpaintDiskTable &diskTab, int i, int j,
+   526	                                const cv::Point2f &gradT, float dirThreshold, float *weightBuf)
+   527	{
+   528	#if CV_SIMD128
+   529	   const int range = diskTab.range;
+   530	   const uchar* pixelLoadEnd = out.dataend - 3;
+   531	   const float tij = t.at<float>(i,j);
+   532	   const int kbeg = std::max(i-range, 1), kend = std::min(i+range, t.rows-2);
+   533	   v_float32x4 vIa = v_setall_f32(0.f), vJx = v_setall_f32(0.f), vJy = v_setall_f32(0.f);
+   534	   v_float32x4 vs = v_setall_f32(1.0e-20f);
+   535	   for (int k=kbeg; k<=kend; k++) {
+   536	      int km=k-1+(k==1),kp=k-1-(k==t.rows-2);
+   537	      int rowHalfWidth = diskTab.halfWidth[k-i+range];
+   538	      int lbeg = std::max(j-rowHalfWidth, 1), lend = std::min(j+rowHalfWidth, t.cols-2);
+   539	      if (lbeg > lend) continue;
+   540	      const float ry = (float)(i-k);
+   541	      inpaintTeleaRowWeights(t.ptr<float>(k), tij, diskTab.dstRow(k-i), j, lbeg, lend, ry, gradT, dirThreshold, weightBuf);
+   542	      const uchar* fk = f.ptr<uchar>(k);
+   543	      const uchar* fkm1 = f.ptr<uchar>(k-1);
+   544	      const uchar* fkp1 = f.ptr<uchar>(k+1);
+   545	      const uchar* o_km = out.ptr<uchar>(km);
+   546	      const uchar* o_kp = out.ptr<uchar>(kp);
+   547	      const uchar* o_kp1 = out.ptr<uchar>(kp+1);
+   548	      const uchar* o_km1 = out.ptr<uchar>(km-1);
+   549	      const uchar* o_k1 = out.ptr<uchar>(k-1);
+   550	      const v_float32x4 vry = v_setall_f32(ry);
+   551	      for (int l=lbeg; l<=lend; l++) {
+   552	         if (fk[l]==INSIDE) continue;
+   553	         int lm=l-1+(l==1),lp=l-1-(l==t.cols-2);
+   554	         const v_float32x4 vw = v_setall_f32(weightBuf[l-lbeg]);
+   555	         const v_float32x4 vrx = v_setall_f32((float)(j-l));
+   556	         v_float32x4 gx, gy;
+   557	         if (fk[l+1]!=INSIDE) {
+   558	            if (fk[l-1]!=INSIDE) {
+   559	               gx = v_mul(v_cvt_f32(v_sub(inpaintLoadPixel3(o_km + 3*(lp+1), pixelLoadEnd),
+   560	                                          inpaintLoadPixel3(o_km + 3*(lm-1), pixelLoadEnd))), v_setall_f32(2.0f));
+   561	            } else {
+   562	               gx = v_cvt_f32(v_sub(inpaintLoadPixel3(o_km + 3*(lp+1), pixelLoadEnd),
+   563	                                    inpaintLoadPixel3(o_km + 3*lm, pixelLoadEnd)));
+   564	            }
+   565	         } else {
+   566	            if (fk[l-1]!=INSIDE) {
+   567	               gx = v_cvt_f32(v_sub(inpaintLoadPixel3(o_km + 3*lp, pixelLoadEnd),
+   568	                                    inpaintLoadPixel3(o_km + 3*(lm-1), pixelLoadEnd)));
+   569	            } else {
+   570	               gx = v_setall_f32(0.f);
+   571	            }
+   572	         }
+   573	         if (fkp1[l]!=INSIDE) {
+   574	            if (fkm1[l]!=INSIDE) {
+   575	               gy = v_mul(v_cvt_f32(v_sub(inpaintLoadPixel3(o_kp1 + 3*lm, pixelLoadEnd),
+   576	                                          inpaintLoadPixel3(o_km1 + 3*lm, pixelLoadEnd))), v_setall_f32(2.0f));
+   577	            } else {
+   578	               gy = v_cvt_f32(v_sub(inpaintLoadPixel3(o_kp1 + 3*lm, pixelLoadEnd),
+   579	                                    inpaintLoadPixel3(o_km + 3*lm, pixelLoadEnd)));
+   580	            }
+   581	         } else {
+   582	            if (fkm1[l]!=INSIDE) {
+   583	               gy = v_cvt_f32(v_sub(inpaintLoadPixel3(o_kp + 3*lm, pixelLoadEnd),
+   584	                                    inpaintLoadPixel3(o_km1 + 3*lm, pixelLoadEnd)));
+   585	            } else {
+   586	               gy = v_setall_f32(0.f);
+   587	            }
+   588	         }
+   589	         vIa = v_add(vIa, v_mul(vw, v_cvt_f32(inpaintLoadPixel3(o_k1 + 3*(l-1), pixelLoadEnd))));
+   590	         vJx = v_sub(vJx, v_mul(vw, v_mul(gx, vrx)));
+   591	         vJy = v_sub(vJy, v_mul(vw, v_mul(gy, vry)));
+   592	         vs = v_add(vs, vw);
+   593	      }
+   594	   }
+   595	   float Ia[4], Jx[4], Jy[4], s[4];
+   596	   v_store(Ia, vIa); v_store(Jx, vJx); v_store(Jy, vJy); v_store(s, vs);
+   597	   for (int color=0; color<=2; color++) {
+   598	      float sat = (float)(Ia[color]/s[color]+(Jx[color]+Jy[color])/(sqrt(Jx[color]*Jx[color]+Jy[color]*Jy[color])+1.0e-20f));
+   599	      out.at<Vec<uchar, 3> >(i-1,j-1)[color] = round_cast<uchar>(sat);
+   600	   }
+   601	#else
+   602	   inpaintTeleaPixel<uchar, 3>(f, t, out, diskTab, i, j, gradT, dirThreshold, weightBuf);
+   603	#endif
+   604	}
+   605	
+   606	template <typename data_type>
+   607	static void
+   608	icvTeleaInpaintFMM(Mat &f, Mat &t, Mat &out, int range, CvPriorityQueueFloat *Heap ) {
+   609	   int i = 0, j = 0, ii = 0, jj = 0, q;
+   610	   float dist;
+   611	   const bool c3 = out.channels()==3;
+   612	   const float dirThreshold = inpaintDirThreshold();
+   613	
+   614	   InpaintDiskTable diskTab(range);
+   615	   for (int dk = -range; dk <= range; dk++) {
+   616	      float* drow = diskTab.dstRow(dk);
+   617	      for (int dl = -range; dl <= range; dl++) {
+   618	         if (dk == 0 && dl == 0) { drow[dl] = 0.f; continue; }
+   619	         cv::Point2f r;
+   620	         r.y = (float)(-dk);
+   621	         r.x = (float)(-dl);
+   622	         if (c3)
+   623	            drow[dl] = (float)(1./(VectorLength(r)*sqrt((double)VectorLength(r))));
+   624	         else
+   625	            drow[dl] = (float)(1./(VectorLength(r)*sqrt(VectorLength(r))));
+   626	      }
+   627	   }
+   628	   cv::AutoBuffer<float> _weightBuf(diskTab.side + 4);
+   629	   float* weightBuf = _weightBuf.data();
+   630	
+   631	   while (Heap->Pop(&ii,&jj)) {
+   632	
+   633	      f.at<uchar>(ii,jj) = KNOWN;
+   634	      for(q=0; q<4; q++) {
+   635	         if     (q==0) {i=ii-1; j=jj;}
+   636	         else if(q==1) {i=ii;   j=jj-1;}
+   637	         else if(q==2) {i=ii+1; j=jj;}
+   638	         else if(q==3) {i=ii;   j=jj+1;}
+   639	         if ((i<=0)||(j<=0)||(i>t.rows-1)||(j>t.cols-1)) continue;
+   640	
+   641	         if (f.at<uchar>(i,j)==INSIDE) {
+   642	            dist = inpaintFastMarchingMin4(f, t, i, j);
+   643	            t.at<float>(i,j) = dist;
+   644	
+   645	            const cv::Point2f gradT = inpaintGradientT(f, t, i, j);
+   646	
+   647	            if (c3)
+   648	               inpaintTeleaPixelC3(f, t, out, diskTab, i, j, gradT, dirThreshold, weightBuf);
+   649	            else
+   650	               inpaintTeleaPixel<data_type, 1>(f, t, out, diskTab, i, j, gradT, dirThreshold, weightBuf);
+   651	
+   652	            f.at<uchar>(i,j) = BAND;
+   653	            Heap->Push(i,j,dist);
+   654	         }
+   655	      }
+   656	   }
+   657	}
+   658	
+   659	#if CV_SIMD128
+   660	static inline v_int32x4 inpaintNSLoad4(const uchar* p) { return v_reinterpret_as_s32(v_load_expand_q(p)); }
+   661	static inline v_int32x4 inpaintNSLoad4(const ushort* p) { return v_reinterpret_as_s32(v_load_expand(p)); }
+   662	static inline v_float32x4 inpaintNSLoad4(const float* p) { return v_load(p); }
+   663	static inline v_int32x4 inpaintNSAbsDiff(const v_int32x4& a, const v_int32x4& b) { return v_reinterpret_as_s32(v_absdiff(a, b)); }
+   664	static inline v_float32x4 inpaintNSAbsDiff(const v_float32x4& a, const v_float32x4& b) { return v_absdiff(a, b); }
+   665	static inline v_float32x4 inpaintNSSumToFloat(const v_int32x4& a, const v_int32x4& b) { return v_cvt_f32(v_add(a, b)); }
+   666	static inline v_float32x4 inpaintNSSumToFloat(const v_float32x4& a, const v_float32x4& b) { return v_add(a, b); }
+   667	static inline v_float32x4 inpaintNSToFloat(const v_int32x4& a) { return v_cvt_f32(a); }
+   668	static inline v_float32x4 inpaintNSToFloat(const v_float32x4& a) { return a; }
+   669	static inline v_float32x4 inpaintNSKnownMask4(const uchar* p)
+   670	{
+   671	    return v_reinterpret_as_f32(v_ne(v_load_expand_q(p), v_setall_u32(INSIDE)));
+   672	}
+   673	
+   674	static inline v_float32x4 inpaintDivSqrt(const v_float32x4& num, const v_float32x4& len2)
+   675	{
+   676	#if CV_NEON && !CV_SIMD128_64F
+   677	    float n[4], d[4];
+   678	    v_store(n, num); v_store(d, len2);
+   679	    for (int k = 0; k < 4; k++)
+   680	        n[k] = (float)(n[k]/sqrt(d[k]));
+   681	    return v_load(n);
+   682	#else
+   683	    return v_div(num, v_sqrt(len2));
+   684	#endif
+   685	}
+   686	
+   687	template <typename data_type>
+   688	static int inpaintNSRowWeights(const uchar* fk, const uchar* fkm1, const uchar* fkp1,
+   689	                         const data_type* o_k2, const data_type* o_k1, const data_type* o_k,
+   690	                         const float* drow, int i, int k, int j, int lbeg, int lend, float dirThreshold, float* w)
+   691	{
+   692	    const v_int32x4 laneIdx(0, 1, 2, 3);
+   693	    const float ry = (float)(i-k);
+   694	    const v_float32x4 vry = v_setall_f32(ry), vRySq = v_mul(vry, vry);
+   695	    const v_float32x4 vzero = v_setall_f32(0.f), vthr = v_setall_f32(dirThreshold), vsmall = v_setall_f32(0.000001f);
+   696	    const int nlanes = VTraits<v_float32x4>::vlanes();
+   697	    int l = lbeg;
+   698	    for (; l <= lend - nlanes + 1; l += nlanes)
+   699	    {
+   700	        const v_float32x4 kp1 = inpaintNSKnownMask4(fkp1 + l), km1 = inpaintNSKnownMask4(fkm1 + l);
+   701	        const v_float32x4 lp1 = inpaintNSKnownMask4(fk + l + 1), lm1 = inpaintNSKnownMask4(fk + l - 1);
+   702	        const auto A = inpaintNSLoad4(o_k + l - 1);
+   703	        const auto B = inpaintNSLoad4(o_k1 + l - 1);
+   704	        const auto C = inpaintNSLoad4(o_k2 + l - 1);
+   705	        const auto absAB = inpaintNSAbsDiff(A, B), absBC = inpaintNSAbsDiff(B, C);
+   706	        v_float32x4 gx = v_select(kp1,
+   707	                                   v_select(km1, inpaintNSSumToFloat(absAB, absBC), v_mul(inpaintNSToFloat(absAB), v_setall_f32(2.0f))),
+   708	                                   v_select(km1, v_mul(inpaintNSToFloat(absBC), v_setall_f32(2.0f)), vzero));
+   709	        const auto D = inpaintNSLoad4(o_k1 + l);
+   710	        const auto F = inpaintNSLoad4(o_k1 + l - 2);
+   711	        const auto absDB = inpaintNSAbsDiff(D, B), absBF = inpaintNSAbsDiff(B, F);
+   712	        const v_float32x4 gy = v_select(lp1,
+   713	                                         v_select(lm1, inpaintNSSumToFloat(absDB, absBF), v_mul(inpaintNSToFloat(absDB), v_setall_f32(2.0f))),
+   714	                                         v_select(lm1, v_mul(inpaintNSToFloat(absBF), v_setall_f32(2.0f)), vzero));
+   715	        gx = v_xor(gx, v_setall_f32(-0.f));
+   716	        const v_float32x4 rx = v_cvt_f32(v_sub(v_setall_s32(j - l), laneIdx));
+   717	        v_float32x4 dir = v_add(v_mul(rx, gx), v_mul(vry, gy));
+   718	        const v_float32x4 rLen2 = v_add(v_mul(rx, rx), vRySq);
+   719	        const v_float32x4 gradLen2 = v_add(v_mul(gx, gx), v_mul(gy, gy));
+   720	        const v_float32x4 smallMask = v_le(v_abs(dir), vthr);
+   721	        const v_float32x4 safeLen2 = v_select(smallMask, v_setall_f32(1.f), v_mul(rLen2, gradLen2));
+   722	        const v_float32x4 dirNorm = v_abs(inpaintDivSqrt(dir, safeLen2));
+   723	        dir = v_select(smallMask, vsmall, dirNorm);
+   724	        v_store(w + (l - lbeg), v_mul(v_load(drow + (l - j)), dir));
+   725	    }
+   726	    return l;
+   727	}
+   728	#endif
+   729	
+   730	template <typename data_type, int cn>
+   731	static void inpaintNSPixel(const Mat &f, Mat &out, const InpaintDiskTable &diskTab, int i, int j,
+   732	                           float dirThreshold, float *weightBuf)
+   733	{
+   734	   const int range = diskTab.range;
+   735	   const int kbeg = std::max(i-range, 1), kend = std::min(i+range, f.rows-2);
+   736	   float Ia[cn], s[cn];
+   737	   for (int c = 0; c < cn; c++) { Ia[c] = 0; s[c] = 1.0e-20f; }
+   738	   for (int k=kbeg; k<=kend; k++) {
+   739	      int km=k-1+(k==1),kp=k-1-(k==f.rows-2);
+   740	      int rowHalfWidth = diskTab.halfWidth[k-i+range];
+   741	      int lbeg = std::max(j-rowHalfWidth, 1), lend = std::min(j+rowHalfWidth, f.cols-2);
+   742	      const float* drow = diskTab.dstRow(k-i);
+   743	      const uchar* fk = f.ptr<uchar>(k);
+   744	      const uchar* fkm1 = f.ptr<uchar>(k-1);
+   745	      const uchar* fkp1 = f.ptr<uchar>(k+1);
+   746	      const data_type* o_km = out.ptr<data_type>(km);
+   747	      const data_type* o_kp = out.ptr<data_type>(kp);
+   748	      const data_type* o_kp1 = out.ptr<data_type>(kp+1);
+   749	      const data_type* o_km1 = out.ptr<data_type>(km-1);
+   750	      const data_type* o_k1 = out.ptr<data_type>(k-1);
+   751	      int vecBegin = std::max(lbeg, 2), vecEnd = vecBegin;
+   752	#if CV_SIMD128
+   753	      if (cn == 1 && k != 1 && k != f.rows-2 && vecBegin <= std::min(lend, f.cols-3))
+   754	         vecEnd = inpaintNSRowWeights<data_type>(fk, fkm1, fkp1, out.ptr<data_type>(k-2), o_k1, out.ptr<data_type>(k),
+   755	                                       drow, i, k, j, vecBegin, std::min(lend, f.cols-3), dirThreshold, weightBuf);
+   756	#else
+   757	      CV_UNUSED(dirThreshold); CV_UNUSED(weightBuf);
+   758	#endif
+   759	      for (int l=lbeg; l<=lend; l++) {
+   760	         if (fk[l]==INSIDE) continue;
+   761	         if (l >= vecBegin && l < vecEnd) {
+   762	            float w = weightBuf[l-vecBegin];
+   763	            Ia[0] += (float)w * (float)(o_k1[l-1]);
+   764	            s[0]  += w;
+   765	            continue;
+   766	         }
+   767	         int lm=l-1+(l==1),lp=l-1-(l==f.cols-2);
+   768	         cv::Point2f r;
+   769	         r.y=(float)(i-k);
+   770	         r.x=(float)(j-l);
+   771	         const float dst = drow[l-j];
+   772	         for (int c = 0; c < cn; c++) {
+   773	            cv::Point2f gradI;
+   774	            if (fkp1[l]!=INSIDE) {
+   775	               if (fkm1[l]!=INSIDE) {
+   776	                  gradI.x=(float)(std::abs(o_kp1[cn*lm+c]-o_kp[cn*lm+c])+
+   777	                                  std::abs(o_kp[cn*lm+c]-o_km1[cn*lm+c]));
+   778	               } else {
+   779	                  gradI.x=(float)(std::abs(o_kp1[cn*lm+c]-o_kp[cn*lm+c]))*2.0f;
+   780	               }
+   781	            } else {
+   782	               if (fkm1[l]!=INSIDE) {
+   783	                  gradI.x=(float)(std::abs(o_kp[cn*lm+c]-o_km1[cn*lm+c]))*2.0f;
+   784	               } else {
+   785	                  gradI.x=0;
+   786	               }
+   787	            }
+   788	            if (fk[l+1]!=INSIDE) {
+   789	               if (fk[l-1]!=INSIDE) {
+   790	                  gradI.y=(float)(std::abs(o_km[cn*(lp+1)+c]-o_km[cn*lm+c])+
+   791	                                  std::abs(o_km[cn*lm+c]-o_km[cn*(lm-1)+c]));
+   792	               } else {
+   793	                  gradI.y=(float)(std::abs(o_km[cn*(lp+1)+c]-o_km[cn*lm+c]))*2.0f;
+   794	               }
+   795	            } else {
+   796	               if (fk[l-1]!=INSIDE) {
+   797	                  gradI.y=(float)(std::abs(o_km[cn*lm+c]-o_km[cn*(lm-1)+c]))*2.0f;
+   798	               } else {
+   799	                  gradI.y=0;
+   800	               }
+   801	            }
+   802	
+   803	            gradI.x=-gradI.x;
+   804	            float dir=VectorScalMult(r,gradI);
+   805	
+   806	            if (fabs(dir)<=0.01) {
+   807	               dir=0.000001f;
+   808	            } else {
+   809	               dir = (float)fabs(VectorScalMult(r,gradI)/sqrt(VectorLength(r)*VectorLength(gradI)));
+   810	            }
+   811	            float w = dst*dir;
+   812	            Ia[c] += (float)w * (float)(o_k1[cn*(l-1)+c]);
+   813	            s[c]  += w;
+   814	         }
+   815	      }
+   816	   }
+   817	   data_type* o = out.ptr<data_type>(i-1) + cn*(j-1);
+   818	   for (int c = 0; c < cn; c++)
+   819	      o[c] = cv::saturate_cast<data_type>((double)Ia[c]/s[c]);
+   820	}
+   821	
+   822	static void inpaintNSPixelC3(const Mat &f, Mat &out, const InpaintDiskTable &diskTab, int i, int j,
+   823	                             float dirThreshold, float *weightBuf)
+   824	{
+   825	#if CV_SIMD128
+   826	   CV_UNUSED(weightBuf);
+   827	   const int range = diskTab.range;
+   828	   const uchar* pixelLoadEnd = out.dataend - 3;
+   829	   const int kbeg = std::max(i-range, 1), kend = std::min(i+range, f.rows-2);
+   830	   const v_float32x4 vthr = v_setall_f32(dirThreshold), vsmall = v_setall_f32(0.000001f);
+   831	   v_float32x4 vIa = v_setall_f32(0.f), vs = v_setall_f32(1.0e-20f);
+   832	   for (int k=kbeg; k<=kend; k++) {
+   833	      int km=k-1+(k==1),kp=k-1-(k==f.rows-2);
+   834	      int rowHalfWidth = diskTab.halfWidth[k-i+range];
+   835	      int lbeg = std::max(j-rowHalfWidth, 1), lend = std::min(j+rowHalfWidth, f.cols-2);
+   836	      const float* drow = diskTab.dstRow(k-i);
+   837	      const uchar* fk = f.ptr<uchar>(k);
+   838	      const uchar* fkm1 = f.ptr<uchar>(k-1);
+   839	      const uchar* fkp1 = f.ptr<uchar>(k+1);
+   840	      const uchar* o_km = out.ptr<uchar>(km);
+   841	      const uchar* o_kp = out.ptr<uchar>(kp);
+   842	      const uchar* o_kp1 = out.ptr<uchar>(kp+1);
+   843	      const uchar* o_km1 = out.ptr<uchar>(km-1);
+   844	      const uchar* o_k1 = out.ptr<uchar>(k-1);
+   845	      const float ry = (float)(k-i);
+   846	      for (int l=lbeg; l<=lend; l++) {
+   847	         if (fk[l]==INSIDE) continue;
+   848	         int lm=l-1+(l==1),lp=l-1-(l==f.cols-2);
+   849	         cv::Point2f r;
+   850	         r.y=ry;
+   851	         r.x=(float)(l-j);
+   852	         const v_float32x4 vdst = v_setall_f32(drow[l-j]);
+   853	         v_float32x4 gx, gy;
+   854	         if (fkp1[l]!=INSIDE) {
+   855	            if (fkm1[l]!=INSIDE) {
+   856	               const v_int32x4 b = inpaintLoadPixel3(o_kp + 3*lm, pixelLoadEnd);
+   857	               gx = v_cvt_f32(v_reinterpret_as_s32(v_add(
+   858	                        v_absdiff(inpaintLoadPixel3(o_kp1 + 3*lm, pixelLoadEnd), b),
+   859	                        v_absdiff(b, inpaintLoadPixel3(o_km1 + 3*lm, pixelLoadEnd)))));
+   860	            } else {
+   861	               gx = v_mul(v_cvt_f32(v_reinterpret_as_s32(v_absdiff(inpaintLoadPixel3(o_kp1 + 3*lm, pixelLoadEnd),
+   862	                                                                   inpaintLoadPixel3(o_kp + 3*lm, pixelLoadEnd)))), v_setall_f32(2.0f));
+   863	            }
+   864	         } else {
+   865	            if (fkm1[l]!=INSIDE) {
+   866	               gx = v_mul(v_cvt_f32(v_reinterpret_as_s32(v_absdiff(inpaintLoadPixel3(o_kp + 3*lm, pixelLoadEnd),
+   867	                                                                   inpaintLoadPixel3(o_km1 + 3*lm, pixelLoadEnd)))), v_setall_f32(2.0f));
+   868	            } else {
+   869	               gx = v_setall_f32(0.f);
+   870	            }
+   871	         }
+   872	         if (fk[l+1]!=INSIDE) {
+   873	            if (fk[l-1]!=INSIDE) {
+   874	               const v_int32x4 b = inpaintLoadPixel3(o_km + 3*lm, pixelLoadEnd);
+   875	               gy = v_cvt_f32(v_reinterpret_as_s32(v_add(
+   876	                        v_absdiff(inpaintLoadPixel3(o_km + 3*(lp+1), pixelLoadEnd), b),
+   877	                        v_absdiff(b, inpaintLoadPixel3(o_km + 3*(lm-1), pixelLoadEnd)))));
+   878	            } else {
+   879	               gy = v_mul(v_cvt_f32(v_reinterpret_as_s32(v_absdiff(inpaintLoadPixel3(o_km + 3*(lp+1), pixelLoadEnd),
+   880	                                                                   inpaintLoadPixel3(o_km + 3*lm, pixelLoadEnd)))), v_setall_f32(2.0f));
+   881	            }
+   882	         } else {
+   883	            if (fk[l-1]!=INSIDE) {
+   884	               gy = v_mul(v_cvt_f32(v_reinterpret_as_s32(v_absdiff(inpaintLoadPixel3(o_km + 3*lm, pixelLoadEnd),
+   885	                                                                   inpaintLoadPixel3(o_km + 3*(lm-1), pixelLoadEnd)))), v_setall_f32(2.0f));
+   886	            } else {
+   887	               gy = v_setall_f32(0.f);
+   888	            }
+   889	         }
+   890	         gx = v_xor(gx, v_setall_f32(-0.f));
+   891	         v_float32x4 dir = v_add(v_mul(gx, v_setall_f32(r.x)), v_mul(gy, v_setall_f32(r.y)));
+   892	         v_float32x4 gradLen2 = v_add(v_mul(gx, gx), v_mul(gy, gy));
+   893	         v_float32x4 len2 = v_mul(gradLen2, v_setall_f32(VectorLength(r)));
+   894	         v_float32x4 smallMask = v_le(v_abs(dir), vthr);
+   895	         v_float32x4 safeLen2 = v_select(smallMask, v_setall_f32(1.f), len2);
+   896	         v_float32x4 dirNorm = v_abs(inpaintDivSqrt(dir, safeLen2));
+   897	         dir = v_select(smallMask, vsmall, dirNorm);
+   898	         const v_float32x4 vw = v_mul(vdst, dir);
+   899	         vIa = v_add(vIa, v_mul(vw, v_cvt_f32(inpaintLoadPixel3(o_k1 + 3*(l-1), pixelLoadEnd))));
+   900	         vs = v_add(vs, vw);
+   901	      }
+   902	   }
+   903	   float Ia[4], s[4];
+   904	   v_store(Ia, vIa); v_store(s, vs);
+   905	   for (int color=0; color<=2; color++) {
+   906	      out.at<Vec<uchar, 3> >(i-1,j-1)[color] = cv::saturate_cast<uchar>((double)Ia[color]/s[color]);
+   907	   }
+   908	#else
+   909	   inpaintNSPixel<uchar, 3>(f, out, diskTab, i, j, dirThreshold, weightBuf);
+   910	#endif
+   911	}
+   912	
+   913	template <typename data_type>
+   914	static void
+   915	icvNSInpaintFMM(Mat &f, Mat &t, Mat &out, int range, CvPriorityQueueFloat *Heap) {
+   916	   int i = 0, j = 0, ii = 0, jj = 0, q;
+   917	   float dist;
+   918	   const bool c3 = out.channels()==3;
+   919	   const float dirThreshold = inpaintDirThreshold();
+   920	
+   921	   InpaintDiskTable diskTab(range);
+   922	   for (int dk = -range; dk <= range; dk++) {
+   923	      float* drow = diskTab.dstRow(dk);
+   924	      for (int dl = -range; dl <= range; dl++) {
+   925	         cv::Point2f r;
+   926	         if (c3) { r.y=(float)(dk); r.x=(float)(dl); }
+   927	         else    { r.y=(float)(-dk); r.x=(float)(-dl); }
+   928	         drow[dl] = 1/(VectorLength(r)*VectorLength(r)+1);
+   929	      }
+   930	   }
+   931	   cv::AutoBuffer<float> _weightBuf(diskTab.side + 4);
+   932	   float* weightBuf = _weightBuf.data();
+   933	
+   934	   while (Heap->Pop(&ii,&jj)) {
+   935	
+   936	      f.at<uchar>(ii,jj) = KNOWN;
+   937	      for(q=0; q<4; q++) {
+   938	         if     (q==0) {i=ii-1; j=jj;}
+   939	         else if(q==1) {i=ii;   j=jj-1;}
+   940	         else if(q==2) {i=ii+1; j=jj;}
+   941	         else if(q==3) {i=ii;   j=jj+1;}
+   942	         if ((i<=0)||(j<=0)||(i>t.rows-1)||(j>t.cols-1)) continue;
+   943	
+   944	         if (f.at<uchar>(i,j)==INSIDE) {
+   945	            dist = inpaintFastMarchingMin4(f, t, i, j);
+   946	            t.at<float>(i,j) = dist;
+   947	
+   948	            if (c3)
+   949	               inpaintNSPixelC3(f, out, diskTab, i, j, dirThreshold, weightBuf);
+   950	            else
+   951	               inpaintNSPixel<data_type, 1>(f, out, diskTab, i, j, dirThreshold, weightBuf);
+   952	
+   953	            f.at<uchar>(i,j) = BAND;
+   954	            Heap->Push(i,j,dist);
+   955	         }
+   956	      }
+   957	   }
+   958	}
+   959	
+   960	#define SET_BORDER1_C1(image,type,value) {\
+   961	      int i,j;\
+   962	      for(j=0; j<image.cols; j++) {\
+   963	         image.at<type>(0,j) = value;\
+   964	      }\
+   965	      for (i=1; i<image.rows-1; i++) {\
+   966	         image.at<type>(i,0) = image.at<type>(i,image.cols-1) = value;\
+   967	      }\
+   968	      for(j=0; j<image.cols; j++) {\
+   969	         image.at<type>(erows-1,j) = value;\
+   970	      }\
+   971	   }
+   972	
+   973	static void
+   974	icvInpaint( const Mat &input_img, const Mat &inpaint_mask, Mat &output_img,
+   975	           double inpaintRange, int flags )
+   976	{
+   977	    cv::Mat mask, band, t, out;
+   978	    cv::Ptr<CvPriorityQueueFloat> Heap, Out;
+   979	    cv::Mat el_range, el_cross; // structuring elements for dilate
+   980	
+   981	    int range=cvRound(inpaintRange);
+   982	    int erows, ecols;
+   983	    int maskRowMin = INT_MAX, maskRowMax = -1, maskColMin = INT_MAX, maskColMax = -1;
+   984	
+   985	    if((input_img.size() != output_img.size()) || (input_img.size() != inpaint_mask.size()))
+   986	        CV_Error( cv::Error::StsUnmatchedSizes, "All the input and output images must have the same size" );
+   987	
+   988	    if( (input_img.type() != CV_8U &&
+   989	         input_img.type() != CV_16U &&
+   990	         input_img.type() != CV_32F &&
+   991	        input_img.type() != CV_8UC3) ||
+   992	        (input_img.type() != output_img.type()) )
+   993	        CV_Error( cv::Error::StsUnsupportedFormat,
+   994	        "8-bit, 16-bit unsigned or 32-bit float 1-channel and 8-bit 3-channel input/output images are supported" );
+   995	
+   996	    if( inpaint_mask.type() != CV_8UC1 && inpaint_mask.type() != CV_BoolC1 )
+   997	        CV_Error( cv::Error::StsUnsupportedFormat, "The mask must be 8-bit or boolean 1-channel image" );
+   998	
+   999	    range = MAX(range,1);
+  1000	    range = MIN(range,100);
+  1001	
+  1002	    ecols = input_img.cols + 2;
+  1003	    erows = input_img.rows + 2;
+  1004	
+  1005	    t.create(erows, ecols, CV_32FC1);
+  1006	    band.create(erows, ecols, CV_8UC1);
+  1007	    mask.create(erows, ecols, CV_8UC1);
+  1008	    el_cross = cv::getStructuringElement(cv::MORPH_CROSS, cv::Size(3, 3), cv::Point(1, 1));
+  1009	
+  1010	    input_img.copyTo( output_img );
+  1011	    mask.setTo(Scalar(KNOWN,0,0,0));
+  1012	    for (int i = 0; i < inpaint_mask.rows; i++) {
+  1013	        const uchar* src = inpaint_mask.ptr<uchar>(i);
+  1014	        uchar* dst = mask.ptr<uchar>(i + 1) + 1;
+  1015	        for (int j = inpaintSkipBlocksBelow(src, 0, inpaint_mask.cols, 1); j < inpaint_mask.cols; j = inpaintSkipBlocksBelow(src, j, inpaint_mask.cols, 1)) {
+  1016	            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), inpaint_mask.cols); j < blockEnd; j++)
+  1017	                if (src[j] != 0) {
+  1018	                    dst[j] = INSIDE;
+  1019	                    maskRowMin = std::min(maskRowMin, i); maskRowMax = i;
+  1020	                    maskColMin = std::min(maskColMin, j); maskColMax = std::max(maskColMax, j);
+  1021	                }
+  1022	        }
+  1023	    }
+  1024	    SET_BORDER1_C1(mask,uchar,0);
+  1025	    t.setTo(Scalar(1.0e6f,0,0,0));
+  1026	    band.setTo(Scalar::all(0));
+  1027	    Rect bandRoi, rangeRoi;
+  1028	    if (maskColMax >= 0) {
+  1029	        bandRoi = Rect(maskColMin, maskRowMin, maskColMax - maskColMin + 3, maskRowMax - maskRowMin + 3) & Rect(0, 0, ecols, erows);
+  1030	        rangeRoi = Rect(maskColMin + 1 - range, maskRowMin + 1 - range, maskColMax - maskColMin + 1 + 2 * range, maskRowMax - maskRowMin + 1 + 2 * range) & Rect(0, 0, ecols, erows);
+  1031	        cv::dilate(mask(bandRoi), band(bandRoi), el_cross, cv::Point(1, 1));
+  1032	        subtract(band(bandRoi), mask(bandRoi), band(bandRoi));
+  1033	    }
+  1034	    Heap=cv::makePtr<CvPriorityQueueFloat>();
+  1035	    SET_BORDER1_C1(band,uchar,0);
+  1036	    if (!Heap->Add(band))
+  1037	        return;
+  1038	
+  1039	    t.setTo(Scalar(0,0,0,0),band);
+  1040	
+  1041	    if( flags == cv::INPAINT_TELEA )
+  1042	    {
+  1043	        out.create(erows, ecols, CV_8UC1);
+  1044	        el_range = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(2 * range + 1, 2 * range + 1));
+  1045	        out.setTo(Scalar::all(0));
+  1046	        if (maskColMax >= 0) {
+  1047	            cv::dilate(mask(rangeRoi), out(rangeRoi), el_range);
+  1048	            subtract(out(rangeRoi), mask(rangeRoi), out(rangeRoi));
+  1049	            subtract(out(rangeRoi), band(rangeRoi), out(rangeRoi));
+  1050	        }
+  1051	        Out=cv::makePtr<CvPriorityQueueFloat>();
+  1052	        if (!Out->Add(band))
+  1053	            return;
+  1054	        SET_BORDER1_C1(out,uchar,0);
+  1055	        icvCalcFMM(out,t,Out,true);
+  1056	        switch(output_img.depth())
+  1057	        {
+  1058	            case CV_8U:
+  1059	                icvTeleaInpaintFMM<uchar>(mask,t,output_img,range,Heap);
+  1060	                break;
+  1061	            case CV_16U:
+  1062	                icvTeleaInpaintFMM<ushort>(mask,t,output_img,range,Heap);
+  1063	                break;
+  1064	            case CV_32F:
+  1065	                icvTeleaInpaintFMM<float>(mask,t,output_img,range,Heap);
+  1066	                break;
+  1067	            default:
+  1068	                CV_Error( cv::Error::StsBadArg, "Unsupportedformat of the input image" );
+  1069	        }
+  1070	    }
+  1071	    else if (flags == cv::INPAINT_NS) {
+  1072	        switch(output_img.depth())
+  1073	        {
+  1074	            case CV_8U:
+  1075	                icvNSInpaintFMM<uchar>(mask,t,output_img,range,Heap);
+  1076	                break;
+  1077	            case CV_16U:
+  1078	                icvNSInpaintFMM<ushort>(mask,t,output_img,range,Heap);
+  1079	                break;
+  1080	            case CV_32F:
+  1081	                icvNSInpaintFMM<float>(mask,t,output_img,range,Heap);
+  1082	                break;
+  1083	            default:
+  1084	                CV_Error( cv::Error::StsBadArg, "Unsupported format of the input image" );
+  1085	        }
+  1086	    } else {
+  1087	        CV_Error( cv::Error::StsBadArg, "The flags argument must be one of INPAINT_TELEA or INPAINT_NS" );
+  1088	    }
+  1089	}
+  1090	
+  1091	void cv::inpaint( InputArray _src, InputArray _mask, OutputArray _dst,
+  1092	                  double inpaintRange, int flags )
+  1093	{
+  1094	    CV_INSTRUMENT_REGION();
+  1095	
+  1096	    Mat src = _src.getMat(), mask = _mask.getMat();
+  1097	    _dst.create( src.size(), src.type() );
+  1098	    Mat dst = _dst.getMat();
+  1099	    icvInpaint( src, mask, dst, inpaintRange, flags );
+  1100	}

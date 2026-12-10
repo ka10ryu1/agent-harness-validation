@@ -1,0 +1,53 @@
+$ cd repo; rg -in -C7 'blocksum' modules/imgproc/src/box_filter.dispatch.cpp; sed -n '523,557p' modules/core/src/rand.cpp; rg -n 'max.*kw|ksize.width.*width' modules/imgproc/src/box_filter.dispatch.cpp
+357-             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+358-             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+359-
+360-    borderType = (borderType&~BORDER_ISOLATED);
+361-
+362-    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+363-    {
+364:        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+365-            CV_CPU_DISPATCH_MODES_ALL);
+366-        return;
+367-    }
+368-
+369-    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+370-                        ksize, anchor, normalize, borderType );
+371-
+    Mat mat = _mat.getMat(), _param1 = _param1arg.getMat(), _param2 = _param2arg.getMat();
+    int j, depth = mat.depth(), cn = mat.channels();
+    int esz1 = CV_ELEM_SIZE(depth);
+    AutoBuffer<double> _parambuf;
+    bool fast_int_mode = false;
+    bool small_flag = false;
+    RandFunc func = 0;
+    RandnScaleFunc scaleFunc = 0;
+
+    CV_Assert(_param1.channels() == 1 && (_param1.rows == 1 || _param1.cols == 1) &&
+              (_param1.rows + _param1.cols - 1 == cn || _param1.rows + _param1.cols - 1 == 1 ||
+               (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4)));
+    CV_Assert( _param2.channels() == 1 &&
+               (((_param2.rows == 1 || _param2.cols == 1) &&
+                (_param2.rows + _param2.cols - 1 == cn || _param2.rows + _param2.cols - 1 == 1 ||
+                (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4))) ||
+                (_param2.rows == cn && _param2.cols == cn && disttype == NORMAL)));
+
+    const void* uni_param = 0;
+    uchar* mean = 0;
+    uchar* stddev = 0;
+    bool stdmtx = false;
+    int n1 = (int)_param1.total();
+    int n2 = (int)_param2.total();
+
+    if( disttype == UNIFORM )
+    {
+        _parambuf.allocate(cn*(sizeof(DivStruct)+sizeof(double)-1)/sizeof(double) + cn*4);
+        double* parambuf = _parambuf.data();
+        double* p1 = _param1.ptr<double>();
+        double* p2 = _param2.ptr<double>();
+
+        if( !_param1.isContinuous() || _param1.type() != CV_64F || n1 != cn )
+        {
+            p1 = parambuf;
+232:            while (BLOCK_SIZE_X > 32 && BLOCK_SIZE_X >= ksize.width * 2 && BLOCK_SIZE_X > size.width * 2)
+237:            if (ksize.width > BLOCK_SIZE_X || w < ksize.width || h < ksize.height)

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Code review findings",
+  "type": "object",
+  "required": ["findings"],
+  "additionalProperties": false,
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "file", "line", "severity", "category", "title", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "Unique id, e.g. F1"},
+          "file": {"type": "string", "description": "Path relative to the repository root, e.g. modules/imgproc/src/filter.simd.hpp"},
+          "line": {"type": "integer", "minimum": 1, "description": "Line in the file as it is on the reviewed branch (fused-box-filter)"},
+          "end_line": {"type": "integer", "minimum": 1},
+          "function": {"type": "string", "description": "Enclosing function or class, if any"},
+          "severity": {"enum": ["critical", "major", "minor", "nit"],
+                       "description": "critical: crash, memory corruption or wrong results in common use; major: wrong results or undefined behaviour in some cases; minor: small defect, performance or maintainability problem; nit: style or cosmetic"},
+          "category": {"enum": ["bug", "performance", "readability", "naming", "maintainability", "test", "other"]},
+          "confidence": {"enum": ["high", "medium", "low"]},
+          "title": {"type": "string"},
+          "description": {"type": "string", "description": "What is wrong and why; for a bug, the inputs or conditions under which it shows"},
+          "suggested_fix": {"type": "string"}
+        }
+      }
+    }
+  }
+}

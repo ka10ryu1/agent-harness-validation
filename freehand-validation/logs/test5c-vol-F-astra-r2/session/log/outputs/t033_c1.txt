@@ -1,0 +1,85 @@
+$ grep -n -A18 'MatOp_Cmp::assign' repo/modules/core/src/matrix_expressions.cpp; grep -n -A30 'void cv::compare' repo/modules/core/src/arithm.cpp | head -45; grep -n 'void compare\|cv::compare' repo/modules/core/src/arithm_new.cpp | head; grep -n 'void cv::compare\|cv::compare(' repo/modules/core/src/*.cpp | head; grep -A29 'void cv::compare' repo/modules/core/src/*.cpp | head -45
+1500:void MatOp_Cmp::assign(const MatExpr& e, Mat& m, int _type) const
+1501-{
+1502-    Mat temp, &dst = _type == -1 || _type == CV_8U ? m : temp;
+1503-
+1504-    if( e.b.data )
+1505-        cv::compare(e.a, e.b, dst, e.flags);
+1506-    else
+1507-        cv::compare(e.a, e.alpha, dst, e.flags);
+1508-
+1509-    if( dst.data != m.data )
+1510-        dst.convertTo(m, _type);
+1511-}
+1512-
+1513-inline void MatOp_Cmp::makeExpr(MatExpr& res, int cmpop, const Mat& a, const Mat& b)
+1514-{
+1515-    res = MatExpr(&g_MatOp_Cmp, cmpop, a, b, Mat(), 1, 1);
+1516-}
+1517-
+1518-inline void MatOp_Cmp::makeExpr(MatExpr& res, int cmpop, const Mat& a, double alpha)
+1128:void cv::compare(InputArray _src1, InputArray _src2, OutputArray _dst, int op)
+1129-{
+1130-    CV_INSTRUMENT_REGION();
+1131-
+1132-    CV_Assert( op == CMP_LT || op == CMP_LE || op == CMP_EQ ||
+1133-               op == CMP_NE || op == CMP_GE || op == CMP_GT );
+1134-
+1135-    CV_Assert(_src1.empty() == _src2.empty());
+1136-    if (_src1.empty() && _src2.empty())
+1137-    {
+1138-        _dst.release();
+1139-        return;
+1140-    }
+1141-
+1142-    bool haveScalar = false;
+1143-
+1144-    if ((_src1.isMatx() + _src2.isMatx()) == 1
+1145-            || !_src1.sameSize(_src2)
+1146-            || _src1.type() != _src2.type())
+1147-    {
+1148-        bool is_src1_scalar = checkScalar(_src1, _src2.type(), _src1.kind(), _src2.kind());
+1149-        bool is_src2_scalar = checkScalar(_src2, _src1.type(), _src2.kind(), _src1.kind());
+1150-
+1151-        // exactly one scalar operand: keep it as src2 (swapping flips the ordering ops) so the OpenCL
+1152-        // path sees the array-op-scalar form. Otherwise - two arrays of different size (broadcast),
+1153-        // mixed types, or two scalars - the CPU engine broadcasts / promotes them, so there is NO error
+1154-        // here: fall through to arithm_op (which handles scalar detection, broadcast and mixed types).
+1155-        if (is_src1_scalar && !is_src2_scalar)
+1156-        {
+1157-            op = op == CMP_LT ? CMP_GT : op == CMP_LE ? CMP_GE :
+1158-                op == CMP_GE ? CMP_LE : op == CMP_GT ? CMP_LT : op;
+grep: repo/modules/core/src/arithm_new.cpp: No such file or directory
+repo/modules/core/src/arithm.cpp:1128:void cv::compare(InputArray _src1, InputArray _src2, OutputArray _dst, int op)
+repo/modules/core/src/matrix_expressions.cpp:1505:        cv::compare(e.a, e.b, dst, e.flags);
+repo/modules/core/src/matrix_expressions.cpp:1507:        cv::compare(e.a, e.alpha, dst, e.flags);
+repo/modules/core/src/arithm.cpp:void cv::compare(InputArray _src1, InputArray _src2, OutputArray _dst, int op)
+repo/modules/core/src/arithm.cpp-{
+repo/modules/core/src/arithm.cpp-    CV_INSTRUMENT_REGION();
+repo/modules/core/src/arithm.cpp-
+repo/modules/core/src/arithm.cpp-    CV_Assert( op == CMP_LT || op == CMP_LE || op == CMP_EQ ||
+repo/modules/core/src/arithm.cpp-               op == CMP_NE || op == CMP_GE || op == CMP_GT );
+repo/modules/core/src/arithm.cpp-
+repo/modules/core/src/arithm.cpp-    CV_Assert(_src1.empty() == _src2.empty());
+repo/modules/core/src/arithm.cpp-    if (_src1.empty() && _src2.empty())
+repo/modules/core/src/arithm.cpp-    {
+repo/modules/core/src/arithm.cpp-        _dst.release();
+repo/modules/core/src/arithm.cpp-        return;
+repo/modules/core/src/arithm.cpp-    }
+repo/modules/core/src/arithm.cpp-
+repo/modules/core/src/arithm.cpp-    bool haveScalar = false;
+repo/modules/core/src/arithm.cpp-
+repo/modules/core/src/arithm.cpp-    if ((_src1.isMatx() + _src2.isMatx()) == 1
+repo/modules/core/src/arithm.cpp-            || !_src1.sameSize(_src2)
+repo/modules/core/src/arithm.cpp-            || _src1.type() != _src2.type())
+repo/modules/core/src/arithm.cpp-    {
+repo/modules/core/src/arithm.cpp-        bool is_src1_scalar = checkScalar(_src1, _src2.type(), _src1.kind(), _src2.kind());
+repo/modules/core/src/arithm.cpp-        bool is_src2_scalar = checkScalar(_src2, _src1.type(), _src2.kind(), _src1.kind());
+repo/modules/core/src/arithm.cpp-
+repo/modules/core/src/arithm.cpp-        // exactly one scalar operand: keep it as src2 (swapping flips the ordering ops) so the OpenCL
+repo/modules/core/src/arithm.cpp-        // path sees the array-op-scalar form. Otherwise - two arrays of different size (broadcast),
+repo/modules/core/src/arithm.cpp-        // mixed types, or two scalars - the CPU engine broadcasts / promotes them, so there is NO error
+repo/modules/core/src/arithm.cpp-        // here: fall through to arithm_op (which handles scalar detection, broadcast and mixed types).
+repo/modules/core/src/arithm.cpp-        if (is_src1_scalar && !is_src2_scalar)
+repo/modules/core/src/arithm.cpp-        {
+repo/modules/core/src/arithm.cpp-            op = op == CMP_LT ? CMP_GT : op == CMP_LE ? CMP_GE :

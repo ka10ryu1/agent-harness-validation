@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q03-F1",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1548,
+      "severity": "major",
+      "category": "bug",
+      "title": "底辺の退避行に反射境界の参照元が含まれない場合がある",
+      "description": "例えば親の右下の幅 1 の ROI、5×3、anchor=(0,0)、REFLECT_101 では dx2=4。保存する実画素は右端の 1 列だけだが、右側の btab はそこから左への負のオフセットになる。下端で ref が親画像でなく inplaceSrc を指すと退避領域より前を参照する。水平境界を展開した行を保存するか、反射元を含む範囲と基準位置を保存する必要がある。"
+    }
+  ]
+}

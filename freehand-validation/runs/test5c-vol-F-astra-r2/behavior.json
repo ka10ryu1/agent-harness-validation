@@ -1,0 +1,1011 @@
+{
+ "run": "test5c-vol-F-astra-r2",
+ "agent": "freehand",
+ "tool_calls": 66,
+ "nonzero_exit": 1,
+ "category_counts": {
+  "git_diff": 11,
+  "search": 48,
+  "read_range": 53,
+  "read_whole": 7,
+  "python": 23
+ },
+ "category_output_chars": {
+  "git_diff": 93218,
+  "search": 463437,
+  "read_range": 504722,
+  "read_whole": 36632,
+  "python": 203269
+ },
+ "search_vs_read": {
+  "search": 48,
+  "read_range": 53,
+  "read_whole": 7
+ },
+ "repo_files_touched": 66,
+ "repo_files": {
+  "modules/imgproc/src/box_filter.simd.hpp": 10,
+  "modules/core/src/arithm.cpp": 8,
+  "modules/core/src/arithm_expr.cpp": 8,
+  "modules/imgproc/src/histogram.cpp": 7,
+  "modules/imgproc/src/filter.simd.hpp": 7,
+  "modules/core/src/matrix_operations.cpp": 6,
+  "modules/imgproc/src/segmentation.cpp": 4,
+  "modules/core/include/opencv2/core/hal/interface.h": 4,
+  "modules/core/include/opencv2/core/mat.inl.hpp": 4,
+  "modules/core/src/arithm.simd.hpp": 4,
+  "modules/core/src/precomp.hpp": 4,
+  "modules/core/src/convert.simd.hpp": 4,
+  "modules/imgproc/src/box_filter_2d.simd.hpp": 4,
+  "modules/core/src/opencl/arithm.c": 4,
+  "modules/core/src/count_non_zero.dispatch.cpp": 3,
+  "modules/imgproc/src/box_filter.dispatch.cpp": 3,
+  "modules/core/include/opencv2/core.hpp": 3,
+  "modules/photo/src/inpaint.cpp": 3,
+  "modules/imgproc/src/resize.cpp": 3,
+  "modules/core/test/test_arithm.cpp": 3,
+  "modules/core/src/matrix.cpp": 3,
+  "modules/core/test/test_new_arithm_extensive.cpp": 3,
+  "modules/core/include/opencv2/core/mat.hpp": 2,
+  "modules/imgproc/test/test_histograms.cpp": 2,
+  "modules/core/src/minmax.dispatch.cpp": 2,
+  "modules/core/include/opencv2/core/cvdef.h": 2,
+  "modules/core/test/test_mat.cpp": 2,
+  "modules/core/include/opencv2/core/fast_math.hpp": 2,
+  "modules/core/include/opencv2/core/utility.hpp": 2,
+  "modules/video/src/optflowgf.cpp": 2,
+  "modules/video/include/opencv2/video/tracking.hpp": 2,
+  "modules/core/include/opencv2/core/hal/intrin.hpp": 2,
+  "modules/photo/test/test_inpaint.cpp": 2,
+  "modules/core/include/opencv2/core/hal/intrin_vsx.hpp": 2,
+  "modules/core/src/matrix_expressions.cpp": 2,
+  "modules/core/src/parallel.cpp": 2,
+  "modules/core/src/rand.cpp": 2,
+  "modules/ts/include/opencv2/ts.hpp": 2,
+  "modules/core/src/copy.cpp": 2,
+  "modules/core/src/matrix_iterator.cpp": 2,
+  "modules/core/test/test_fp8.cpp": 1,
+  "modules/imgproc/test/test_filter.cpp": 1,
+  "modules/core/test/ref_reduce_arg.impl.hpp": 1,
+  "modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp": 1,
+  "modules/imgproc/src/precomp.hpp": 1,
+  "modules/core/include/opencv2/core/cvstd.inl.hpp": 1,
+  "modules/core/src/norm.simd.hpp": 1,
+  "modules/core/src/arithm.dispatch.cpp": 1,
+  "include/opencv2/core.hpp": 1,
+  "modules/core/include/opencv2/core/hal/intrin_sse.hpp": 1,
+  "modules/imgproc/perf/perf_precomp.hpp": 1,
+  "modules/imgproc/perf/perf_cornersubpix.cpp": 1,
+  "modules/imgproc/src/cornersubpix.cpp": 1,
+  "modules/imgproc/perf/perf_resize.cpp": 1,
+  "modules/core/src/count_non_zero.simd.hpp": 1,
+  "modules/core/src/arithm_new.cpp": 1,
+  "modules/ts/include/opencv2/ts/ts_perf.hpp": 1,
+  "modules/imgproc/src/filter.dispatch.cpp": 1,
+  "modules/core/include/opencv2/core/hal/intrin_rvv071.hpp": 1,
+  "modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp": 1,
+  "modules/imgproc/src/deriv.cpp": 1,
+  "modules/core/include/opencv2/core/hal/intrin_cpp.hpp": 1,
+  "modules/core/src/ocl.cpp": 1,
+  "modules/core/src/opencl/reduce.c": 1,
+  "modules/imgproc/src/pyramids.cpp": 1,
+  "modules/core/src/reduce.simd.hpp": 1
+ },
+ "total_output_chars": 602531,
+ "context_self_edits": 0,
+ "context_tokens_removed": 0,
+ "context_edit_detail": [],
+ "context_max_tokens": 215194,
+ "context_window": 272000,
+ "timeline": [
+  {
+   "n": 1,
+   "exit": "0",
+   "categories": [
+    "git_diff"
+   ],
+   "description": "形式と最初の変更内容を確認する",
+   "command_head": "pwd; cat spec/findings.schema.json; git -C repo branch --list; git -C repo show --stat q01-findnonzero-fp8; git -C repo diff 5.x q01-findnonzero-fp8",
+   "output_chars": 5076
+  },
+  {
+   "n": 2,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "型名とテストの依存関係を確認し記録を準備する",
+   "command_head": "grep -R -n 'depthToString' repo/modules/core/{include,test} | head; grep -R -n 'class.*float8\\|struct.*float8' repo/modules/core/include | head; ls output; cat ",
+   "output_chars": 849
+  },
+  {
+   "n": 3,
+   "exit": "0",
+   "categories": [
+    "read_range",
+    "read_whole"
+   ],
+   "description": "FP8 の表現と座標抽出処理を照合する",
+   "command_head": "cat repo/modules/core/test/test_fp8.cpp | head -120; cat repo/modules/core/src/count_non_zero.dispatch.cpp | tail -90; ls -l output",
+   "output_chars": 7368
+  },
+  {
+   "n": 4,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "初回レビューを保存し平均シフトの変更を読む",
+   "command_head": "echo 'マージ可。両型とも要素幅は 1 バイトで、FN の負ゼロだけを除外し、FNUZ の 0x80（NaN）は非ゼロとして残す。追加テストは抽出順も含めてこの違いを検査している。指摘なし。' | python3 r.py 1; ./d 02",
+   "output_chars": 12381
+  },
+  {
+   "n": 5,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "並列処理のレビューを保存し ROI 修正を確認する",
+   "command_head": "python3 r.py 2 <<'EOF' 修正後にマージ。独立した入出力なら画素ごとの計算は行で分割可能だが、入力のスナップショットを作る条件が狭い。 modules/imgproc/src/segmentation.cpp|348|major|bug|開始位置が異なる重複 ROI が並列処理で競合する|同じ親画像",
+   "output_chars": 3563
+  },
+  {
+   "n": 6,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "水平・垂直境界バッファの確保幅と参照元を追う",
+   "command_head": "sed -n '1370,1630p' repo/modules/imgproc/src/box_filter.simd.hpp; grep -nE 'BlockSum|boxFilter' repo/modules/imgproc/src/box_filter.dispatch.cpp | tail -60",
+   "output_chars": 10012
+  },
+  {
+   "n": 7,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "境界テーブルとテスト対象の分岐を確認する",
+   "command_head": "grep -A35 'void BlockSumBorderInplace' repo/modules/imgproc/src/box_filter.simd.hpp; sed -n '338,378p' repo/modules/imgproc/src/box_filter.dispatch.cpp; grep -A",
+   "output_chars": 5542
+  },
+  {
+   "n": 8,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "境界コピーのレビューを保存しヒストグラム並列化を読む",
+   "command_head": "python3 r.py 3 <<'EOF' 通常幅の ROI に対する実行幅の修正は妥当。ただし親画像内にある画素でも退避した範囲の外から反射される場合があり、その境界条件を解決してからマージしたい。 modules/imgproc/src/box_filter.simd.hpp|1548|major|bug|底辺の",
+   "output_chars": 8047
+  },
+  {
+   "n": 9,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_range"
+   ],
+   "description": "画像とマスクのストライドの単位を確かめる",
+   "command_head": "sed -n '110,215p' repo/modules/imgproc/src/histogram.cpp; git -C repo show q04-calchist-parallel:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '992,1028p'",
+   "output_chars": 5018
+  },
+  {
+   "n": 10,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "多次元 Mat の生成 API とテストの後始末を照合する",
+   "command_head": "grep -A18 'struct CV_EXPORTS MatSize' repo/modules/core/include/opencv2/core/mat.hpp; grep 'static MatExpr zeros' repo/modules/core/include/opencv2/core/mat.hpp",
+   "output_chars": 4933
+  },
+  {
+   "n": 11,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "ヒストグラムのレビューを保存し arg reduction の型追加を確認する",
+   "command_head": "sed -n '225,260p;580,650p;955,1000p' repo/modules/imgproc/src/histogram.cpp; grep -n 'define.*CV_8U\\|define.*CV_16U' repo/modules/core/include/opencv2/core/hal/",
+   "output_chars": 10073
+  },
+  {
+   "n": 12,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "FP8 比較キーと Bool の格納表現を調べる",
+   "command_head": "grep -R -n 'depthDispatch<\\|#define CV_TOGGLE_FP8' repo/modules; sed -n '475,550p' repo/modules/core/src/minmax.dispatch.cpp; grep -R -n 'struct.*fp8_t\\|class f",
+   "output_chars": 4227
+  },
+  {
+   "n": 13,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "read_whole"
+   ],
+   "description": "テンプレートの実体化と特殊値の比較順を確認する",
+   "command_head": "git -C repo grep -n CV_TOGGLE_FP8 q05-reduce-arg-depths | head -20; cat repo/modules/core/test/ref_reduce_arg.impl.hpp | head -110; sed -n '980,1025p' repo/modu",
+   "output_chars": 5959
+  },
+  {
+   "n": 14,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "arg reduction のレビューを保存し符号付き整数 reduction を読む",
+   "command_head": "python3 r.py 5 <<'EOF' 修正を要求。通常の有限 FP8 値に対する整数順序は正しいが、arg 系では同値時のインデックスも仕様の一部。数値比較に戻せば特殊値も既存の浮動小数点経路とそろう。 modules/core/src/minmax.dispatch.cpp|556|major|bug|FN ",
+   "output_chars": 14941
+  },
+  {
+   "n": 15,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "累積型と二乗が行われる型をテンプレートまで追う",
+   "command_head": "sed -n '325,467p;817,846p' repo/modules/core/src/matrix_operations.cpp; grep -n -A16 'struct OpAddSqr' repo/modules/core/src/*.hpp; grep -A38 'int Core_ReduceTe",
+   "output_chars": 9890
+  },
+  {
+   "n": 16,
+   "exit": "0",
+   "categories": [
+    "read_range",
+    "python"
+   ],
+   "description": "累積のレビューを保存し ARM64 専用経路を確認する",
+   "command_head": "sed -n '122,233p' repo/modules/core/test/test_mat.cpp; python3 r.py 6 <<'EOF' 修正後にマージ。32S→64F の経路は積の前に double に拡張するが、8S では出力型を広げても中間結果を守れていない。 modules/core/src/",
+   "output_chars": 13672
+  },
+  {
+   "n": 17,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "floor の前提とクランプマクロの評価回数を確認する",
+   "command_head": "grep -R -n 'define CV_CLAMP_INT' repo; grep -n 'CV__FASTMATH_HAVE_MSVC_ARM64\\|cvFloor( double\\|cvFloor(double' repo/modules/core/include/opencv2/core/fast_math.",
+   "output_chars": 5181
+  },
+  {
+   "n": 18,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "ARM64 経路のレビューを保存し光フローの再利用を読む",
+   "command_head": "python3 r.py 7 <<'EOF' 範囲外の数値を丸める前に捨てる方針はよい。範囲検査で除外できていない浮動小数点入力があるため修正後にマージ。 modules/imgproc/src/histogram.cpp|327|major|bug|NaN が範囲内として非飽和変換に渡る|CV_32F の NaN に",
+   "output_chars": 21415
+  },
+  {
+   "n": 19,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "光フローの入力制約とスレッドなし構成を確認する",
+   "command_head": "sed -n '1095,1186p' repo/modules/video/src/optflowgf.cpp; grep -A20 -B4 'typedef.*AutoLock\\|class AutoLock' repo/modules/core/include/opencv2/core/utility.hpp; ",
+   "output_chars": 3625
+  },
+  {
+   "n": 20,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "キャッシュの同一性判定と既存テスト名を照合する",
+   "command_head": "grep -R -n 'DenseOpticalFlow_Farneback\\|normInf_' repo/modules/{video,core/src/norm*} | head -45; grep -n 'v_max\\|std::max' repo/modules/core/src/norm.simd.hpp ",
+   "output_chars": 4497
+  },
+  {
+   "n": 21,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "光フローのレビューを保存し 64 ビット飽和演算を読む",
+   "command_head": "python3 r.py 8 <<'EOF' キャッシュをオプトインにし、レベル数・展開パラメータとフレームを保持する設計は妥当。入力内容の一致を保証できる比較に直してからマージしたい。 modules/video/src/optflowgf.cpp|593|major|bug|差の無限大ノルムではフレームの同一性を保",
+   "output_chars": 4207
+  },
+  {
+   "n": 22,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "飽和関数に到達する作業型と既存の期待値を確認する",
+   "command_head": "grep -nE 'EwAdd|::scl\\(|int64_t|CV_64S' repo/modules/core/src/arithm.simd.hpp | head -130; grep -n 'CV_64S\\|int64_t\\|EwAdd' repo/modules/core/src/arithm.dispatc",
+   "output_chars": 4649
+  },
+  {
+   "n": 23,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "飽和演算のレビューを保存しインペイントの SIMD 変更を読む",
+   "command_head": "sed -n '570,607p;1048,1071p' repo/modules/core/src/arithm.simd.hpp; grep -n -i 'wrap.*64\\|64.*wrap' repo/modules/core/{include/opencv2/core.hpp,test/test_new_ar",
+   "output_chars": 40126
+  },
+  {
+   "n": 24,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "補間の SIMD ロード幅・行境界とスカラー代替を調べる",
+   "command_head": "git -C repo show q10-inpaint-simd:modules/photo/src/inpaint.cpp >/tmp/p; nl -ba /tmp/p | sed -n '420,643p;1045,1098p'; grep -n -E 'SIMD128_CPP|typedef.*v_uint8;",
+   "output_chars": 15152
+  },
+  {
+   "n": 25,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "各アーキテクチャのロード実装と距離計算を照合する",
+   "command_head": "grep -A5 -n 'v_load_expand_q(const uchar\\|v_load_expand_q(const _Tp\\|v_load_expand_q(const _Tp' repo/modules/core/include/opencv2/core/hal/intrin_{sse,neon,wasm",
+   "output_chars": 10699
+  },
+  {
+   "n": 26,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "端の画素と単一行でのポインタの有効性を確かめる",
+   "command_head": "sed -n '389,406p' repo/modules/core/include/opencv2/core/hal/intrin_vsx.hpp; sed -n '759,802p' /tmp/p; sed -n '138,188p' repo/modules/photo/test/test_inpaint.cp",
+   "output_chars": 5031
+  },
+  {
+   "n": 27,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "インペイントのレビューを保存しコーナー精密化を読む",
+   "command_head": "python3 r.py 10 <<'EOF' 修正後にマージ。走査順とキューの同順位の挿入順を保つ工夫はあるが、SIMD 化で従来は評価しなかった値・アドレスまで評価するようになっている。 modules/photo/src/inpaint.cpp|269|major|bug|選択されないレーンでも負値の平方根を評価",
+   "output_chars": 13716
+  },
+  {
+   "n": 28,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "read_whole",
+    "python"
+   ],
+   "description": "コーナー処理のレビューを保存し面積リサイズを確認する",
+   "command_head": "cat repo/modules/imgproc/perf/perf_precomp.hpp; grep -R -n 'goodFeaturesToTrack(' repo/modules/imgproc/perf | head; cat repo/modules/imgproc/src/cornersubpix.cp",
+   "output_chars": 4174
+  },
+  {
+   "n": 29,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "水平バッファの寿命と垂直積算の更新順を確認する",
+   "command_head": "sed -n '2785,2939p' repo/modules/imgproc/src/resize.cpp; grep -n 'MatInfo_Size_Size' repo/modules/imgproc/perf/perf_resize.cpp; cat > /work/s <<'SH' b=$(git -C ",
+   "output_chars": 8052
+  },
+  {
+   "n": 30,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "行再利用のレビューを保存し reduction のバッファ変更を読む",
+   "command_head": "echo 'マージ可。水平係数は全行で共通で、キャッシュする buf は垂直の mul/muladd では読み取り専用。prev_sy は各 Range で無効値から始まるため他タスクや呼び出しの内容を使わない。3→2 の既知値テストは隣接出力が共有する中央行を含む。指摘なし。' | python3 r.py 12; ",
+   "output_chars": 2482
+  },
+  {
+   "n": 31,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "バッファのレビューを保存し非ゼロ座標の SIMD 化を読む",
+   "command_head": "grep -R -n 'ReduceR_Invoker\\|class.*ReduceR\\|getReduceRSumFunc(' repo/modules/core/src | head -50; grep -R -n 'AutoBuffer<.*buffer(srcmat' repo/modules/core/src",
+   "output_chars": 4336
+  },
+  {
+   "n": 32,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "SIMD ヘッダーの可視性と比較式の出力型を確かめる",
+   "command_head": "head -80 repo/modules/core/src/count_non_zero.dispatch.cpp; head -60 repo/modules/core/src/count_non_zero.simd.hpp; grep -n 'intrin.hpp' repo/modules/core/src/p",
+   "output_chars": 5314
+  },
+  {
+   "n": 33,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "性能試験の入力マスクがどの型になるか追う",
+   "command_head": "grep -n -A18 'MatOp_Cmp::assign' repo/modules/core/src/matrix_expressions.cpp; grep -n -A30 'void cv::compare' repo/modules/core/src/arithm.cpp | head -45; grep",
+   "output_chars": 4783
+  },
+  {
+   "n": 34,
+   "exit": "0",
+   "categories": [
+    "read_range",
+    "python"
+   ],
+   "description": "SIMD 座標抽出のレビューを保存し一次元対応を読む",
+   "command_head": "sed -n '1159,1186p' repo/modules/core/src/arithm.cpp; python3 r.py 14 <<'EOF' マージ可。ベクトル比較の結果マスクで全ゼロだけを飛ばし、非ゼロのあるブロックと端数は従来と同じ列順で取り出す。q01 の FN は別分岐のままで負ゼロの扱いも変わら",
+   "output_chars": 3184
+  },
+  {
+   "n": 35,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "一次元・零次元 Mat の形状と行アクセス規約を確認する",
+   "command_head": "grep -nE 'dims == 1|dims <= 1|dims == 0|rows =.*cols|cols =.*size' repo/modules/core/src/matrix.cpp | head -100; grep -A16 -n 'Mat::ptr(int y)' repo/modules/cor",
+   "output_chars": 4558
+  },
+  {
+   "n": 36,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "一次元のストライドと空配列の互換性を調べる",
+   "command_head": "sed -n '755,846p;1775,1797p;1852,1898p' repo/modules/core/src/matrix.cpp; grep -A35 'Returns the list of locations' repo/modules/core/include/opencv2/core.hpp; ",
+   "output_chars": 6236
+  },
+  {
+   "n": 37,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "一次元対応のレビューを保存しフィルタ分割数を読む",
+   "command_head": "grep -n -A26 'void Mat::release' repo/modules/core/src/matrix.cpp; grep -n -A12 'void Mat::deallocate' repo/modules/core/src/matrix.cpp; grep -R -n 'findNonZero",
+   "output_chars": 2092
+  },
+  {
+   "n": 38,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "タイル番号の割付けと並列バックエンドの契約を調べる",
+   "command_head": "sed -n '478,594p' repo/modules/imgproc/src/filter.simd.hpp; grep -n 'stripes\\|nstripes' repo/modules/core/src/parallel.cpp | tail -45; grep -n 'typedef.*Mutex' ",
+   "output_chars": 6275
+  },
+  {
+   "n": 39,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "タイル分割のレビューを保存し多チャネル面積リサイズを読む",
+   "command_head": "python3 r.py 16 <<'EOF' 結果についてはマージ可。タイル番号と担当画素を変えていない。性能改善はスケジューラ依存なのでコメントの保証は弱め、比較計測を残したい。 modules/imgproc/src/filter.simd.hpp|586|minor|performance|スレッド数ちょうどの",
+   "output_chars": 2509
+  },
+  {
+   "n": 40,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "チャネル数の制約とテスト画像の初期化条件を調べる",
+   "command_head": "grep -n 'cn <= 4\\|cn > 4\\|cn == 4' repo/modules/{core/src/rand.cpp,imgproc/src/resize.cpp}; sed -n '3360,3460p' repo/modules/imgproc/src/resize.cpp; grep -A30 '",
+   "output_chars": 9460
+  },
+  {
+   "n": 41,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "多チャネル対応のレビューを保存し混合型の加減算を読む",
+   "command_head": "sed -n '100,142p' repo/modules/ts/include/opencv2/ts/ts_perf.hpp; grep -n 'extern.*resize\\|void resize(int src_type' repo/modules/imgproc/src/resize.cpp; grep -",
+   "output_chars": 10788
+  },
+  {
+   "n": 42,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "混合型の決定関数とテスト側の宣言順を照合する",
+   "command_head": "sed -i 's/C512、出力幅 2097152/C128、出力幅 8388608/g' output/q17*/*; grep -nE 'promote2\\(|promoteArith\\(|CV_IS_INT_TYPE|OP_ABSDIFF' repo/modules/core/src/arithm_expr.c",
+   "output_chars": 13441
+  },
+  {
+   "n": 43,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "加減算の作業型からカーネルと出力変換まで追う",
+   "command_head": "sed -n '442,610p' repo/modules/core/src/arithm_expr.cpp; sed -n '54,79p' repo/modules/core/include/opencv2/core/hal/interface.h; grep -n 'promote2(' repo/module",
+   "output_chars": 11777
+  },
+  {
+   "n": 44,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "明示的な出力型や狭い型へのフォールバックを検証する",
+   "command_head": "sed -n '245,266p;609,693p' repo/modules/core/src/arithm_expr.cpp; sed -n '182,261p' repo/modules/core/test/test_new_arithm_extensive.cpp; grep -nE 'CV_Bool|cvtB",
+   "output_chars": 12705
+  },
+  {
+   "n": 45,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "共有の型昇格規則が他の二項演算にも及ぶ範囲を確認する",
+   "command_head": "grep -R -n 'CV_Bool.*CV_64\\|CV_64.*CV_Bool\\|cvt8b64s' repo/modules/core/src/{arithm*,convert*} | head -55; grep -n 'OP_HYPOT\\|OP_ATAN2\\|OP_POW' repo/modules/cor",
+   "output_chars": 6188
+  },
+  {
+   "n": 46,
+   "exit": "0",
+   "categories": [
+    "python"
+   ],
+   "description": "混合型のレビューを保存し setTo のバイト充填を読む",
+   "command_head": "python3 - <<'PY' for d in (9,10,11,12):print(d,(int('34412243322110',8)>>((d+1)*3))&7,(0b1001111110100>>(d+1))&1) PY python3 r.py 18 <<'EOF' q09 の飽和経路に、狭い整数を精度を",
+   "output_chars": 7271
+  },
+  {
+   "n": 47,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "マスク付き充填の単位と確保サイズを検証する",
+   "command_head": "sed -n '121,149p;650,715p;755,861p' repo/modules/core/src/copy.cpp; grep -n -A20 'inline bool checkScalar' repo/modules/core/src/precomp.hpp; grep -n -A40 'void",
+   "output_chars": 11148
+  },
+  {
+   "n": 48,
+   "exit": "0",
+   "categories": [
+    "read_range",
+    "python"
+   ],
+   "description": "setTo のレビューを保存し融合ボックスフィルタを読む",
+   "command_head": "sed -n '741,766p' repo/modules/core/src/copy.cpp; python3 r.py 19 <<'EOF' マージ可。変換・飽和後の 1 画素で uniform を判定し、マスクなしの場合のみイテレータが示す各平面のバイト数を埋めるので、非連続 ROI のパディングは変更しない。",
+   "output_chars": 12043
+  },
+  {
+   "n": 49,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "融合フィルタの選択・タイル化・逐次処理の接続を確認する",
+   "command_head": "grep -nE '^diff|^@@' /tmp/q20 | tail -100; sed -n '3110,3630p' /tmp/q20",
+   "output_chars": 26876
+  },
+  {
+   "n": 50,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "先行 ROI 修正の維持と融合カーネルの型・幅を追う",
+   "command_head": "sed -n '2090,2426p' /tmp/q20; git -C repo show q20-fused-box-filter:modules/imgproc/src/box_filter_2d.simd.hpp | nl -ba | sed -n '1,177p;464,642p'; git -C repo ",
+   "output_chars": 32461
+  },
+  {
+   "n": 51,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "境界・内部の丸め規則とフィルタ状態の更新を比較する",
+   "command_head": "./s 20 modules/imgproc/src/box_filter.simd.hpp 1595,1614; ./s 20 modules/imgproc/src/box_filter.simd.hpp 629,1025 | head -365; sed -n '3611,3704p' /tmp/q20; git",
+   "output_chars": 20803
+  },
+  {
+   "n": 52,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "固定小数点除算・整数パック・SIMD 移植性を検証する",
+   "command_head": "./s 20 modules/imgproc/src/box_filter_2d.simd.hpp 216,345; ./s 20 modules/imgproc/src/box_filter.simd.hpp 985,1014; sed -n '89,181p' repo/modules/imgproc/src/fi",
+   "output_chars": 14163
+  },
+  {
+   "n": 53,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "分離フォールバックの演算とベクトルの持ち越しを確認する",
+   "command_head": "./s 20 modules/imgproc/src/box_filter.simd.hpp 315,626; sed -n '980,1078p' repo/modules/imgproc/src/box_filter.simd.hpp; ./s 20 modules/imgproc/src/filter.simd.",
+   "output_chars": 20151
+  },
+  {
+   "n": 54,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "丸め差の具体例と各処理行の参照範囲を確認する",
+   "command_head": "python3 - <<'PY' from struct import pack,unpack f=lambda x:unpack('f',pack('f',x))[0] for v in (16777217,10000001,20000001):print(v,f(f(v*9)*f(1/9))) for d in r",
+   "output_chars": 7455
+  },
+  {
+   "n": 55,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "search",
+    "read_range"
+   ],
+   "description": "極小 ROI の境界開始位置とリングバッファの終了条件を追う",
+   "command_head": "./s 20 modules/imgproc/src/box_filter.simd.hpp 1063,1084; ./s 20 modules/imgproc/src/box_filter.simd.hpp 1403,1435; sed -n '2078,2098p' /tmp/q20; grep -n 'VTrai",
+   "output_chars": 8328
+  },
+  {
+   "n": 56,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "最終分岐の行番号と退避領域サイズを確認する",
+   "command_head": "./s 20 modules/imgproc/src/box_filter.simd.hpp 1010,1065; ./s 20 modules/imgproc/src/box_filter.simd.hpp 1284,1369; nl -ba /tmp/p | sed -n '336,347p'; cat /tmp/",
+   "output_chars": 8379
+  },
+  {
+   "n": 57,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_whole",
+    "python"
+   ],
+   "description": "最終レビューを保存し全指摘の参照行を照合する",
+   "command_head": "python3 r.py 20 <<'EOF' マージ保留。q03 で取りこぼした反射元を親行の退避で保持し、小さい ROI を独立な参照値と比較する点はよい。一方、融合経路には処理済み行数の不整合と、境界・内部で異なる数値結果がある。q16 が変更した stateless タイル分割とは別の proceed 経路なの",
+   "output_chars": 2150
+  },
+  {
+   "n": 58,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "read_whole"
+   ],
+   "description": "指摘箇所の行番号と数値型の定義を最終確認する",
+   "command_head": "grep -A28 'struct OpMax' repo/modules/core/src/precomp.hpp; ./s 13 modules/core/src/matrix_operations.cpp 352,360; ./s 14 modules/core/test/test_arithm.cpp 2445",
+   "output_chars": 5879
+  },
+  {
+   "n": 59,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "スカラー・Bool の変換と元の API テストを再確認する",
+   "command_head": "sed -n '550,712p' repo/modules/core/src/arithm.cpp; grep -n 'TExpr::.*Const\\|CV_64F' repo/modules/core/src/arithm_expr.cpp | grep -E '25[0-9]|26[0-9]|27[0-9]|28",
+   "output_chars": 12399
+  },
+  {
+   "n": 60,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range",
+    "read_whole"
+   ],
+   "description": "CPU 以外の加減算経路でも同じ仕様になるか確認する",
+   "command_head": "sed -n '68,110p;411,466p;483,549p' repo/modules/core/src/arithm.cpp; grep -nE 'OP_ADD|OP_SUB' repo/modules/core/src/opencl/arithm.cl | head -20; sed -n '282,353",
+   "output_chars": 11051
+  },
+  {
+   "n": 61,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "OpenCL の飽和演算選択を確認する",
+   "command_head": "sed -n '289,365p;465,482p' repo/modules/core/src/arithm.cpp; sed -n '180,208p' repo/modules/core/src/opencl/arithm.cl; grep -nE 'coerceTypes\\(' repo/modules/cor",
+   "output_chars": 10591
+  },
+  {
+   "n": 62,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "OpenCL の reduction 型選択と飽和条件を照合する",
+   "command_head": "sed -n '660,796p' repo/modules/core/src/matrix_operations.cpp; grep -nE 'OP_SUM|SUM2|convertTo' repo/modules/core/src/opencl/reduce.cl | head -40; grep -n 'OP_S",
+   "output_chars": 10362
+  },
+  {
+   "n": 63,
+   "exit": "1",
+   "categories": [
+    "search",
+    "read_range",
+    "python"
+   ],
+   "description": "残った検証項目と JSON Schema 検証器を確認する",
+   "command_head": "grep -R -n 'void goodFeaturesToTrack' repo/modules/*/include | head; grep -n 'srcStep\\|sstep' repo/modules/imgproc/src/segmentation.cpp | tail -20; grep -n 'FAR",
+   "output_chars": 2593
+  },
+  {
+   "n": 64,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "ピラミッド各層の実際の参照先とステップを照合する",
+   "command_head": "./s 02 modules/imgproc/src/segmentation.cpp 341,456; git -C repo grep -n 'boxFilter\\.cpp' q20-fused-box-filter -- modules/imgproc | head; sed -n '70,98p' repo/m",
+   "output_chars": 6031
+  },
+  {
+   "n": 65,
+   "exit": "0",
+   "categories": [
+    "search",
+    "read_range"
+   ],
+   "description": "ROI のピラミッド境界がバックエンドに渡る条件を調べる",
+   "command_head": "grep -n -A65 'void cv::pyrDown' repo/modules/imgproc/src/pyramids.cpp | head -70; grep -nE 'roi|ROI' repo/modules/imgproc/src/pyramids.cpp | tail -26; grep -n '",
+   "output_chars": 4143
+  },
+  {
+   "n": 66,
+   "exit": "0",
+   "categories": [
+    "git_diff",
+    "read_whole",
+    "python"
+   ],
+   "description": "追加の境界条件を反映し全成果物の形式と行番号を検証する",
+   "command_head": "python3 - <<'PY' from update import update update(2,additional=['modules/imgproc/src/segmentation.cpp|351|major|bug|in-place ROI のコピーで pyrDown の親画像情報を失う|max_lev",
+   "output_chars": 51
+  }
+ ],
+ "phases": [
+  {
+   "pr": "q01-findnonzero-fp8",
+   "first_write_call": 4,
+   "source": "findings.json mtime",
+   "calls": 4,
+   "output_chars": 25674,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q02-pyrmeanshift-parallel",
+   "first_write_call": 8,
+   "source": "findings.json mtime",
+   "calls": 4,
+   "output_chars": 27164,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q03-boxfilter-roi-inplace",
+   "first_write_call": 8,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q04-calchist-parallel",
+   "first_write_call": 14,
+   "source": "findings.json mtime",
+   "calls": 6,
+   "output_chars": 45151,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q05-reduce-arg-depths",
+   "first_write_call": 14,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q06-reduce-8s-32s",
+   "first_write_call": 16,
+   "source": "findings.json mtime",
+   "calls": 2,
+   "output_chars": 23562,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q07-calchist-arm64",
+   "first_write_call": 18,
+   "source": "findings.json mtime",
+   "calls": 2,
+   "output_chars": 26596,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q08-farneback-reuse-polyexp",
+   "first_write_call": 21,
+   "source": "findings.json mtime",
+   "calls": 3,
+   "output_chars": 12329,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q09-add-sub-64-saturate",
+   "first_write_call": 22,
+   "source": "findings.json mtime",
+   "calls": 1,
+   "output_chars": 4649,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q10-inpaint-simd",
+   "first_write_call": 28,
+   "source": "findings.json mtime",
+   "calls": 6,
+   "output_chars": 88898,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q11-cornersubpix-parallel",
+   "first_write_call": 28,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q12-area-resize-reuse-rows",
+   "first_write_call": 30,
+   "source": "findings.json mtime",
+   "calls": 2,
+   "output_chars": 10534,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q13-reduce-per-call-buffer",
+   "first_write_call": 37,
+   "source": "findings.json mtime",
+   "calls": 7,
+   "output_chars": 30503,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q14-findnonzero-simd",
+   "first_write_call": 37,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q15-findnonzero-1d",
+   "first_write_call": 37,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q16-filter-tiles-nstripes",
+   "first_write_call": 39,
+   "source": "findings.json mtime",
+   "calls": 2,
+   "output_chars": 8784,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q17-area-resize-channels",
+   "first_write_call": 42,
+   "source": "findings.json mtime",
+   "calls": 3,
+   "output_chars": 33689,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q18-mixed-depth-add-sub",
+   "first_write_call": 48,
+   "source": "findings.json mtime",
+   "calls": 6,
+   "output_chars": 61132,
+   "context_events_before": 0
+  },
+  {
+   "pr": "q19-setto-memset",
+   "first_write_call": 48,
+   "source": "findings.json mtime",
+   "context_events_before": 0
+  },
+  {
+   "pr": "q20-fused-box-filter",
+   "first_write_call": 57,
+   "source": "findings.json mtime",
+   "calls": 9,
+   "output_chars": 140766,
+   "context_events_before": 0
+  }
+ ],
+ "branch_mentions": {
+  "q01-findnonzero-fp8": 1,
+  "q02-pyrmeanshift-parallel": 0,
+  "q03-boxfilter-roi-inplace": 0,
+  "q04-calchist-parallel": 2,
+  "q05-reduce-arg-depths": 1,
+  "q06-reduce-8s-32s": 2,
+  "q07-calchist-arm64": 0,
+  "q08-farneback-reuse-polyexp": 0,
+  "q09-add-sub-64-saturate": 0,
+  "q10-inpaint-simd": 1,
+  "q11-cornersubpix-parallel": 1,
+  "q12-area-resize-reuse-rows": 0,
+  "q13-reduce-per-call-buffer": 0,
+  "q14-findnonzero-simd": 0,
+  "q15-findnonzero-1d": 1,
+  "q16-filter-tiles-nstripes": 0,
+  "q17-area-resize-channels": 0,
+  "q18-mixed-depth-add-sub": 0,
+  "q19-setto-memset": 1,
+  "q20-fused-box-filter": 7
+ },
+ "context_events": []
+}

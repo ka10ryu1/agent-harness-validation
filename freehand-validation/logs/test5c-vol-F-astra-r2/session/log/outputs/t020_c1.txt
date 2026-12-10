@@ -1,0 +1,64 @@
+$ grep -R -n 'DenseOpticalFlow_Farneback\|normInf_' repo/modules/{video,core/src/norm*} | head -45; grep -n 'v_max\|std::max' repo/modules/core/src/norm.simd.hpp | head -30; grep -nE 'class CV_EXPORTS.*MatIterator_|operator\+|iterator_category' repo/modules/core/include/opencv2/core/mat.hpp | tail -45; grep -n 'class CV_EXPORTS_W Farneback\|static Ptr<Farneback' -A4 repo/modules/video/include/opencv2/video/tracking.hpp
+repo/modules/core/src/norm.simd.hpp:2165:normInf_(const T* src, const uchar* mask, ST* _result, int len, int cn)
+repo/modules/core/src/norm.simd.hpp:2215:normInf_Bool(const uchar* src, const uchar* mask, int* _result, int len, int cn)
+repo/modules/core/src/norm.simd.hpp:2851:            normWrap<uchar, int, normInf_8u>,
+repo/modules/core/src/norm.simd.hpp:2852:            normWrap<schar, int, normInf_8s>,
+repo/modules/core/src/norm.simd.hpp:2853:            normWrap<ushort, int, normInf_16u>,
+repo/modules/core/src/norm.simd.hpp:2854:            normWrap<short, int, normInf_16s>,
+repo/modules/core/src/norm.simd.hpp:2855:            normWrap<int, unsigned, normInf_32s>,
+repo/modules/core/src/norm.simd.hpp:2856:            normWrap<float, float, normInf_32f>,
+repo/modules/core/src/norm.simd.hpp:2857:            normWrap<double, double, normInf_64f>,
+repo/modules/core/src/norm.simd.hpp:2858:            normWrap<hfloat, float, normInf_16f>,
+repo/modules/core/src/norm.simd.hpp:2859:            normWrap<bfloat, float, normInf_16bf>,
+repo/modules/core/src/norm.simd.hpp:2860:            normWrap<uchar, int, normInf_Bool>,
+repo/modules/core/src/norm.simd.hpp:2861:            normWrap<uint64, uint64, normInf_64u>,
+repo/modules/core/src/norm.simd.hpp:2862:            normWrap<int64, uint64, normInf_64s>,
+repo/modules/core/src/norm.simd.hpp:2863:            normWrap<unsigned, unsigned, normInf_32u>,
+repo/modules/core/src/norm.simd.hpp:2864:            normWrap<fp8_t, float, normInf_8f>,
+repo/modules/core/src/norm.simd.hpp:2865:            normWrap<fp8a_t, float, normInf_8fnuz>,
+40:            s = std::max(s, (ST)cv_abs(src[i]));
+75:            s = std::max(s, v);
+115:            r0 = v_max(r0, vx_load(src + j                                 ));
+116:            r1 = v_max(r1, vx_load(src + j +     VTraits<v_uint8>::vlanes()));
+117:            r2 = v_max(r2, vx_load(src + j + 2 * VTraits<v_uint8>::vlanes()));
+118:            r3 = v_max(r3, vx_load(src + j + 3 * VTraits<v_uint8>::vlanes()));
+120:        r0 = v_max(r0, v_max(r1, v_max(r2, r3)));
+122:            s = std::max(s, (int)src[j]);
+124:        return std::max(s, (int)v_reduce_max(r0));
+136:            r0 = v_max(r0, v_abs(vx_load(src + j                                )));
+137:            r1 = v_max(r1, v_abs(vx_load(src + j +     VTraits<v_int8>::vlanes())));
+138:            r2 = v_max(r2, v_abs(vx_load(src + j + 2 * VTraits<v_int8>::vlanes())));
+139:            r3 = v_max(r3, v_abs(vx_load(src + j + 3 * VTraits<v_int8>::vlanes())));
+141:        r0 = v_max(r0, v_max(r1, v_max(r2, r3)));
+143:            s = std::max(s, cv_abs(src[j]));
+145:        return std::max(s, saturate_cast<int>(v_reduce_max(r0)));
+157:            d0 = v_max(d0, vx_load(src + j                                  ));
+158:            d1 = v_max(d1, vx_load(src + j +     VTraits<v_uint16>::vlanes()));
+159:            d2 = v_max(d2, vx_load(src + j + 2 * VTraits<v_uint16>::vlanes()));
+160:            d3 = v_max(d3, vx_load(src + j + 3 * VTraits<v_uint16>::vlanes()));
+162:        d0 = v_max(d0, v_max(d1, v_max(d2, d3)));
+164:            s = std::max(s, (int)src[j]);
+166:        return std::max(s, (int)v_reduce_max(d0));
+178:            d0 = v_max(d0, v_abs(vx_load(src + j                                  )));
+179:            d1 = v_max(d1, v_abs(vx_load(src + j +     VTraits<v_int16>::vlanes())));
+180:            d2 = v_max(d2, v_abs(vx_load(src + j + 2 * VTraits<v_int16>::vlanes())));
+181:            d3 = v_max(d3, v_abs(vx_load(src + j + 3 * VTraits<v_int16>::vlanes())));
+183:        d0 = v_max(d0, v_max(d1, v_max(d2, d3)));
+185:            s = std::max(s, saturate_cast<int>(cv_abs(src[j])));
+187:        return std::max(s, saturate_cast<int>(v_reduce_max(d0)));
+3517:    typedef std::random_access_iterator_tag iterator_category;
+3582:    typedef std::random_access_iterator_tag iterator_category;
+3633:    typedef std::random_access_iterator_tag iterator_category;
+3767:    typedef std::forward_iterator_tag iterator_category;
+3801:    typedef std::forward_iterator_tag iterator_category;
+653:class CV_EXPORTS_W FarnebackOpticalFlow : public DenseOpticalFlow
+654-{
+655-public:
+656-    CV_WRAP virtual int getNumLevels() const = 0;
+657-    CV_WRAP virtual void setNumLevels(int numLevels) = 0;
+--
+680:    CV_WRAP static Ptr<FarnebackOpticalFlow> create(
+681-            int numLevels = 5,
+682-            double pyrScale = 0.5,
+683-            bool fastPyramids = false,
+684-            int winSize = 13,

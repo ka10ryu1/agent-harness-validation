@@ -2,6 +2,8 @@
 # Test 5b (sequential code review): the agent reviews five pull requests on OpenCV 5.x with seeded bugs, one after
 # the other in one session, then the run is evaluated.
 #   scripts/run_test5b.sh <run-name> [freehand|codex] [model] [effort] [timeout-min]
+#   CTX_WINDOW=<tokens> (optional) lowers the context window: Freehand shows it in its meter (display only, the real
+#   limit stays the model's), Codex compacts against it (model_context_window, auto-compaction at 90%).
 #
 # Isolation (scripts/fh-sandbox.sh): the agent sees ONLY runs/<run>/work as /work, with
 #   /work/repo  <- .tools/t5/review-repo-5b  (the repository, READ-ONLY bind; 5.x checked out, five PR branches)
@@ -31,8 +33,23 @@ AH="$RUN/agent-home"; mkdir -p "$AH"; chmod 700 "$AH"
 if [ "$AGENT" = codex ]; then MASTER="$ROOT/.codex-home"; FILES="auth.json installation_id config.toml"
 else MASTER="$ROOT/.freehand-home"; FILES="auth.json config.json models.json host_id"; fi
 for f in $FILES; do [ -e "$MASTER/$f" ] && cp -p "$MASTER/$f" "$AH/$f"; done
+CX_EXTRA=()
+if [ -n "${CTX_WINDOW:-}" ]; then
+  [[ "$CTX_WINDOW" =~ ^[0-9]+$ ]] || { echo "CTX_WINDOW must be a number of tokens" >&2; exit 2; }
+  if [ "$AGENT" = codex ]; then CX_EXTRA=(-c "model_context_window=$CTX_WINDOW" -c "model_auto_compact_token_limit=$((CTX_WINDOW * 9 / 10))")
+  else python3 -I - "$AH/config.json" "$CTX_WINDOW" <<'PY' || { echo "context window not applied: stopping before the run" >&2; exit 2; }
+import json, sys, os
+p, w = sys.argv[1], int(sys.argv[2])
+d = json.load(open(p)) if os.path.exists(p) else {}
+if d.get("model_options"): sys.exit("config.json has model_options: context_window would be ignored")
+d["context_window"] = w
+json.dump(d, open(p, "w"), indent=1)
+PY
+  fi
+  echo "context window: $CTX_WINDOW" > "$RUN/ctx_window.txt"
+fi
 if [ "$AGENT" = codex ]; then
-  CX_HOME="$AH" "$ROOT/scripts/run_codex_task.sh" "$NAME" "$T5/prompt.md" "$MODEL" "$EFFORT" "$TMIN"
+  CX_HOME="$AH" CX_EXTRA_ARGS="${CX_EXTRA[*]:-}" "$ROOT/scripts/run_codex_task.sh" "$NAME" "$T5/prompt.md" "$MODEL" "$EFFORT" "$TMIN"
 else
   FH_HOME="$AH" "$ROOT/scripts/run_task.sh" "$NAME" "$T5/prompt.md" "$MODEL" "$EFFORT" "$TMIN"
 fi

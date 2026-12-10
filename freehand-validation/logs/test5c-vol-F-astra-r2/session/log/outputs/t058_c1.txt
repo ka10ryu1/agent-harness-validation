@@ -1,0 +1,140 @@
+$ grep -A28 'struct OpMax' repo/modules/core/src/precomp.hpp; ./s 13 modules/core/src/matrix_operations.cpp 352,360; ./s 14 modules/core/test/test_arithm.cpp 2445,2452; grep -n 'CV_64S\|CV_64U\|CV_Bool' repo/modules/core/src/arithm.cpp | head -50; grep -n -A30 'maybeAddCast(int' repo/modules/core/src/arithm_expr.cpp; grep -n -A6 'CV_IS_INT_TYPE' repo/modules/core/include/opencv2/core/hal/interface.h; cat repo/modules/imgproc/src/histogram.cpp | sed -n '225,237p'; grep -A22 -n 'inline int cvFloor( double' repo/modules/core/include/opencv2/core/fast_math.hpp; grep -R -n 'CV_SIMD128_CPP' repo/modules/core/include/opencv2/core/hal/intrin_cpp.hpp | head; ls spec; ls -a /work
+template<typename T> struct OpMax
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator ()(const T a, const T b) const { return std::max(a, b); }
+};
+
+template<typename T> struct OpAbsDiff
+{
+    typedef T type1;
+    typedef T type2;
+    typedef T rtype;
+    T operator()(T a, T b) const { return a > b ? a - b : b - a; }
+};
+
+// specializations to prevent "-0" results
+template<> struct OpAbsDiff<float>
+{
+    typedef float type1;
+    typedef float type2;
+    typedef float rtype;
+    float operator()(float a, float b) const { return std::abs(a - b); }
+};
+template<> struct OpAbsDiff<double>
+{
+    typedef double type1;
+    typedef double type2;
+    typedef double rtype;
+   352	    const int len = range.end - range.start;
+   353	    const T* src = srcmat.ptr<T>() + range.start;
+   354	    const size_t srcstep = srcmat.step/sizeof(src[0]);
+   355	    // Private to this call: one accumulator shared between stripes puts two threads on the
+   356	    // same cache line wherever a stripe boundary falls mid-line, once per source row.
+   357	    AutoBuffer<WT> buffer(len);
+   358	    WT* buf = buffer.data();
+   359	    ST* dst = dstmat.ptr<ST>() + range.start;
+   360	    int i = 0;
+  2445	// 127 columns: every row runs both the SIMD loop and the scalar tail
+  2446	TEST(Core_FindNonZero, wide_rows_8u)
+  2447	{
+  2448	    Mat r(113, 127, CV_32FC1);
+  2449	    theRNG().fill(r, RNG::UNIFORM, 0, 1);
+  2450	    Mat src = r < 0.1;   // about 10% non-zero
+  2451	
+  2452	    std::vector<Point> expected;
+84:    return depth == CV_16BF || depth == CV_Bool || depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ;
+233:    // CV_Bool has no OpenCL type and needs a logical NOT, so it always uses the CPU kernel
+234:    CV_OCL_RUN((a.isUMat() || c.isUMat()) && a.dims() <= 2 && a.depth() != CV_Bool,
+577:        CV_Assert((mtype == CV_8UC1 || mtype == CV_8SC1 || mtype == CV_Bool) && _mask.sameSize(*psrc1));
+779:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+851:        CV_Assert(mask.type() == CV_8U || mask.type() == CV_8S || mask.type() == CV_Bool);
+1022:    if (haveScalar && (depth1 == CV_32U || depth1 == CV_64U || depth1 == CV_64S))
+1691:                 "inRange: CV_Bool and CV_8F inputs are not supported, convert the input to another type first");
+1160:int TExpr::maybeAddCast(int arg, int depth)
+1161-{
+1162-    if (arginfo[arg].depth == depth) return arg;
+1163-    int t = addTemp(depth);
+1164-    addInsn(OP_CAST, arg, 0, 0, t);
+1165-    return t;
+1166-}
+1167-
+1168-// Run one resolved instruction over a width x height tile. Every kernel uses ONE calling
+1169-// convention - the universal KernelFunc (element steps, the instruction's params block, plus
+1170-// kernel.flags/kernel.userdata). OP_CAST / OP_CONVERT_SCALE bind castKernel, which forwards to a
+1171-// core convert BinaryFunc (carried in kernel.userdata) over the distinct sub-region and then
+1172-// expands it across any broadcast axis (see castKernel/expandKernel in ew_kernels.cpp).
+1173-static inline void runInsn(const TExpr::Insn& ins,
+1174-                           const void* p0, size_t y0, size_t x0,
+1175-                           const void* p1, size_t y1, size_t x1,
+1176-                           const void* p2, size_t y2, size_t x2,
+1177-                           void* pr, size_t yr, int w, int h)
+1178-{
+1179-    int code = ins.kernel.fptr(p0, y0, x0, p1, y1, x1, p2, y2, x2, pr, yr, w, h,
+1180-                                ins.params.val, ins.kernel.flags, ins.kernel.userdata);
+1181-    CV_Assert(code >= 0);
+1182-}
+1183-
+1184-struct EwBody {
+1185-    const TExpr::Insn* prog;
+1186-    // slot -> a NON-NEGATIVE index whose meaning is given by slotKind[s]:
+1187-    //   TExpr::INPUT / TExpr::OUTPUT : index into tile.slices (the broadcast operand list; consts,
+1188-    //                                 now 0-dim broadcast operands, are relabeled INPUT and live here)
+1189-    //   TExpr::TEMP               : physical temp-buffer id
+1190-    const int* slotMap;
+74:#define CV_IS_INT_TYPE(flags)   (((1 << CV_MAT_DEPTH(flags)) & 0x1e1f) != 0)
+75-// float family: 32F,64F,16F,16BF (bits 5-8) + the four FP8 depths (bits 13-16)
+76-#define CV_IS_FLOAT_TYPE(flags) (((1 << CV_MAT_DEPTH(flags)) & 0x1e1e0) != 0)
+77-
+78-#define CV_MAKETYPE(depth,cn) (CV_MAT_DEPTH(depth) + (((cn)-1) << CV_CN_SHIFT))
+79-#define CV_MAKE_TYPE CV_MAKETYPE
+80-
+template<typename T> static void
+calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+           Size imsize, Mat& hist, int dims, const float** _ranges,
+           const double* _uniranges, bool uniform )
+{
+    T** ptrs = (T**)&_ptrs[0];
+    const int* deltas = &_deltas[0];
+    uchar* H = hist.ptr();
+    int i, x;
+    const uchar* mask = _ptrs[dims];
+    int mstep = _deltas[dims*2 + 1];
+    int size[CV_MAX_DIM];
+    size_t hstep[CV_MAX_DIM];
+302:inline int cvFloor( double value )
+303-{
+304-#if defined CV__FASTMATH_HAVE_MSVC_ARM64
+305-    int64_t r = vcvtmd_s64_f64(value);
+306-    return r >= INT_MAX ? INT_MAX : r <= INT_MIN ? INT_MIN : (int)r;
+307-#elif defined CV__FASTMATH_HAVE_AARCH64_ASM
+308-    int i;
+309-    __asm__("fcvtms %w[i], %d[in]" : [i] "=r" (i) : [in] "w" (value));
+310-    return i;
+311-#elif defined CV__FASTMATH_HAVE_RISCV_ASM_DBL
+312-    int i;
+313-    __asm__("fcvt.w.d %[i], %[in], rdn" : [i] "=r" (i) : [in] "f" (value));
+314-    return i;
+315-#elif defined CV__FASTMATH_HAVE_LOONGARCH_ASM
+316-    int i;
+317-    double tmp;
+318-    __asm__ ("ftintrm.w.d     %[tmp],    %[in]       \n\t"
+319-             "movfr2gr.s      %[i],      %[tmp]      \n\t"
+320-             : [i] "=r" (i), [tmp] "=f" (tmp)
+321-             : [in] "f" (value)
+322-             :);
+323-    return i;
+324-#elif defined CV__FASTMATH_HAVE_SSE2
+56:#define CV_SIMD128_CPP 1
+findings.schema.json
+.
+..
+d
+output
+r.py
+repo
+s
+spec
+update.py

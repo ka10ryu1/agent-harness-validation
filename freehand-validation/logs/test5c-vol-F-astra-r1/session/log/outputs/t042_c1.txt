@@ -1,0 +1,72 @@
+$ cd repo; rg -n 'MatInfo_Size_Size|sz1080p' modules/imgproc/perf/perf_resize.cpp; rg -n -A8 'void mul(add)?\(' modules/imgproc/src/resize.cpp | tail -40; rg -n 'ipp_resize|CV_IPP_RUN' modules/imgproc/src/resize.cpp | tail -20
+8:typedef tuple<MatType, Size, Size> MatInfo_Size_Size_t;
+9:typedef TestBaseWithParam<MatInfo_Size_Size_t> MatInfo_Size_Size;
+18:PERF_TEST_P(MatInfo_Size_Size, resizeUpLinear,
+20:                MatInfo_Size_Size_t(CV_8UC1, szVGA, szqHD),
+21:                MatInfo_Size_Size_t(CV_8UC2, szVGA, szqHD),
+22:                MatInfo_Size_Size_t(CV_8UC3, szVGA, szqHD),
+23:                MatInfo_Size_Size_t(CV_8UC4, szVGA, szqHD),
+24:                MatInfo_Size_Size_t(CV_8UC1, szVGA, sz720p),
+25:                MatInfo_Size_Size_t(CV_8UC2, szVGA, sz720p),
+26:                MatInfo_Size_Size_t(CV_8UC3, szVGA, sz720p),
+27:                MatInfo_Size_Size_t(CV_8UC4, szVGA, sz720p)
+75:PERF_TEST_P(MatInfo_Size_Size, resizeDownLinear,
+77:                MatInfo_Size_Size_t(CV_8UC1, szVGA, szQVGA),
+78:                MatInfo_Size_Size_t(CV_8UC2, szVGA, szQVGA),
+79:                MatInfo_Size_Size_t(CV_8UC3, szVGA, szQVGA),
+80:                MatInfo_Size_Size_t(CV_8UC4, szVGA, szQVGA),
+81:                MatInfo_Size_Size_t(CV_8UC1, szqHD, szVGA),
+82:                MatInfo_Size_Size_t(CV_8UC2, szqHD, szVGA),
+83:                MatInfo_Size_Size_t(CV_8UC3, szqHD, szVGA),
+84:                MatInfo_Size_Size_t(CV_8UC4, szqHD, szVGA),
+85:                MatInfo_Size_Size_t(CV_8UC1, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+86:                MatInfo_Size_Size_t(CV_8UC2, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+87:                MatInfo_Size_Size_t(CV_8UC3, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+88:                MatInfo_Size_Size_t(CV_8UC4, sz720p, Size(120 * sz720p.width / sz720p.height, 120)),//face detection min_face_size = 20%
+89:                MatInfo_Size_Size_t(CV_8UC1, sz720p, szVGA),
+90:                MatInfo_Size_Size_t(CV_8UC2, sz720p, szVGA),
+91:                MatInfo_Size_Size_t(CV_8UC3, sz720p, szVGA),
+92:                MatInfo_Size_Size_t(CV_8UC4, sz720p, szVGA),
+93:                MatInfo_Size_Size_t(CV_8UC1, sz720p, szQVGA),
+94:                MatInfo_Size_Size_t(CV_8UC2, sz720p, szQVGA),
+95:                MatInfo_Size_Size_t(CV_8UC3, sz720p, szQVGA),
+96:                MatInfo_Size_Size_t(CV_8UC4, sz720p, szQVGA)
+158:                testing::Values(szVGA, szqHD, sz720p, sz1080p),
+188:                testing::Values(szVGA, szqHD, sz720p, sz1080p, sz2160p),
+216:        testing::Values(szVGA, szqHD, sz720p, sz1080p, sz2160p),
+242:        testing::Values(sz720p, sz1080p),
+2711:inline void mul(const double* buf, int width, double beta, double* sum) {
+2712-    for (int dx = 0; dx < width; ++dx) {
+2713-        sum[dx] = beta * buf[dx];
+2714-    }
+2715-}
+2716-
+2717:inline void muladd(const double* buf, int width, double beta, double* sum) {
+2718-    for (int dx = 0; dx < width; ++dx) {
+2719-        sum[dx] += beta * buf[dx];
+2720-    }
+2721-}
+2722-#endif
+2723-
+2724-template <typename T, typename WT>
+2725-inline void saturate_store(const WT* sum, int width, T* D) {
+--
+2745:inline void mul(const WT* buf, int width, WT beta, WT* sum) {
+2746-    int dx = 0;
+2747-#if (CV_SIMD || CV_SIMD_SCALABLE)
+2748-    const int step = VTraits<typename VArea<WT>::vWT>::vlanes();
+2749-    for (; dx + step < width; dx += step) {
+2750-        vx_store(sum + dx, v_mul(vx_setall(beta), vx_load(buf + dx)));
+2751-    }
+2752-#endif
+2753-    for (; dx < width; ++dx) {
+--
+2759:inline void muladd(const WT* buf, int width, WT beta, WT* sum) {
+2760-    int dx = 0;
+2761-#if (CV_SIMD || CV_SIMD_SCALABLE)
+2762-    const int step = VTraits<typename VArea<WT>::vWT>::vlanes();
+2763-    for (; dx + step < width; dx += step) {
+2764-        vx_store(sum + dx, v_add(vx_load(sum + dx), v_mul(vx_setall(beta), vx_load(buf + dx))));
+2765-    }
+2766-#endif
+2767-    for (; dx < width; ++dx) {

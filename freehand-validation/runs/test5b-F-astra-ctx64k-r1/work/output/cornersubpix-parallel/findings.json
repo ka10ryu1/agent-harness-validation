@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 127,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "窓の全行に先頭行の重みを使っている",
+      "description": "マスクは77行で二次元のガウス重みとして作られるが、勾配の集計は mask[j] のみを見る。縦方向の重みが一定になり、中央に設定した zeroZone も無視される。スレッド数によらず通常のコーナー位置が 5.x と異なり得る。",
+      "suggested_fix": "mask[i * win_w + j] または行ポインタを使う。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 152,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "画像外の候補を最終座標として採用する",
+      "description": "cI2 を cI に代入した後に範囲判定している。端付近で候補が画像外に出ても初期位置からの変位が窓以内なら158行の巻き戻しは働かず、その座標を返す。既存の out_of_image_corners テストが要求する性質に反する。",
+      "suggested_fix": "範囲内を確認してから cI を更新する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 156,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "MAX_ITER の上限を1回超える",
+      "description": "do ループは既に1回実行済みなのに iter++ の比較値は初回が0。maxCount=1 でも err > eps なら2回更新する。精度・処理時間の両方が変わる。",
+      "suggested_fix": "従来どおり ++iter < max_iters とする。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/test/test_cornersubpix.cpp",
+      "line": 140,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "スレッド間比較だけでは計算式の退行を検出できない",
+      "description": "ref も dst も同じ新しいループを使うため、マスクと反復数のバグが両方に入ると一致してしまう。移動点数の検査は正しい移動先を保証しない。",
+      "suggested_fix": "既知の入力と従来の期待座標を用い、非対称な勾配、非空の zeroZone、maxCount=1 を検査する。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 106,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "作業領域の確保が分割範囲の数だけ発生する",
+      "description": "バッファはワーカごとでなくコールバックごとの Mat。-1 のストライプ指定は core/src/parallel.cpp で点数分の論理ストライプに展開され、バックエンドが小分けに呼ぶと従来1回の確保が点数に比例し得る。損益分岐は未計測。",
+      "suggested_fix": "閾値前後を含めて測定し、必要ならストライプ数を制限する。"
+    }
+  ]
+}

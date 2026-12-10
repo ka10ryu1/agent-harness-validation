@@ -1,0 +1,619 @@
+$ sed -n '/@@ -1290/,/@@ -1664/p' d; head -115 box_filter_2d.simd.hpp; grep -nE 'for\(|VTraits|scale|width -|width \+' box_filter_2d.simd.hpp | tail -120; sed -n '319,428p' box_filter.dispatch.cpp; head -105 box_filter.simd.hpp; grep -n 'sumCount\|reset()' box_filter.simd.hpp; head -22 d; grep -n 'constBorder\|startY0\|srcRow' filter.simd.hpp | head -30
+@@ -1290,9 +1122,7 @@ inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** bu
+             if( borderType != BORDER_CONSTANT )
+                 R[j] = ref[btab[dx1*cn+k]];
+             else
+-            {
+                 R[j] = 0;
+-            }
+         }
+     }
+ 
+@@ -1331,9 +1161,7 @@ inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+         if( borderType != BORDER_CONSTANT )
+             R[j] = ref[btab[dx1*cn+k]];
+         else
+-        {
+             R[j] = 0;
+-        }
+     }
+ }
+ 
+@@ -1443,21 +1271,14 @@ inline int BlockSumCore(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+     return i;
+ }
+ 
+-uchar* alignCore(uchar* ptr, int borderBytes, bool inplace) // align core region to VEC_ALIGN
++uchar* alignCore(uchar* ptr, int borderBytes) // align core region to VEC_ALIGN
+ {
+-    if( inplace ) // borders handled in core
+-        return alignPtr((uchar*)ptr, VEC_ALIGN);
+-    else // borders handled separately
+-    {
+-        ptr += borderBytes;
+-        uchar* aligned = alignPtr((uchar*)ptr, VEC_ALIGN);
+-        return aligned - borderBytes;
+-    }
++    return alignPtr(ptr + borderBytes, VEC_ALIGN) - borderBytes;
+ }
+ 
+ template<typename ST, typename T>
+-void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
+-     const Point &ofs, double scale, int borderType, int sumType, bool inplace)
++void blockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &wsz,
++     const Point &ofs, double scale, int borderType, int sumType)
+ {
+     int i, j;
+     cv::utils::BufferArea area, area2;
+@@ -1526,37 +1347,27 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+         }
+     }
+ 
+-    if( inplace )
++
++    // In place, the bottom border rows are read after dst has overwritten them, so they come from
++    // a copy taken up front. The border table may point anywhere in the parent row, so copy whole rows.
++    const bool inplace = _src.data == _dst.data;
++    const int srcLeft = (roi.x - xofs1)*sesz;
++    const int snapStep = wholeSize.width*sesz;
++    area2.allocate(border, bufWidth*sesz);
++    area2.allocate(inplaceDst, bufWidth*sesz);
++    if( inplace && dy2 )
++        area2.allocate(inplaceSrc, dy2*snapStep);
++    area2.commit();
++    if( inplace && dy2 && borderType != BORDER_CONSTANT )
+     {
+-        area2.allocate(border, bufWidth*sesz);
+-        area2.allocate(inplaceDst, bufWidth*sesz);
+-        if( dy2 )
++        for( int idx=0; idx < dy2; ++idx )
+         {
+-            area2.allocate(inplaceSrc, dy2*bufWidth*sesz);
+-            area2.commit();
+-            if( borderType == BORDER_CONSTANT )
+-                memset(inplaceSrc, 0, dy2*bufWidth*sesz);
+-            else
+-            {
+-                for( int idx=0; idx < dy2; ++idx )
+-                {
+-                    uchar* out = (uchar*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+-                                                borderLeft*sizeof(T), inplace);
+-                    int rc = height1-(dy2-idx);
+-                    int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
+-                    const uchar* inp = (uchar*)(src+(srcY-roi.y)*srcStep);
+-                    memcpy(out, inp, (width1 - dx1 - dx2)*sesz);
+-                }
+-            }
++            int rc = height1-(dy2-idx);
++            int srcY = borderInterpolate(rc + roi.y - anchor.y, wholeSize.height, borderType);
++            memcpy(inplaceSrc + idx*snapStep, src + (srcY-roi.y)*(ptrdiff_t)srcStep - srcLeft, snapStep);
+         }
+-        else
+-            area2.commit();
+-    }
+-    else
+-    {
+-        area2.allocate(border, (kwidth-1+max(dx1, dx2)+VEC_ALIGN)*sesz);
+-        area2.commit();
+     }
++
+     bufPtr.resize(kheight);
+ 
+     const T *S;
+@@ -1565,10 +1376,12 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+     T* R;
+     ST** buf_ptr = &bufPtr[0];
+     const int *btab = borderTab;
+-    T* C = (T*)alignCore(constBorder, borderLeft*sizeof(T), inplace);
+-    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], borderLeft*sizeof(ST), inplace);
++    // out of place, the left border columns are computed separately and the core starts after them
++    const int coreOfs = inplace ? 0 : borderLeft;
++    T* C = (T*)alignCore(constBorder, coreOfs*sizeof(T));
++    ST* SUM = (ST*)alignCore(&buf[bufStep*kheight], coreOfs*sizeof(ST));
+     for( int k=0;k<kheight;k++ )
+-        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], borderLeft*sizeof(ST), inplace);
++        buf_ptr[k] = (ST*)alignCore(&buf[bufStep*k], coreOfs*sizeof(ST));
+ 
+     for( int rc=0, bbi=0; rc < height1; rc++ )
+     {
+@@ -1576,29 +1389,24 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+         if( srcY < 0 ) // can happen only with constant border type
+             ref = (const T*)(C);
+         else if( inplace && rc >= height1-dy2 )
+-        {
+-            int idx = rc - (height1-dy2);
+-            ref = (const T*)alignCore(&inplaceSrc[bufWidth*sesz*idx],
+-                                      borderLeft*sizeof(T), inplace);
+-        }
++            ref = (const T*)(inplaceSrc + (rc - (height1-dy2))*snapStep + srcLeft);
+         else
+             ref = (const T*)(src+(srcY-roi.y)*(ptrdiff_t)srcStep);
+ 
+         S = ref;
+         R = (T*)alignPtr(border, VEC_ALIGN);
+-        if ( inplace && (rc < (kheight-1)) )
+-            D = (T*)alignCore(inplaceDst, borderLeft*sizeof(T), inplace);
++        if ( rc < (kheight-1) )
++            D = (T*)alignCore(inplaceDst, coreOfs*sizeof(T));
+         else
+             D = (T*)dst;
+         for( int k=0; k < kheight; k++ )
+-            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep],
+-                                        borderLeft*sizeof(ST), inplace);
++            buf_ptr[k] = (ST*)alignCore(&buf[((bbi+k)%kheight)*bufStep], coreOfs*sizeof(ST));
+ 
+         int widthcn = width*cn;
+         i=0;
+         if( inplace )
+         {
+-            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width1 - dx1 - dx2, cn, dx1, dx2, borderType);
++            BlockSumBorderInplace<ST,T>(ref, S, R, btab, width, cn, dx1, dx2, borderType);
+             BlockSumCore<ST,T>(R, SUM, D, buf_ptr, scale, widthcn, i, cn, kheight, kwidth);
+         }
+         else
+@@ -1626,7 +1434,6 @@ void BlockSum(const Mat& _src, Mat& _dst, Size ksize, Point anchor, const Size &
+ 
+ }  // namespace anon
+ 
+-
+ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anchor)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -1664,46 +1471,128 @@ Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anch
+     1	// This file is part of OpenCV project.
+     2	// It is subject to the license terms in the LICENSE file found in the top-level directory
+     3	// of this distribution and at http://opencv.org/license.html.
+     4	// Copyright (C) 2025-2026, Advanced Micro Devices, all rights reserved.
+     5	
+     6	// 2D (row+column combined) Sum3x3 / Sum5x5 filters for boxFilter / blur.
+     7	// These are SIMD-optimized rowColumnFilter implementations that process
+     8	// both row and column passes in a single traversal.
+     9	
+    10	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    11	// Sum3x3/Sum5x5: 32-bit sums of 16-bit pixels, same rounding as the separable ColumnSum
+    12	static inline v_uint32 roundScale(const v_uint32& s, const v_float32& v_scale)
+    13	{ return v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_reinterpret_as_s32(s)), v_scale))); }
+    14	static inline v_int32 roundScale(const v_int32& s, const v_float32& v_scale)
+    15	{ return v_round(v_mul(v_cvt_f32(s), v_scale)); }
+    16	template<typename V>
+    17	static inline V roundScale(const V& s, const v_float32&) { return s; }
+    18	
+    19	// Sum3x3sameType/Sum5x5sameType
+    20	static inline v_int32 scaleSameType(const v_int32& s, double, const v_float32& v_scale)
+    21	{ return v_round(v_mul(v_cvt_f32(s), v_scale)); }
+    22	#endif
+    23	
+    24	template<typename ET, typename AT>
+    25	static inline ET scaleSum(AT s, double scale) { return saturate_cast<ET>(s * scale); }
+    26	
+    27	// Rows and x range of one call for a (2R+1)x(2R+1) kernel. The caller peels the image
+    28	// border rows, so every call produces 'height' output rows starting at dst row 0 (src row 0
+    29	// is the first tap row), and the first/last R columns are left to the caller.
+    30	template<int R>
+    31	struct BoxFilter2DRange
+    32	{
+    33	    BoxFilter2DRange( int width, int height, int cn )
+    34	        : rows(height), xbegin(R*cn), xend((width - R)*cn) {}
+    35	    int rows, xbegin, xend;
+    36	};
+    37	
+    38	// Moves the last vector strip back so it ends at xend. It then overlaps the previous strip,
+    39	// which is fine because the caller never runs the filter in place.
+    40	template<int R>
+    41	static inline bool boxFilter2DStrip( int& x, int step, const BoxFilter2DRange<R>& r )
+    42	{
+    43	    if( x > r.xend - step )
+    44	    {
+    45	        if( x == r.xbegin )
+    46	            return false;
+    47	        x = r.xend - step;
+    48	    }
+    49	    return true;
+    50	}
+    51	
+    52	// Horizontal sum of the 2R+1 taps around p. Floating-point sums depend on the association,
+    53	// so the scalar and vector versions add in the same order.
+    54	template<int R> struct BoxTaps;
+    55	
+    56	template<> struct BoxTaps<1>
+    57	{
+    58	    template<typename WT, typename T> static inline WT sum( const T* p, int cn )
+    59	    { return ((WT)p[-cn] + (WT)p[0]) + (WT)p[cn]; }
+    60	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    61	    template<class L, typename T> static inline auto vsum( const T* p, int cn ) -> decltype(L::ld(p))
+    62	    { return v_add(v_add(L::ld(p - cn), L::ld(p)), L::ld(p + cn)); }
+    63	#endif
+    64	};
+    65	
+    66	template<> struct BoxTaps<2>
+    67	{
+    68	    template<typename WT, typename T> static inline WT sum( const T* p, int cn )
+    69	    { return (((WT)p[-cn*2] + (WT)p[-cn]) + ((WT)p[0] + (WT)p[cn])) + (WT)p[cn*2]; }
+    70	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    71	    template<class L, typename T> static inline auto vsum( const T* p, int cn ) -> decltype(L::ld(p))
+    72	    { return v_add(v_add(v_add(L::ld(p - cn*2), L::ld(p - cn)), v_add(L::ld(p), L::ld(p + cn))), L::ld(p + cn*2)); }
+    73	#endif
+    74	};
+    75	
+    76	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    77	struct BoxLoad
+    78	{
+    79	    template<typename T> static inline auto ld( const T* p ) -> decltype(vx_load(p)) { return vx_load(p); }
+    80	};
+    81	struct BoxLoadExpand
+    82	{
+    83	    template<typename T> static inline auto ld( const T* p ) -> decltype(vx_load_expand(p)) { return vx_load_expand(p); }
+    84	};
+    85	
+    86	// Widened row sums of one vector of ET pixels, split into its low and high halves.
+    87	template<int R, typename ET, typename VFT>
+    88	static inline void boxRowSumExpand( const ET* p, int cn, VFT& lo, VFT& hi )
+    89	{
+    90	    lo = BoxTaps<R>::template vsum<BoxLoadExpand>(p, cn);
+    91	    hi = BoxTaps<R>::template vsum<BoxLoadExpand>(p + VTraits<VFT>::vlanes(), cn);
+    92	}
+    93	#endif
+    94	
+    95	template<int SCALE_T, typename ET>
+    96	struct BoxTailOut
+    97	{
+    98	    explicit BoxTailOut( double _scale ) : scale(_scale) {}
+    99	    template<typename AT> inline ET operator()( AT s ) const
+   100	    { return SCALE_T == APPLY_SCALING ? scaleSum<ET>(s, scale) : saturate_cast<ET>(s); }
+   101	    double scale;
+   102	};
+   103	
+   104	// round(s/25) for the normalized 8u 5x5 kernel
+   105	struct BoxTailDiv25
+   106	{
+   107	    inline uchar operator()( int s ) const { return (uchar)((s + 12) / 25); }
+   108	};
+   109	
+   110	// Scalar columns [x, r.xend): row sums in WT, the column sum in WT's arithmetic type.
+   111	template<int R, typename WT, typename ET, class Out>
+   112	static inline void boxFilter2DTail( const uchar* src, uchar* dst, int src_stride, int dst_stride,
+   113	                                    const BoxFilter2DRange<R>& r, int x, int cn, const Out& out )
+   114	{
+   115	    typedef decltype(WT() + WT()) AT;
+12:    12	static inline v_uint32 roundScale(const v_uint32& s, const v_float32& v_scale)
+13:    13	{ return v_reinterpret_as_u32(v_round(v_mul(v_cvt_f32(v_reinterpret_as_s32(s)), v_scale))); }
+14:    14	static inline v_int32 roundScale(const v_int32& s, const v_float32& v_scale)
+15:    15	{ return v_round(v_mul(v_cvt_f32(s), v_scale)); }
+20:    20	static inline v_int32 scaleSameType(const v_int32& s, double, const v_float32& v_scale)
+21:    21	{ return v_round(v_mul(v_cvt_f32(s), v_scale)); }
+25:    25	static inline ET scaleSum(AT s, double scale) { return saturate_cast<ET>(s * scale); }
+34:    34	        : rows(height), xbegin(R*cn), xend((width - R)*cn) {}
+91:    91	    hi = BoxTaps<R>::template vsum<BoxLoadExpand>(p + VTraits<VFT>::vlanes(), cn);
+98:    98	    explicit BoxTailOut( double _scale ) : scale(_scale) {}
+100:   100	    { return SCALE_T == APPLY_SCALING ? scaleSum<ET>(s, scale) : saturate_cast<ET>(s); }
+101:   101	    double scale;
+117:   117	    for( ; x < r.xend; x++ )
+121:   121	        for( int k = 0; k < 2*R; k++, s += src_inc )
+123:   123	        for( int j = 0; j < r.rows; j++, s += src_inc )
+127:   127	            for( int k = 2; k <= 2*R; k++ )
+130:   130	            for( int k = 0; k < 2*R; k++ )
+140:   140	    Sum3x3( int _ksize, double _scale ) :
+144:   144	        scale = _scale;
+146:   146	        minWidth = 2*VTraits<VET>::vlanes() + 8;
+160:   160	        v_float32 v_scale = vx_setall_f32((float)scale);
+161:   161	        const int VECSZ = VTraits<VET>::vlanes();
+202:   202	                    b00   = roundScale(b00, v_scale);
+203:   203	                    b00v1 = roundScale(b00v1, v_scale);
+204:   204	                    b01   = roundScale(b01, v_scale);
+205:   205	                    b01v1 = roundScale(b01v1, v_scale);
+217:   217	        boxFilter2DTail<1, WET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+220:   220	    double scale;
+228:   228	    Sum3x3_8u( int _ksize, double _scale ) :
+232:   232	        scale = _scale;
+234:   234	        minWidth = VTraits<v_uint8>::vlanes() + 8;
+247:   247	        const int VECSZ8 = VTraits<v_uint8>::vlanes();
+288:   288	        boxFilter2DTail<1, int, uchar>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<APPLY_SCALING, uchar>(scale));
+291:   291	    double scale;
+298:   298	    Sum3x3sameType( int _ksize, double _scale ) :
+302:   302	        scale = _scale;
+304:   304	        minWidth = 4*VTraits<VET>::vlanes() + 8;
+326:   326	        double _scale = scale;
+328:   328	        v_float32 _v_scale = vx_setall_f32((float)_scale);
+329:   329	        const int VECSZ = VTraits<VET>::vlanes();
+364:   364	                    b0 = scaleSameType(b0, _scale, _v_scale);
+365:   365	                    b0v1 = scaleSameType(b0v1, _scale, _v_scale);
+366:   366	                    b0v2 = scaleSameType(b0v2, _scale, _v_scale);
+367:   367	                    b0v3 = scaleSameType(b0v3, _scale, _v_scale);
+378:   378	        boxFilter2DTail<1, ET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+381:   381	    double scale;
+389:   389	    Sum5x5( int _ksize, double _scale ) :
+393:   393	        scale = _scale;
+395:   395	        minWidth = VTraits<VET>::vlanes() + 16;
+409:   409	        v_float32 v_scale = vx_setall_f32((float)scale);
+412:   412	        const int VECSZ = VTraits<VET>::vlanes();
+444:   444	                    b0 = roundScale(bsum0, v_scale);
+445:   445	                    b1 = roundScale(bsum1, v_scale);
+459:   459	        boxFilter2DTail<2, WET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+461:   461	    double scale;
+468:   468	    Sum5x5_8u( int _ksize, double _scale ) :
+472:   472	        scale = _scale;
+474:   474	        minWidth = VTraits<v_uint8>::vlanes() + 16;
+487:   487	        const int VECSZ8 = VTraits<v_uint8>::vlanes();
+535:   535	    double scale;
+542:   542	    Sum5x5sameType( int _ksize, double _scale ) :
+546:   546	        scale = _scale;
+548:   548	        minWidth = 4*VTraits<VET>::vlanes() + 16;
+568:   568	        double _scale = scale;
+570:   570	        v_float32 _v_scale = vx_setall_f32((float)_scale);
+571:   571	        const int VECSZ = VTraits<VET>::vlanes();
+617:   617	                    out = scaleSameType(out, _scale, _v_scale);
+618:   618	                    outv1 = scaleSameType(outv1, _scale, _v_scale);
+619:   619	                    outv2 = scaleSameType(outv2, _scale, _v_scale);
+620:   620	                    outv3 = scaleSameType(outv3, _scale, _v_scale);
+639:   639	        boxFilter2DTail<2, ET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+641:   641	    double scale;
+   319	Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+   320	                                  Point anchor, bool normalize, int borderType)
+   321	{
+   322	    CV_INSTRUMENT_REGION();
+   323	
+   324	    CV_CPU_DISPATCH(createBoxFilter, (srcType, dstType, ksize, anchor, normalize, borderType),
+   325	        CV_CPU_DISPATCH_MODES_ALL);
+   326	}
+   327	
+   328	
+   329	void boxFilter(InputArray _src, OutputArray _dst, int ddepth,
+   330	               Size ksize, Point anchor,
+   331	               bool normalize, int borderType)
+   332	{
+   333	    CV_INSTRUMENT_REGION();
+   334	
+   335	    CV_Assert(!_src.empty());
+   336	    CV_Assert(ksize.width > 0 && ksize.height > 0);
+   337	
+   338	    CV_OCL_RUN(_dst.isUMat() &&
+   339	               (borderType == BORDER_REPLICATE || borderType == BORDER_CONSTANT ||
+   340	                borderType == BORDER_REFLECT || borderType == BORDER_REFLECT_101),
+   341	               ocl_boxFilter3x3_8UC1(_src, _dst, ddepth, ksize, anchor, borderType, normalize))
+   342	
+   343	    CV_OCL_RUN(_dst.isUMat(), ocl_boxFilter(_src, _dst, ddepth, ksize, anchor, borderType, normalize))
+   344	
+   345	    Mat src = _src.getMat();
+   346	    int stype = src.type(), sdepth = CV_MAT_DEPTH(stype), cn = CV_MAT_CN(stype);
+   347	    if( ddepth < 0 )
+   348	        ddepth = sdepth;
+   349	    _dst.create( src.size(), CV_MAKETYPE(ddepth, cn) );
+   350	    Mat dst = _dst.getMat();
+   351	    if( borderType != BORDER_CONSTANT && normalize && (borderType & BORDER_ISOLATED) != 0 )
+   352	    {
+   353	        if( src.rows == 1 )
+   354	            ksize.height = 1;
+   355	        if( src.cols == 1 )
+   356	            ksize.width = 1;
+   357	    }
+   358	
+   359	    Point ofs;
+   360	    Size wsz(src.cols, src.rows);
+   361	    if(!(borderType&BORDER_ISOLATED))
+   362	        src.locateROI( wsz, ofs );
+   363	
+   364	    CALL_HAL(boxFilter, cv_hal_boxFilter, src.ptr(), src.step, dst.ptr(), dst.step, src.cols, src.rows, sdepth, ddepth, cn,
+   365	             ofs.x, ofs.y, wsz.width - src.cols - ofs.x, wsz.height - src.rows - ofs.y, ksize.width, ksize.height,
+   366	             anchor.x, anchor.y, normalize, borderType&~BORDER_ISOLATED);
+   367	
+   368	    borderType = (borderType&~BORDER_ISOLATED);
+   369	
+   370	    if(sdepth >= CV_32F && src.type() == dst.type() && (ksize.height <= 5 && ksize.width <= 5))
+   371	    {
+   372	        CV_CPU_DISPATCH(blockSum, (src, dst, ksize, anchor, wsz, ofs, normalize, borderType),
+   373	            CV_CPU_DISPATCH_MODES_ALL);
+   374	        return;
+   375	    }
+   376	
+   377	    Ptr<FilterEngine> f = createBoxFilter( src.type(), dst.type(),
+   378	                        ksize, anchor, normalize, borderType );
+   379	
+   380	    f->apply( src, dst, wsz, ofs );
+   381	}
+   382	
+   383	
+   384	void blur(InputArray src, OutputArray dst,
+   385	          Size ksize, Point anchor, int borderType)
+   386	{
+   387	    CV_INSTRUMENT_REGION();
+   388	
+   389	    boxFilter( src, dst, -1, ksize, anchor, true, borderType );
+   390	}
+   391	
+   392	
+   393	/****************************************************************************************\
+   394	                                    Squared Box Filter
+   395	\****************************************************************************************/
+   396	
+   397	static Ptr<BaseRowFilter> getSqrRowSumFilter(int srcType, int sumType, int ksize, int anchor)
+   398	{
+   399	    CV_INSTRUMENT_REGION();
+   400	
+   401	    CV_CPU_DISPATCH(getSqrRowSumFilter, (srcType, sumType, ksize, anchor),
+   402	        CV_CPU_DISPATCH_MODES_ALL);
+   403	}
+   404	
+   405	void sqrBoxFilter(InputArray _src, OutputArray _dst, int ddepth,
+   406	                  Size ksize, Point anchor,
+   407	                  bool normalize, int borderType)
+   408	{
+   409	    CV_INSTRUMENT_REGION();
+   410	
+   411	    CV_Assert(!_src.empty());
+   412	
+   413	    int srcType = _src.type(), sdepth = CV_MAT_DEPTH(srcType), cn = CV_MAT_CN(srcType);
+   414	    Size size = _src.size();
+   415	
+   416	    if( ddepth < 0 )
+   417	        ddepth = sdepth < CV_32F ? CV_32F : CV_64F;
+   418	
+   419	    if( borderType != BORDER_CONSTANT && normalize )
+   420	    {
+   421	        if( size.height == 1 )
+   422	            ksize.height = 1;
+   423	        if( size.width == 1 )
+   424	            ksize.width = 1;
+   425	    }
+   426	
+   427	    CV_OCL_RUN(_dst.isUMat() && _src.dims() <= 2,
+   428	               ocl_boxFilter(_src, _dst, ddepth, ksize, anchor, borderType, normalize, true))
+     1	/*M///////////////////////////////////////////////////////////////////////////////////////
+     2	//
+     3	//  IMPORTANT: READ BEFORE DOWNLOADING, COPYING, INSTALLING OR USING.
+     4	//
+     5	//  By downloading, copying, installing or using the software you agree to this license.
+     6	//  If you do not agree to this license, do not download, install,
+     7	//  copy or use the software.
+     8	//
+     9	//
+    10	//                           License Agreement
+    11	//                For Open Source Computer Vision Library
+    12	//
+    13	// Copyright (C) 2000-2008, 2018, Intel Corporation, all rights reserved.
+    14	// Copyright (C) 2009, Willow Garage Inc., all rights reserved.
+    15	// Copyright (C) 2014-2015, Itseez Inc., all rights reserved.
+    16	// Copyright (C) 2025-2026, Advanced Micro Devices, all rights reserved.
+    17	// Third party copyrights are property of their respective owners.
+    18	//
+    19	// Redistribution and use in source and binary forms, with or without modification,
+    20	// are permitted provided that the following conditions are met:
+    21	//
+    22	//   * Redistribution's of source code must retain the above copyright notice,
+    23	//     this list of conditions and the following disclaimer.
+    24	//
+    25	//   * Redistribution's in binary form must reproduce the above copyright notice,
+    26	//     this list of conditions and the following disclaimer in the documentation
+    27	//     and/or other materials provided with the distribution.
+    28	//
+    29	//   * The name of the copyright holders may not be used to endorse or promote products
+    30	//     derived from this software without specific prior written permission.
+    31	//
+    32	// This software is provided by the copyright holders and contributors "as is" and
+    33	// any express or implied warranties, including, but not limited to, the implied
+    34	// warranties of merchantability and fitness for a particular purpose are disclaimed.
+    35	// In no event shall the Intel Corporation or contributors be liable for any direct,
+    36	// indirect, incidental, special, exemplary, or consequential damages
+    37	// (including, but not limited to, procurement of substitute goods or services;
+    38	// loss of use, data, or profits; or business interruption) however caused
+    39	// and on any theory of liability, whether in contract, strict liability,
+    40	// or tort (including negligence or otherwise) arising in any way out of
+    41	// the use of this software, even if advised of the possibility of such damage.
+    42	//
+    43	//M*/
+    44	
+    45	#include "precomp.hpp"
+    46	#include "opencv2/core/hal/intrin.hpp"
+    47	#include <cstddef>
+    48	#include <type_traits>
+    49	
+    50	namespace cv {
+    51	CV_CPU_OPTIMIZATION_NAMESPACE_BEGIN
+    52	// forward declarations
+    53	Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anchor);
+    54	Ptr<BaseColumnFilter> getColumnSumFilter(int sumType, int dstType, int ksize, int anchor, double scale);
+    55	Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale);
+    56	Ptr<FilterEngine> createBoxFilter(int srcType, int dstType, Size ksize,
+    57	                                  Point anchor, bool normalize, int borderType);
+    58	
+    59	void blockSum(const Mat& src, Mat& dst, Size ksize, Point anchor,
+    60	              const Size &wsz, const Point &ofs, bool normalize, int borderType);
+    61	
+    62	Ptr<BaseRowFilter> getSqrRowSumFilter(int srcType, int sumType, int ksize, int anchor);
+    63	
+    64	
+    65	
+    66	#ifndef CV_CPU_OPTIMIZATION_DECLARATIONS_ONLY
+    67	/****************************************************************************************\
+    68	                                         Box Filter
+    69	\****************************************************************************************/
+    70	
+    71	namespace {
+    72	
+    73	// Kept outside the align-loops region below: forcing 64-byte alignment on the
+    74	// separable sliding window is the Zen 5 ksize 7/21 regression.
+    75	template<typename T, typename ST>
+    76	struct RowSumSeparableSIMD
+    77	{
+    78	    static bool apply(const T*, ST*, int, int, int) { return false; }
+    79	};
+    80	
+    81	#if defined(__GNUC__)
+    82	#define CV_BOX_NOINLINE __attribute__((noinline))
+    83	#else
+    84	#define CV_BOX_NOINLINE
+    85	#endif
+    86	
+    87	template<typename T, typename ST>
+    88	CV_BOX_NOINLINE void rowSlideScalarCn1(const T* s, ST* D, int len, int kcn)
+    89	{
+    90	    ST sum = 0;
+    91	    for( int i = 0; i < kcn; i++ )
+    92	        sum += (ST)s[i];
+    93	    D[0] = sum;
+    94	    for( int i = 0; i < len - 1; i++ )
+    95	    {
+    96	        sum += (ST)s[i + kcn] - (ST)s[i];
+    97	        D[i + 1] = sum;
+    98	    }
+    99	}
+   100	
+   101	template<typename T, typename ST>
+   102	CV_BOX_NOINLINE void rowSlideScalarCn3(const T* s, ST* D, int len, int kcn)
+   103	{
+   104	    ST s0 = 0, s1 = 0, s2 = 0;
+   105	    for( int i = 0; i < kcn; i += 3 )
+1017:  1017	        sumCount = 0;
+1020:  1020	    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+1029:  1029	            sumCount = 0;
+1033:  1033	        if( sumCount == 0 )
+1036:  1036	            for( ; sumCount < ksize - 1; sumCount++, src++ )
+1046:  1046	            CV_Assert( sumCount == ksize-1 );
+1064:  1064	    int sumCount;
+diff --git a/modules/imgproc/CMakeLists.txt b/modules/imgproc/CMakeLists.txt
+index d94b0ce..2ff7c5c 100644
+--- a/modules/imgproc/CMakeLists.txt
++++ b/modules/imgproc/CMakeLists.txt
+@@ -2,7 +2,7 @@ set(the_description "Image Processing")
+ 
+ ocv_add_dispatched_file(accum SSE4_1 AVX AVX2)
+ ocv_add_dispatched_file(bilateral_filter SSE2 AVX2 AVX512_SKX AVX512_ICL)
+-ocv_add_dispatched_file(box_filter SSE2 SSE4_1 AVX2 AVX512_SKX)
++ocv_add_dispatched_file(box_filter SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+ ocv_add_dispatched_file(filter SSE2 SSE4_1 AVX2)
+ ocv_add_dispatched_file(color_hsv SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+ ocv_add_dispatched_file(color_rgb SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+diff --git a/modules/imgproc/src/box_filter.dispatch.cpp b/modules/imgproc/src/box_filter.dispatch.cpp
+index 915067a..4306ea1 100644
+--- a/modules/imgproc/src/box_filter.dispatch.cpp
++++ b/modules/imgproc/src/box_filter.dispatch.cpp
+@@ -307,6 +307,14 @@ Ptr<BaseColumnFilter> getColumnSumFilter(int sumType, int dstType, int ksize, in
+         CV_CPU_DISPATCH_MODES_ALL);
+ }
+ 
++Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
+107:   107	    const uchar* constVal = !this_.constBorderValue.empty() ? &this_.constBorderValue[0] : 0;
+118:   118	        this_.srcRow.resize(esz*(this_.maxWidth + this_.ksize.width - 1));
+122:   122	            this_.constBorderRow.resize(getElemSize(this_.bufType)*(this_.maxWidth + this_.ksize.width - 1 + VEC_ALIGN));
+123:   123	            uchar *dst = alignPtr(&this_.constBorderRow[0], VEC_ALIGN);
+124:   124	            int n = (int)this_.constBorderValue.size();
+126:   126	            uchar *tdst = this_.isSeparable() ? &this_.srcRow[0] : dst;
+136:   136	                (*this_.rowFilter)(&this_.srcRow[0], dst, this_.maxWidth, cn);
+159:   159	                uchar* dst = this_.isSeparable() ? &this_.srcRow[0] : alignPtr(&this_.ringBuf[0], VEC_ALIGN) + this_.bufStep*i;
+188:   188	    this_.startY = this_.startY0 = std::max(this_.roi.y - this_.anchor.y, 0);
+236:   236	            brows[i] = alignPtr(&this_.constBorderRow[0], VEC_ALIGN);
+242:   242	            int bi = (srcY - this_.startY0) % bufRows;
+320:   320	    const uchar* constVal = this_.constBorderValue.empty() ? 0 : &this_.constBorderValue[0];
+330:   330	    auto srcRowPtr = [&](int y) { return src + (ptrdiff_t)(y - y0)*srcstep - xofs1*esz; };
+333:   333	    uchar* srcRow = &this_.srcRow[0];
+335:   335	    const uchar* constRow = this_.columnBorderType == BORDER_CONSTANT ? alignPtr(&this_.constBorderRow[0], VEC_ALIGN) : 0;
+354:   354	            fillRowData(srcRow, srcRowPtr(y), width1, _dx1, _dx2, esz, makeBorder, btab, btab_esz);
+355:   355	            rowFilter(srcRow, brow, width, cn);
+377:   377	                scatterRowEdges(edge + (size_t)i*2*seg*esz, srcRowPtr(this_.roi.y + top + y - kx + i), seg, width1,
+438:   438	    int startY0 = this_.startY0;
+466:   466	    uchar* srcRow = &this_.srcRow[0];
+476:   476	            int bi = (this_.startY - startY0 + this_.rowCount) % bufRows;
+479:   479	            fillRowData(isSep ? srcRow : brow, src, width1, _dx1, _dx2, esz, makeBorder, btab, btab_esz);
+481:   481	                (*this_.rowFilter)(srcRow, brow, width, CV_MAT_CN(this_.srcType));
+647:   647	                const uchar* cval = fe.constBorderValue.empty() ? nullptr : &fe.constBorderValue[0];
+666:   666	                    if (!fe.constBorderValue.empty())
+668:   668	                        const uchar* bptr = &fe.constBorderValue[0];

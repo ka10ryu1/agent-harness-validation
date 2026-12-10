@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 171,
+      "severity": "minor",
+      "category": "performance",
+      "title": "配布ビルドではベースラインの SIMD に限定される",
+      "description": "同じファイルの countNonZero は CPU dispatch で最適化版を選びますが、このループは dispatch.cpp に直接あるため、追加でビルドした AVX2 等の版は実行時に選ばれません。また密な行では全ブロックをロードしてから再度スカラー走査します。",
+      "suggested_fix": "追加した密度別ベンチで比較し、有益なら行走査を simd.hpp に移して CPU dispatch の対象にしてください。"
+    }
+  ]
+}

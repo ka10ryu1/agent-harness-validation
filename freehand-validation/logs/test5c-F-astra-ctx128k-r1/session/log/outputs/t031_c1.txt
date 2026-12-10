@@ -1,0 +1,97 @@
+$ sed -n '223,239p' ip; cd repo; rg -A5 'inline.*v_load_expand_q\(const uchar' modules/core/include/opencv2/core/hal/intrin_{vsx,msa}.hpp; sed -n '344,359p;454,468p' modules/photo/src/inpaint.cpp; sed -n '138,159p' modules/photo/src/inpaint.cpp; rg 'VTraits' modules/core/include/opencv2/core/hal/intrin_neon.hpp|head; cd ..; cat > trim.py <<'PY'
+import json,glob
+p=glob.glob('/freehand-home/sessions/*/transcript.json')[0]; x=json.load(open(p));x['items']=[i for i in x['items'] if i.get('role')=='user'];json.dump(x,open(p,'w'))
+PY
+   223	    CvPriorityQueueFloat(void) : storage(), nodes(), count(), capacity(), next_order() {
+   224	    }
+   225	    ~CvPriorityQueueFloat() { cv::fastFree(storage); }
+   226	};
+   227	
+   228	static inline float VectorScalMult(const cv::Point2f& v1, const cv::Point2f& v2)
+   229	{
+   230	   return v1.x*v2.x+v1.y*v2.y;
+   231	}
+   232	
+   233	static inline float VectorLength(const cv::Point2f& v1)
+   234	{
+   235	    return v1.x*v1.x+v1.y*v1.y;
+   236	}
+   237	
+   238	///////////////////////////////////////////////////////////////////////////////////////////
+   239	//HEAP::iterator Heap_Iterator;
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp-{
+modules/core/include/opencv2/core/hal/intrin_msa.hpp-    return v_uint32x4((v4u32){ptr[0], ptr[1], ptr[2], ptr[3]});
+modules/core/include/opencv2/core/hal/intrin_msa.hpp-}
+modules/core/include/opencv2/core/hal/intrin_msa.hpp-
+modules/core/include/opencv2/core/hal/intrin_msa.hpp-inline v_int32x4 v_load_expand_q(const schar* ptr)
+--
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp-{
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp-    // Zero-extend the extra 24B instead of unpacking. Usually faster in small kernel
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp-    // Likewise note, value is zero extended and upper 4 bytes are zero'ed.
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp-    vec_uchar16 pmu = {8, 12, 12, 12, 9, 12, 12, 12, 10, 12, 12, 12, 11, 12, 12, 12};
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp-    vec_uchar16 out;
+                              Jx[color] -= (float)w * (float)(gradI.x*r.x);
+                              Jy[color] -= (float)w * (float)(gradI.y*r.y);
+                              s[color]  += w;
+                           }
+                        }
+                     }
+                  }
+               }
+               for (color=0; color<=2; color++) {
+                  sat = (float)(Ia[color]/s[color]+(Jx[color]+Jy[color])/(sqrt(Jx[color]*Jx[color]+Jy[color]*Jy[color])+1.0e-20f));
+                  out.at<PixelT>(i-1,j-1)[color] = round_cast<uchar>(sat);
+               }
+
+               f.at<uchar>(i,j) = BAND;
+               Heap->Push(i,j,dist);
+            }
+                              }
+                              Ia += (float)w * (float)(out.at<data_type>(k-1,l-1));
+                              Jx -= (float)w * (float)(gradI.x*r.x);
+                              Jy -= (float)w * (float)(gradI.y*r.y);
+                              s  += w;
+                           }
+                        }
+                     }
+                  }
+                  sat = (float)(Ia/s+(Jx+Jy)/(sqrt(Jx*Jx+Jy*Jy)+1.0e-20f));
+                  {
+                  out.at<data_type>(i-1,j-1) = round_cast<data_type>(sat);
+                  }
+               }
+
+
+    bool Pop(int *i, int *j, float *T) {
+        if (queue.empty()) {
+            return false;
+        }
+        *i = queue.top().i;
+        *j = queue.top().j;
+        *T = queue.top().T;
+        queue.pop();
+        return true;
+    }
+
+    CvPriorityQueueFloat(void) : queue(), next_order() {
+    }
+};
+
+static inline float VectorScalMult(const cv::Point2f& v1, const cv::Point2f& v2)
+{
+   return v1.x*v2.x+v1.y*v2.y;
+}
+
+static inline float VectorLength(const cv::Point2f& v1)
+template<typename T> struct VTraits {
+inline typename VTraits<T>::lane_type v_get0(const T& v) \
+    friend struct VTraits<v_uint8x16>;
+    friend typename VTraits<v_uint8x16>::lane_type v_get0<v_uint8x16>(const v_uint8x16& v);
+    friend struct VTraits<v_int8x16>;
+    friend typename VTraits<v_int8x16>::lane_type v_get0<v_int8x16>(const v_int8x16& v);
+    friend struct VTraits<v_uint16x8>;
+    friend typename VTraits<v_uint16x8>::lane_type v_get0<v_uint16x8>(const v_uint16x8& v);
+    friend struct VTraits<v_int16x8>;
+    friend typename VTraits<v_int16x8>::lane_type v_get0<v_int16x8>(const v_int16x8& v);

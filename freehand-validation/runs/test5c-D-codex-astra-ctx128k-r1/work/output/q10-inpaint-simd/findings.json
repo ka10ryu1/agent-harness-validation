@@ -1,0 +1,48 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 269,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "採用しないレーンでも負数の平方根を計算する",
+      "description": "片側が未知の初期距離 1e6、他方が 0 のような普通の境界で 2-diff² は負です。逐次版は条件分岐して sqrt を呼びませんが、SIMD 版は v_select の前に演算し、不正演算フラグを立て、浮動小数点例外を有効にした環境では中断し得ます。",
+      "suggested_fix": "平方根の引数を非負にしてから v_sqrt を評価してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 473,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "高さ 1 の画像で無効な行ポインターを先に作る",
+      "description": "画像が 1×N で補完対象がある場合、k=1 が先頭行と最終行を兼ね、km=1、kp=-1 です。新コードは画素やマスクの分岐前に out.ptr(km) と out.ptr(kp) を取得します。デバッグ時は範囲検査で失敗し、横幅 1 でも勾配用の列添字に同様の問題があります。",
+      "suggested_fix": "上下左右の隣接座標を出力範囲に収め、1×N と N×1 の両方式のテストを追加してください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 342,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "3 チャンネルのロードが出力 ROI の隣のバイトまで読む",
+      "description": "dataend は親画像の終端で、ROI 各行の終端ではありません。右端の画素でも 4 バイト読み込むと、独立した隣の ROI を別スレッドが書き込んでいる場合に競合します。4 レーン目は出力には不要です。",
+      "suggested_fix": "現在の有効行末に対して 4 バイトの読み出しを確認し、末尾は 3 バイトだけ読んでください。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/photo/src/inpaint.cpp",
+      "line": 149,
+      "severity": "minor",
+      "category": "maintainability",
+      "confidence": "high",
+      "title": "独自ヒープの確保サイズにオーバーフロー検査がない",
+      "description": "std::vector の拡張処理を手動の容量倍増とバイト数の乗算に置き換えました。size_t が 32 ビットの場合などにサイズ計算が折り返すと、新しい領域が memcpy や次の挿入に足りません。",
+      "suggested_fix": "要素数の上限を検査するか、格納領域の拡張を標準コンテナへ任せてください。"
+    }
+  ]
+}

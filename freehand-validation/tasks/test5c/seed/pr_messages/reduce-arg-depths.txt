@@ -1,0 +1,8 @@
+core: support CV_Bool and fp8 depths in reduceArgMax and reduceArgMin
+
+reduceArgMax/reduceArgMin rejected CV_Bool and the fp8 depths.
+
+- depthDispatch: dispatch CV_Bool, CV_8F_E4M3FN and CV_8F_E4M3FNUZ
+- fp8 values are sign-magnitude: CV_TOGGLE_FP8 maps them to int8 keys in
+  the same order, so min/max compare integers instead of decoding to float
+- test: argmin/argmax on bool and both fp8 depths

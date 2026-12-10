@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 156,
+      "severity": "minor",
+      "category": "test",
+      "title": "1D だけでなく 0D の入力契約も変わる",
+      "description": "dims<=2 では空の既定 Mat や MatShape::scalar() で作る真の0Dスカラーも従来の例外から受け付ける側に変わります。後者は rows=cols=1 なので非ゼロなら (0,0) が返りますが、この仕様は追加テストから読み取れません。",
+      "suggested_fix": "1D/2D のみが目的なら下限を1とし、0Dもサポートするなら空および0Dスカラーの期待結果を明記・検証してください。"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+$ python3 wr.py 4 <<'EOF'
+マージ不可。スレッド専用のビンに足す方式は妥当だが、逐次版との等価性が分割範囲・先頭ポインタ・初期値のそれぞれで崩れている。並列経路を通す大きさでマスクあり、非連続、複数チャンネル、accumulate の参照比較が必要。
+modules/imgproc/src/histogram.cpp|993|major|bug|分割数で割り切れない端数を集計しない|開始位置だけ比例配分して長さを切り捨てている。全区間長が floor(splitDim/nstripes)*nstripes にしかならない。end に (s+1)*splitDim/nstripes を64ビットで使うこと。
+modules/imgproc/src/histogram.cpp|1004|major|bug|ROI のストライプ開始行が前にずれる|histPrepareImages が deltas[2*i+1] に保存した行末の余白を足していない。非連続入力の2本目以降は ROI 外や前の行を数える。(width*deltas[2*i]+deltas[2*i+1])*esz1 が必要。
+modules/imgproc/src/histogram.cpp|1014|major|bug|連続多チャンネル画像で別の成分を数える|平坦化された画像で start は画素数だがオフセットは成分数としている。チャンネルごとのポインタを start*deltas[2*i]*esz1 バイト進めること。
+modules/imgproc/src/histogram.cpp|1020|major|bug|累積ヒストグラムの既存値をストライプ数だけ余計に加算する|accumulate=true なら hist は旧カウントを含む。各 clone から始めた局所和を元の hist に足すので、新規カウントがゼロのマスクでも旧値が増える。局所カウンタをゼロで作ること。
+EOF
+bash rd 5
+diff --git a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+index 3027f74..ad8541b 100644
+--- a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
++++ b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+@@ -51,6 +51,15 @@ inline void depthDispatch(const int depth, Args&&... args)
+         case CV_16BF:
+             Functor<cv::bfloat>{}(std::forward<Args>(args)...);
+             break;
++        case CV_Bool:
++            Functor<bool>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FN:
++            Functor<cv::fp8_t>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FNUZ:
++            Functor<cv::fp8a_t>{}(std::forward<Args>(args)...);
++            break;
+         default:
+             CV_Error(cv::Error::BadDepth, "Unsupported matrix type.");
+     };
+diff --git a/modules/core/src/minmax.dispatch.cpp b/modules/core/src/minmax.dispatch.cpp
+index e607fb6..3325995 100644
+--- a/modules/core/src/minmax.dispatch.cpp
++++ b/modules/core/src/minmax.dispatch.cpp
+@@ -548,6 +548,18 @@ struct reduceMinMaxImpl
+     }
+ };
+ 
++// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
++// same order, so reduceMinMaxImpl<ToggledFp8> compares integers instead of decoding to float.
++struct ToggledFp8
++{
++    uchar bits;
++    schar key() const { return (schar)bits; }
++    bool operator<(const ToggledFp8& b) const { return key() < b.key(); }
++    bool operator<=(const ToggledFp8& b) const { return key() <= b.key(); }
++    bool operator>(const ToggledFp8& b) const { return key() > b.key(); }
++    bool operator>=(const ToggledFp8& b) const { return key() >= b.key(); }
++};
++
+ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mode, int axis)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -577,7 +589,11 @@ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mod
+         dstMat = dstMat.clone();
+     }
+ 
+-    cv::detail::depthDispatch<reduceMinMaxImpl>(srcMat.depth(), srcMat, dstMat, mode, axis);
++    const int depth = srcMat.depth();
++    if (depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ)
++        reduceMinMaxImpl<ToggledFp8>{}(srcMat, dstMat, mode, axis);
++    else
++        cv::detail::depthDispatch<reduceMinMaxImpl>(depth, srcMat, dstMat, mode, axis);
+ 
+     if (needs_copy)
+     {

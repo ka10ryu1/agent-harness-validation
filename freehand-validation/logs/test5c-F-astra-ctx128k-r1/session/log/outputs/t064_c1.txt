@@ -1,0 +1,272 @@
+$ sed -n '475,562p;575,658p' box_filter.simd.hpp; sed -n '157,216p' box_filter_2d.simd.hpp; grep -A8 -F 'FilterEngine__start(this_, wsz' filter.simd.hpp; sed -n '94,118p' filter.simd.hpp; grep -nE 'src =|srcStep' box_filter.simd.hpp | tail -15; grep -n 'ptr(bool\|remainingInputRows' filterengine.hpp
+   475	
+   476	#if CV_SIMD_64F
+   477	inline v_float64 rowPrefixF64(const v_float64& a)
+   478	{
+   479	    v_float64 v = v_add(a, v_rotate_left<1>(a));
+   480	#if CV_SIMD_WIDTH >= 32
+   481	    v = v_add(v, v_rotate_left<2>(v));
+   482	#endif
+   483	#if CV_SIMD_WIDTH >= 64
+   484	    v = v_add(v, v_rotate_left<4>(v));
+   485	#endif
+   486	    return v;
+   487	}
+   488	
+   489	// Native vector width: 256-bit doubles with AVX2, 512-bit with AVX-512.
+   490	inline void rowSlideCn1F32F64(const float* S, double* D, int width, int ksz_cn)
+   491	{
+   492	    const int VF32 = VTraits<v_float32>::vlanes();
+   493	    const int VF64 = VTraits<v_float64>::vlanes();
+   494	
+   495	    int i = 0;
+   496	    v_float64 vsum0 = vx_setzero_f64(), vsum1 = vx_setzero_f64();
+   497	    for( ; i <= ksz_cn - 2*VF32; i += 2*VF32 )
+   498	    {
+   499	        v_float32 va = vx_load(S + i);
+   500	        v_float32 vb = vx_load(S + i + VF32);
+   501	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(va), v_cvt_f64_high(va)));
+   502	        vsum1 = v_add(vsum1, v_add(v_cvt_f64(vb), v_cvt_f64_high(vb)));
+   503	    }
+   504	    for( ; i <= ksz_cn - VF32; i += VF32 )
+   505	    {
+   506	        v_float32 v = vx_load(S + i);
+   507	        vsum0 = v_add(vsum0, v_add(v_cvt_f64(v), v_cvt_f64_high(v)));
+   508	    }
+   509	    double s = v_reduce_sum(v_add(vsum0, vsum1));
+   510	    for( ; i < ksz_cn; i++ )
+   511	        s += (double)S[i];
+   512	    D[0] = s;
+   513	
+   514	    // Both halves are scanned independently; only the final add per
+   515	    // block depends on the running sum, which keeps the carried chain short.
+   516	    int j = 0;
+   517	    for( ; j <= width - VF32; j += VF32 )
+   518	    {
+   519	        v_float32 vnew = vx_load(S + j + ksz_cn);
+   520	        v_float32 vold = vx_load(S + j);
+   521	        v_float64 vp0 = rowPrefixF64(v_sub(v_cvt_f64(vnew), v_cvt_f64(vold)));
+   522	        v_float64 vp1 = rowPrefixF64(v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold)));
+   523	        vp1 = v_add(vp1, vx_setall_f64(v_extract_highest(vp0)));
+   524	        v_float64 vc = vx_setall_f64(s);
+   525	        v_store(D + j + 1, v_add(vp0, vc));
+   526	        v_float64 vr1 = v_add(vp1, vc);
+   527	        v_store(D + j + 1 + VF64, vr1);
+   528	        s = v_extract_highest(vr1);
+   529	    }
+   530	    for( ; j < width; j++ )
+   531	    {
+   532	        s += (double)S[j + ksz_cn] - (double)S[j];
+   533	        D[j + 1] = s;
+   534	    }
+   535	}
+   536	
+   537	template<>
+   538	CV_BOX_NOINLINE bool RowSumSeparableSIMD<float, double>::apply(const float* s, double* D, int len, int cn, int kcn)
+   539	{
+   540	    if( cn == 1 ) { rowSlideCn1F32F64(s, D, len - 1, kcn); return true; }
+   541	    return false;
+   542	}
+   543	#endif // CV_SIMD_64F
+   544	#endif // CV_SIMD && !CV_SIMD_SCALABLE
+   545	
+   546	#undef CV_BOX_NOINLINE
+   547	
+   548	// 64-byte loop alignment improves performance for the 3/5-tap rows, the fused
+   549	// kernels, and the column sum.
+   550	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+   551	#pragma GCC push_options
+   552	#pragma GCC optimize("align-loops=64")
+   553	#endif
+   554	template<typename T, typename ST>
+   555	struct RowSum :
+   556	        public BaseRowFilter
+   557	{
+   558	    RowSum( int _ksize, int _anchor )
+   559	    {
+   560	        ksize = _ksize;
+   561	        anchor = _anchor;
+   562	    }
+   575	        if( ksize == 3 )
+   576	        {
+   577	            for(i = 0; i < len ; i++ )
+   578	            {
+   579	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2];
+   580	            }
+   581	        }
+   582	        else if( ksize == 5 )
+   583	        {
+   584	            for(i = 0; i < len ; i++ )
+   585	            {
+   586	                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2] + (ST)s[i + cn*3] + (ST)s[i + cn*4];
+   587	            }
+   588	        }
+   589	        else if( (cn == 1 || cn == 3 || cn == 4) &&
+   590	                 RowSumSeparableSIMD<T, ST>::apply(s, D, len, cn, kcn) )
+   591	        {
+   592	        }
+   593	        else if( cn == 1 )
+   594	            rowSlideScalarCn1(s, D, len, kcn);
+   595	        else if( cn == 3 )
+   596	            rowSlideScalarCn3(s, D, len, kcn);
+   597	        else if( cn == 4 )
+   598	        {
+   599	            ST s0 = 0, s1 = 0, s2 = 0, s3 = 0;
+   600	            for( i = 0; i < kcn; i += 4 )
+   601	            {
+   602	                s0 += (ST)s[i];
+   603	                s1 += (ST)s[i+1];
+   604	                s2 += (ST)s[i+2];
+   605	                s3 += (ST)s[i+3];
+   606	            }
+   607	            D[0] = s0;
+   608	            D[1] = s1;
+   609	            D[2] = s2;
+   610	            D[3] = s3;
+   611	            for( i = 0; i < len-cn; i += 4 )
+   612	            {
+   613	                s0 += (ST)s[i + kcn] - (ST)s[i];
+   614	                s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+   615	                s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+   616	                s3 += (ST)s[i + kcn + 3] - (ST)s[i + 3];
+   617	                D[i+4] = s0;
+   618	                D[i+5] = s1;
+   619	                D[i+6] = s2;
+   620	                D[i+7] = s3;
+   621	            }
+   622	        }
+   623	        else
+   624	        {
+   625	            for( k = 0; k < cn; k++, s++, D++ )
+   626	            {
+   627	                ST sum = 0;
+   628	                for( i = 0; i < kcn; i += cn )
+   629	                {
+   630	                    sum += (ST)s[i];
+   631	                }
+   632	                D[0] = sum;
+   633	
+   634	                for( i = 0; i < len-cn; i += cn )
+   635	                {
+   636	                    sum += (ST)s[i + kcn] - (ST)s[i];
+   637	                    D[i+cn] = sum;
+   638	                }
+   639	
+   640	            }
+   641	
+   642	        }
+   643	    }
+   644	};
+   645	
+   646	enum { SKIP_SCALING = 0, APPLY_SCALING = 1 };
+   647	#include "box_filter_2d.simd.hpp"
+   648	
+   649	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   650	struct ColumnSumVx
+   651	{
+   652	    typedef v_int32 vi;
+   653	    typedef v_float32 vf;
+   654	    typedef v_uint16 vu16;
+   655	    typedef v_uint32 vu32;
+   656	    static inline vi ld( const int* p ) { return vx_load(p); }
+   657	    static inline vu16 ld( const ushort* p ) { return vx_load(p); }
+   658	    static inline vf setf( float v ) { return vx_setall_f32(v); }
+   157	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   158	        const int src_inc = src_stride / (int)sizeof(ET);
+   159	        const ET* src_ptr = (const ET*)src;
+   160	        v_float32 v_scale = vx_setall_f32((float)scale);
+   161	        const int VECSZ = VTraits<VET>::vlanes();
+   162	        const int VECSZ_2 = VECSZ << 1;
+   163	
+   164	        VFT b00, b01, b00v1, b01v1;
+   165	        VFT b10, b11, b10v1, b11v1;
+   166	        VFT b20, b21, b20v1, b21v1;
+   167	
+   168	        for (; x < r.xend; x += (VECSZ_2))
+   169	        {
+   170	            if( !boxFilter2DStrip(x, VECSZ_2, r) )
+   171	                break;
+   172	            const ET* src_0 = src_ptr + x ;
+   173	            const ET* src_1 = src_0 + src_inc;
+   174	            const ET* src_2 = src_1 + src_inc;
+   175	
+   176	            //row 0 and 1
+   177	            boxRowSumExpand<1>(src_0, cn, b00, b01);
+   178	            boxRowSumExpand<1>(src_0 + VECSZ, cn, b00v1, b01v1);
+   179	            boxRowSumExpand<1>(src_1, cn, b10, b11);
+   180	            boxRowSumExpand<1>(src_1 + VECSZ, cn, b10v1, b11v1);
+   181	
+   182	            for (int j = 0; j < r.rows; j++)
+   183	            {
+   184	                ET* dstx = (ET*)(dst + (ptrdiff_t)j*dst_stride);
+   185	                dstx += x;
+   186	                b00   = v_add(b00, b10);
+   187	                b00v1 = v_add(b00v1, b10v1);
+   188	                b01   = v_add(b01, b11);
+   189	                b01v1 = v_add(b01v1, b11v1);
+   190	
+   191	                boxRowSumExpand<1>(src_2, cn, b20, b21);
+   192	                boxRowSumExpand<1>(src_2 + VECSZ, cn, b20v1, b21v1);
+   193	                src_2 += src_inc;
+   194	
+   195	                b00   = v_add(b20, b00);
+   196	                b00v1 = v_add(b20v1, b00v1);
+   197	                b01   = v_add(b21, b01);
+   198	                b01v1 = v_add(b21v1, b01v1);
+   199	
+   200	                if (SCALE_T==APPLY_SCALING)
+   201	                {
+   202	                    b00   = roundScale(b00, v_scale);
+   203	                    b00v1 = roundScale(b00v1, v_scale);
+   204	                    b01   = roundScale(b01, v_scale);
+   205	                    b01v1 = roundScale(b01v1, v_scale);
+   206	                }
+   207	                v_store(dstx, v_pack(b00, b01));
+   208	                v_store(dstx + VECSZ, v_pack(b00v1, b01v1));
+   209	
+   210	                b00 = b10; b01 = b11;
+   211	                b10 = b20; b11 = b21;
+   212	                b00v1 = b10v1; b01v1 = b11v1;
+   213	                b10v1 = b20v1; b11v1 = b21v1;
+   214	            }
+   215	        }
+   216	#endif
+   780	    FilterEngine__start(this_, wsz, src.size(), ofs);
+   781	    int y = this_.startY - ofs.y;
+   782	    FilterEngine__proceed(this_,
+   783	            src.ptr() + y * (ptrdiff_t)src.step,
+   784	            (int)src.step,
+   785	            this_.endY - this_.startY,
+   786	            dst.ptr(),
+   787	            (int)dst.step );
+   788	}
+    94	{
+    95	    CV_INSTRUMENT_REGION();
+    96	
+    97	    int i, j;
+    98	
+    99	    this_.wholeSize = _wholeSize;
+   100	    this_.roi = Rect(ofs, sz);
+   101	    CV_Assert( this_.roi.x >= 0 && this_.roi.y >= 0 && this_.roi.width >= 0 && this_.roi.height >= 0 &&
+   102	        this_.roi.x + this_.roi.width <= this_.wholeSize.width &&
+   103	        this_.roi.y + this_.roi.height <= this_.wholeSize.height );
+   104	
+   105	    int esz = (int)getElemSize(this_.srcType);
+   106	    int bufElemSize = (int)getElemSize(this_.bufType);
+   107	    const uchar* constVal = !this_.constBorderValue.empty() ? &this_.constBorderValue[0] : 0;
+   108	
+   109	    int _maxBufRows = std::max(this_.ksize.height + 3,
+   110	                               std::max(this_.anchor.y,
+   111	                                        this_.ksize.height-this_.anchor.y-1)*2+1);
+   112	
+   113	    if (this_.maxWidth < this_.roi.width || _maxBufRows != (int)this_.rows.size() )
+   114	    {
+   115	        this_.rows.resize(_maxBufRows);
+   116	        this_.maxWidth = std::max(this_.maxWidth, this_.roi.width);
+   117	        int cn = CV_MAT_CN(this_.srcType);
+   118	        this_.srcRow.resize(esz*(this_.maxWidth + this_.ksize.width - 1));
+1289:  1289	    const uchar* src = _src.ptr();
+1297:  1297	    size_t srcStep = _src.step;
+1367:  1367	            memcpy(inplaceSrc + idx*snapStep, src + (srcY-roi.y)*(ptrdiff_t)srcStep - srcLeft, snapStep);
+1394:  1394	            ref = (const T*)(src+(srcY-roi.y)*(ptrdiff_t)srcStep);
+289:   289	    int remainingInputRows() const;

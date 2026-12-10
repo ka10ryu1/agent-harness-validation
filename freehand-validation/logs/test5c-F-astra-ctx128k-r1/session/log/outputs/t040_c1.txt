@@ -1,0 +1,40 @@
+$ python3 wr.py 13 <<'EOF'
+この差分単独ではマージ可。ReduceR_Invoker の入出力ポインタを range.start 要素ずらし、初期化・行ごとの累積・書き戻しのすべてを同じ局所区間 [0,len) に揃えている。srcstep は ROI の行間隔のままで、作業領域は呼び出し間で共有されない。長い区間では AutoBuffer のヒープ確保が呼び出しごとになるので、性能上の純益は実測で確認したい。
+EOF
+bash rd 14 | grep '^diff\|^@@'; sed -n '/^diff .*src\//,/^diff .*test\//p' d | head -520
+diff --git a/modules/core/perf/perf_stat.cpp b/modules/core/perf/perf_stat.cpp
+@@ -147,4 +147,26 @@ PERF_TEST_P(Size_MatType, hasNonZero, testing::Combine( testing::Values( TYPICAL
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,9 +165,22 @@ void findNonZero(InputArray _src, OutputArray _idx)
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+@@ -2413,6 +2413,24 @@ TEST(Core_FindNonZero, fp8)
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e9472a9..56d0236 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,9 +165,22 @@ void findNonZero(InputArray _src, OutputArray _idx)
+     {
+         int j, k = 0;
+         const uchar* ptr8 = src.ptr(i);
+-        if( depth == CV_8U || depth == CV_8S || depth == CV_Bool || depth == CV_8F_E4M3FNUZ )
++        if( CV_ELEM_SIZE1(depth) == 1 )
+         {
+-            for( j = 0; j < cols; j++ )
++            j = 0;
++#if (CV_SIMD || CV_SIMD_SCALABLE)
++            // skip whole SIMD blocks of zeros; only scan blocks that contain a non-zero byte
++            const int vlanes = VTraits<v_uint8>::vlanes();
++            const v_uint8 vzero = vx_setzero_u8();
++            for( ; j <= cols - vlanes; j += vlanes )
++            {
++                if( !v_check_any(v_ne(vx_load(ptr8 + j), vzero)) )
++                    continue;
++                for( int t = j; t < j + vlanes; t++ )
++                    if( ptr8[t] != 0 ) buf[k++] = t;
++            }
++#endif
++            for( ; j < cols; j++ )
+                 if( ptr8[j] != 0 ) buf[k++] = j;
+         }
+         else if( depth == CV_16U || depth == CV_16S )
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp

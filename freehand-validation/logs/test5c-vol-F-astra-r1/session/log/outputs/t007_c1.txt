@@ -1,0 +1,118 @@
+$ cd repo; sed -n '1230,1310p;1604,1638p' modules/imgproc/src/box_filter.simd.hpp; rg -n '_InputArray::_InputArray\(const double' modules/core/include modules/core/src
+                }
+            }
+            dst += dststep;
+        }
+    }
+
+    double scale;
+    int sumCount;
+    std::vector<int> sum;
+};
+
+#define VEC_ALIGN CV_MALLOC_ALIGN
+template<typename ST, typename T>
+inline int BlockSumBorder(const T* ref, const T* S, T* R, ST* SUM, T* D, ST** buf_ptr,
+    const int *btab, int width, int i, int cn, int dx1, int dx2, int kheight, int kwidth,
+    bool leftBorder, int borderLen, int borderType, double scale)
+{
+    int j=0, k;
+    const T* Si = S+i;
+    if( leftBorder )
+    {
+        for( k=0; k < dx1*cn; k++, j++ )
+        {
+            if( borderType != BORDER_CONSTANT )
+                R[j] = ref[btab[k]];
+            else
+                R[j] = 0;
+        }
+        if( width >= dx1+dx2 )
+        {
+            for( k=0; k < (kwidth-1)*cn; k++, j++ )
+            {
+                R[j] = Si[k];
+            }
+        }
+        else
+        {
+            int diff = dx1+dx2-width;
+            for( k=0; k < (kwidth-1-diff)*cn; k++, j++ )
+            {
+                R[j] = Si[k];
+            }
+            int rem = min(diff, dx2);
+            for( k=0; k < rem*cn; k++, j++ )
+            {
+                if( borderType != BORDER_CONSTANT )
+                    R[j] = ref[btab[dx1*cn+k]];
+                else
+                    R[j] = 0;
+            }
+        }
+    }
+    else
+    {
+        for( k=0; k < borderLen+(kwidth-1-dx2)*cn; k++, j++ )
+        {
+            R[j] = Si[k];
+        }
+        for( k=0; k < dx2*cn; k++, j++ )
+        {
+            if( borderType != BORDER_CONSTANT )
+                R[j] = ref[btab[dx1*cn+k]];
+            else
+            {
+                R[j] = 0;
+            }
+        }
+    }
+
+    for( j=0; j < borderLen; j++, i++ )
+    {
+        ST Sp = 0;
+        for(k=0; k < kwidth; k++)
+            Sp += (ST)R[j+k*cn];
+        buf_ptr[kheight-1][i] = Sp;
+        ST s0 = SUM[i] + Sp;
+        D[i] = saturate_cast<T>(s0*scale);
+        SUM[i] = s0 - buf_ptr[0][i];
+    }
+
+    return i;
+        else
+        {
+            if( dx1>0 )
+            {
+                i = BlockSumBorder<ST,T>(ref, S, R, SUM, D, buf_ptr, btab, width, i, cn,
+                        dx1, dx2, kheight, kwidth, true, borderLeft, borderType, scale);
+                S-=(dx1*cn);
+            }
+            i = BlockSumCore<ST,T>(S, SUM, D, buf_ptr, scale, widthcn-(dx2*cn), i, cn, kheight, kwidth);
+            if( i<widthcn && dx2>0 )
+            {
+                int border_len_right = widthcn-i;
+                i = BlockSumBorder<ST,T>(ref, S, R, SUM, D, buf_ptr, btab, width, i, cn,
+                        dx1, dx2, kheight, kwidth, false, border_len_right, borderType, scale);
+            }
+        }
+
+        bbi++; bbi %= kheight;
+        if( rc >= (kheight-1) )
+            dst += dstStep;
+    }
+}
+
+}  // namespace anon
+
+
+Ptr<BaseRowFilter> getRowSumFilter(int srcType, int sumType, int ksize, int anchor)
+{
+    CV_INSTRUMENT_REGION();
+
+    int sdepth = CV_MAT_DEPTH(srcType), ddepth = CV_MAT_DEPTH(sumType);
+    CV_Assert( CV_MAT_CN(sumType) == CV_MAT_CN(srcType) );
+
+    if( anchor < 0 )
+        anchor = ksize/2;
+modules/core/include/opencv2/core/mat.inl.hpp:213:inline _InputArray::_InputArray(const double& val)

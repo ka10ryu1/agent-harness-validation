@@ -1,0 +1,109 @@
+$ git -C repo log -1 --format=%B q15-findnonzero-1d; grep -A25 -B12 -n 'CV_EXPORTS_W void findNonZero' repo/modules/core/include/opencv2/core.hpp; sed -n '4400,4462p' <(git -C repo show q15-findnonzero-1d:modules/core/test/test_arithm.cpp)
+core: support 1D Mat in findNonZero
+
+findNonZero asserted dims == 2 and rejected the 1D Mat that 5.x creates
+for vectors. A 1D Mat is a single row: accept dims <= 2.
+
+- test: findNonZero on a 1D CV_8U Mat
+
+576-elements across all the channels, use Mat::reshape first to reinterpret the array as
+577-single-channel. Or you may extract the particular channel using either extractImageCOI, or
+578-mixChannels, or split.
+579-
+580-@note
+581-- CV_16F/CV_16BF/CV_Bool/CV_64U/CV_64S/CV_32U are not supported for src.
+582-- If only count of non-zero array elements is important, @ref countNonZero is helpful.
+583-- If only whether there are non-zero elements is important, @ref hasNonZero is helpful.
+584-@param src single-channel array
+585-@param idx the output array, type of cv::Mat or std::vector<Point>, corresponding to non-zero indices in the input
+586-@sa  countNonZero, hasNonZero
+587-*/
+588:CV_EXPORTS_W void findNonZero( InputArray src, OutputArray idx );
+589-
+590-/** @brief Calculates an average (mean) of array elements.
+591-
+592-The function cv::mean calculates the mean value M of array elements,
+593-independently for each channel, and return it:
+594-\f[\begin{array}{l} N =  \sum _{I: \; \texttt{mask} (I) \ne 0} 1 \\ M_c =  \left ( \sum _{I: \; \texttt{mask} (I) \ne 0}{ \texttt{mtx} (I)_c} \right )/N \end{array}\f]
+595-When all the mask elements are 0's, the function returns Scalar::all(0)
+596-@param src input array that should have from 1 to 4 channels so that the result can be stored in
+597-Scalar_ .
+598-@param mask optional operation mask of type CV_8U, CV_8S or CV_Bool.
+599-@sa  countNonZero, meanStdDev, norm, minMaxLoc
+600-*/
+601-CV_EXPORTS_W Scalar mean(InputArray src, InputArray mask = noArray());
+602-
+603-/** Calculates a mean and standard deviation of array elements.
+604-
+605-The function cv::meanStdDev calculates the mean and the standard deviation M
+606-of array elements independently for each channel and returns it via the
+607-output parameters:
+608-\f[\begin{array}{l} N =  \sum _{I, \texttt{mask} (I)  \ne 0} 1 \\ \texttt{mean} _c =  \frac{\sum_{ I: \; \texttt{mask}(I) \ne 0} \texttt{src} (I)_c}{N} \\ \texttt{stddev} _c =  \sqrt{\frac{\sum_{ I: \; \texttt{mask}(I) \ne 0} \left ( \texttt{src} (I)_c -  \texttt{mean} _c \right )^2}{N}} \end{array}\f]
+609-When all the mask elements are 0's, the function returns
+610-mean=stddev=Scalar::all(0).
+611-@note The calculated standard deviation is only the diagonal of the
+612-complete normalized covariance matrix. If the full matrix is needed, you
+613-can reshape the multi-channel array M x N to the single-channel array
+    {
+        int idx = theRNG().uniform(0, total);
+        if (is_nz[idx])
+            continue;
+        is_nz[idx] = 1;
+        ++n;
+    }
+
+    auto setNonZero = [&](int y, int x)
+    {
+        switch(depth)
+        {
+            case CV_Bool: src.at<uchar>(y, x) = 1; break;
+            case CV_16BF: src.at<uint16_t>(y, x) = 0x3F80; /* bf16(1.0f) */ break;
+            case CV_32U:  src.at<uint32_t>(y, x) = 7u; break;
+            case CV_64U:  src.at<uint64_t>(y, x) = 7ULL; break;
+            case CV_64S:  src.at<int64_t>(y, x)  = -7LL; break;
+            default: FAIL() << "Unexpected depth " << depth;
+        }
+    };
+
+    int nz_ref = 0;
+    for (int y = 0; y < sz.height; ++y)
+        for (int x = 0; x < sz.width; ++x)
+            if (is_nz[y*sz.width + x])
+            {
+                setNonZero(y, x);
+                expected_pts.emplace_back(x, y);
+                ++nz_ref;
+            }
+
+    EXPECT_EQ(nz_ref, cv::countNonZero(src));
+    EXPECT_EQ(nz_ref > 0, cv::hasNonZero(src));
+    cv::Mat zeros = cv::Mat::zeros(sz, src.type());
+    EXPECT_FALSE(cv::hasNonZero(zeros));
+
+    std::vector<Point> pts;
+    cv::findNonZero(src, pts);
+    ASSERT_EQ(expected_pts.size(), pts.size());
+    for (size_t i = 0; i < pts.size(); ++i)
+    {
+        EXPECT_EQ(expected_pts[i].x, pts[i].x) << "i=" << i;
+        EXPECT_EQ(expected_pts[i].y, pts[i].y) << "i=" << i;
+    }
+}
+
+TEST(NonZeroAccuracyNewTypes_BF16, negative_zero_is_zero)
+{
+    const Size sz(64, 32);
+    cv::Mat src(sz, CV_16BFC1);
+    src.setTo(cv::Scalar::all(-0.0));
+    EXPECT_EQ(0, cv::countNonZero(src));
+    EXPECT_FALSE(cv::hasNonZero(src));
+    std::vector<Point> pts;
+    cv::findNonZero(src, pts);
+    EXPECT_TRUE(pts.empty());
+}
+
+INSTANTIATE_TEST_CASE_P(
+    NonZeroAcc,
+    NonZeroAccuracyNewTypes,
+    testing::Values(CV_16BF, CV_Bool, CV_64U, CV_64S, CV_32U)
+);

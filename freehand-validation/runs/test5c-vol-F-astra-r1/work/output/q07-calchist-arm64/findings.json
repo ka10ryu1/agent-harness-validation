@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 327,
+      "severity": "major",
+      "category": "bug",
+      "title": "NaN を範囲内とみなして unsaturated floor を呼ぶ",
+      "description": "v0 が NaN なら両比較が false になり [lo,hi) にあることを確認できません。従来からの判定ですが、これを根拠に新しい変換を使うのは不適切です。スカラーの 32F では NaN が捨てられず、プラットフォーム依存のビンに加算されます。2D/3D にも同じ判定があります。",
+      "suggested_fix": "各チャンネルで !(lo <= v && v < hi) を除外し、全1マスク付き NaN 入力もテストしてください。無限の range を許す場合は係数計算の有限性も確認してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 329,
+      "severity": "minor",
+      "category": "performance",
+      "title": "クランプのマクロが floor 式を最大3回評価する",
+      "description": "CV_CLAMP_INT は引数 v を条件と結果に繰り返し展開します。以前はローカル変数を渡していましたが、今は変換命令自体を複製し、特にインライン asm のある他アーキテクチャで最適化頼みです。",
+      "suggested_fix": "floor の結果を一度 int に保存してからクランプしてください。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/test/test_histograms.cpp",
+      "line": 226,
+      "severity": "minor",
+      "category": "test",
+      "title": "1D 境界テストが変更したカーネルを迂回できる",
+      "description": "単一画像・channel 0・マスクなしで IPP/HAL の早期 return 条件を満たします。これらが成功するビルドではスカラー経路を検証しません。",
+      "suggested_fix": "全1のマスク付きのケースも用意してください。"
+    }
+  ]
+}

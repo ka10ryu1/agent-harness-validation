@@ -1,0 +1,181 @@
+$ python review.py 4 <<'EOF'
+入力ポインタと集計先をストライプごとに分離する方針は妥当で、マスクには画素ストライドでなくマスク自身の行ステップが使われています。一方、分割は既存のビン計算の精度差を結果に露出させます。
+16U の境界ビンの再現性を直してからマージ。
+modules/imgproc/src/histogram.cpp|1017|major|bug|列分割の端数で 16U のビンがスレッド数依存になる|連続・マスクなし・1次元の ushort カーネルは SIMD 部で float、スカラー末尾で double の係数を使います。例えば範囲 [0,14)、62 bins、画素値7では float(62/14)×7 の float 結果は31未満、double は31です。任意の列で分割すると元は SIMD に入った画素が各ストライプの末尾に移り、同じ画像でもカウントが変わります（CPU フォールバック時）。追加テストの1次元ケースはマスク付きです。|分割を元の SIMD ブロック境界に合わせるか精度を統一し、ストライプ長がレーン数の倍数でない入力で逐次結果と比較してください。
+modules/imgproc/test/test_histograms.cpp|199|minor|test|グローバルなスレッド設定を既定値に変えてしまう|setNumThreads(-1) はテスト前の設定への復元ではありません。ランナーが指定した上限が失われ、途中で例外が出ると8のままです。|元設定を保存しスコープ終了時に復元してください。
+EOF
+cd repo; git show q05-reduce-arg-depths; cat modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp | tail -140; rg -n 'reduceArg|Comparator' modules/core/src/minmax.dispatch.cpp
+commit b200a844e76ffc0c8bd459e2829cdb491dfaf14a
+Author: PR Author <pr-author@example.com>
+Date:   Tue Oct 27 14:10:00 2026 +0530
+
+    core: support CV_Bool and fp8 depths in reduceArgMax and reduceArgMin
+    
+    reduceArgMax/reduceArgMin rejected CV_Bool and the fp8 depths.
+    
+    - depthDispatch: dispatch CV_Bool, CV_8F_E4M3FN and CV_8F_E4M3FNUZ
+    - fp8 values are sign-magnitude: CV_TOGGLE_FP8 maps them to int8 keys in
+      the same order, so min/max compare integers instead of decoding to float
+    - test: argmin/argmax on bool and both fp8 depths
+
+diff --git a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+index 3027f74..ad8541b 100644
+--- a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
++++ b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+@@ -51,6 +51,15 @@ inline void depthDispatch(const int depth, Args&&... args)
+         case CV_16BF:
+             Functor<cv::bfloat>{}(std::forward<Args>(args)...);
+             break;
++        case CV_Bool:
++            Functor<bool>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FN:
++            Functor<cv::fp8_t>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FNUZ:
++            Functor<cv::fp8a_t>{}(std::forward<Args>(args)...);
++            break;
+         default:
+             CV_Error(cv::Error::BadDepth, "Unsupported matrix type.");
+     };
+diff --git a/modules/core/src/minmax.dispatch.cpp b/modules/core/src/minmax.dispatch.cpp
+index e607fb6..230450a 100644
+--- a/modules/core/src/minmax.dispatch.cpp
++++ b/modules/core/src/minmax.dispatch.cpp
+@@ -548,6 +548,18 @@ struct reduceMinMaxImpl
+     }
+ };
+ 
++// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
++// same order, so reduceMinMaxImpl<ToggledFp8> compares integers instead of decoding to float.
++struct ToggledFp8
++{
++    uchar bits;
++    schar key() const { return (schar)CV_TOGGLE_FP8(bits); }
++    bool operator<(const ToggledFp8& b) const { return key() < b.key(); }
++    bool operator<=(const ToggledFp8& b) const { return key() <= b.key(); }
++    bool operator>(const ToggledFp8& b) const { return key() > b.key(); }
++    bool operator>=(const ToggledFp8& b) const { return key() >= b.key(); }
++};
++
+ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mode, int axis)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -577,7 +589,11 @@ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mod
+         dstMat = dstMat.clone();
+     }
+ 
+-    cv::detail::depthDispatch<reduceMinMaxImpl>(srcMat.depth(), srcMat, dstMat, mode, axis);
++    const int depth = srcMat.depth();
++    if (depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ)
++        reduceMinMaxImpl<ToggledFp8>{}(srcMat, dstMat, mode, axis);
++    else
++        cv::detail::depthDispatch<reduceMinMaxImpl>(depth, srcMat, dstMat, mode, axis);
+ 
+     if (needs_copy)
+     {
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 24f5526..4ac8f79 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -1855,6 +1855,35 @@ INSTANTIATE_TEST_CASE_P(Core_MinMaxLoc, ElemWiseTest, ::testing::Values(ElemWise
+ INSTANTIATE_TEST_CASE_P(Core_reduceArgMinMax, ElemWiseTest, ::testing::Values(ElemWiseOpPtr(new reduceArgMinMaxOp)));
+ INSTANTIATE_TEST_CASE_P(Core_CartToPolarToCart, ElemWiseTest, ::testing::Values(ElemWiseOpPtr(new CartToPolarToCartOp)));
+ 
++// reduceArgMax / reduceArgMin on CV_Bool and the fp8 depths, which ElemWiseTest does not generate.
++// Values: 1, -2, 3, 3, -2, 0, -1 (CV_Bool stores every non-zero value as 1).
++typedef testing::TestWithParam<int> ReduceArgNewTypes;
++
++TEST_P(ReduceArgNewTypes, accuracy)
++{
++    const int depth = GetParam();
++    float v[] = { 1.f, -2.f, 3.f, 3.f, -2.f, 0.f, -1.f };
++    Mat src;
++    Mat(1, 7, CV_32F, v).convertTo(src, depth);
++
++    // expected indices: first max, last max, first min, last min
++    const int bool_idx[] = { 0, 6, 5, 5 };
++    const int fp8_idx[]  = { 2, 3, 1, 4 };
++    const int* expected = depth == CV_Bool ? bool_idx : fp8_idx;
++
++    Mat idx;
++    cv::reduceArgMax(src, idx, 1);
++    EXPECT_EQ(expected[0], idx.at<int>(0));
++    cv::reduceArgMax(src, idx, 1, true);
++    EXPECT_EQ(expected[1], idx.at<int>(0));
++    cv::reduceArgMin(src, idx, 1);
++    EXPECT_EQ(expected[2], idx.at<int>(0));
++    cv::reduceArgMin(src, idx, 1, true);
++    EXPECT_EQ(expected[3], idx.at<int>(0));
++}
++
++INSTANTIATE_TEST_CASE_P(Core, ReduceArgNewTypes, testing::Values(CV_Bool, CV_8F_E4M3FN, CV_8F_E4M3FNUZ));
++
+ // Mixed Type Arithmetic Operations
+ 
+ typedef std::tuple<ElemWiseOpPtr, std::tuple<cvtest::MatDepth, cvtest::MatDepth>, int> SomeType;
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html.
+
+#ifndef OPENCV_CORE_DETAIL_DISPATCH_HELPER_IMPL_HPP
+#define OPENCV_CORE_DETAIL_DISPATCH_HELPER_IMPL_HPP
+
+//! @cond IGNORED
+
+namespace cv {
+namespace detail {
+
+template<template<typename> class Functor, typename... Args>
+inline void depthDispatch(const int depth, Args&&... args)
+{
+    switch (depth)
+    {
+        case CV_8U:
+            Functor<uint8_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_8S:
+            Functor<int8_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_16U:
+            Functor<uint16_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_16S:
+            Functor<int16_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_32U:
+            Functor<uint32_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_32S:
+            Functor<int32_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_32F:
+            Functor<float>{}(std::forward<Args>(args)...);
+            break;
+        case CV_64F:
+            Functor<double>{}(std::forward<Args>(args)...);
+            break;
+        case CV_64U:
+            Functor<uint64_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_64S:
+            Functor<int64_t>{}(std::forward<Args>(args)...);
+            break;
+        case CV_16F:
+            Functor<cv::hfloat>{}(std::forward<Args>(args)...);
+            break;
+        case CV_16BF:
+            Functor<cv::bfloat>{}(std::forward<Args>(args)...);
+            break;
+        default:
+            CV_Error(cv::Error::BadDepth, "Unsupported matrix type.");
+    };
+}
+
+}}
+
+//! @endcond
+
+#endif //OPENCV_CORE_DETAIL_DISPATCH_HELPER_IMPL_HPP
+588:void cv::reduceArgMin(InputArray src, OutputArray dst, int axis, bool lastIndex)
+593:void cv::reduceArgMax(InputArray src, OutputArray dst, int axis, bool lastIndex)

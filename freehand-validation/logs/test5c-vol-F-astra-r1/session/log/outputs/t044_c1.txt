@@ -1,0 +1,17 @@
+$ cd repo; rg -n 'class ReduceR|mutable AutoBuffer|getReduceRSumFunc_' modules/core/src; rg -n 'Reduce|reduce' modules/core/perf/perf_reduce.cpp | head -45; ls modules/core/perf/*reduce*
+modules/core/src/matrix_operations.cpp:343:class ReduceR_Invoker : public ParallelLoopBody
+modules/core/src/matrix_operations.cpp:392:  mutable AutoBuffer<WT> buffer;
+13:PERF_TEST_P(Size_Axis, reduce_fp16_sum,
+22:    TEST_CYCLE() cv::reduce(src, dst, dim, REDUCE_SUM, CV_64F);
+28:PERF_TEST_P(Size_MatType_ROp, reduceR,
+38:    int reduceOp = get<2>(GetParam());
+41:    if( CV_MAT_DEPTH(matType) < CV_32S && (reduceOp == REDUCE_SUM || reduceOp == REDUCE_AVG || reduceOp == REDUCE_SUM2) )
+51:    TEST_CYCLE_MULTIRUN(runs) reduce(src, vec, 0, reduceOp, ddepth);
+56:PERF_TEST_P(Size_MatType_ROp, reduceC,
+66:    int reduceOp = get<2>(GetParam());
+69:    if( CV_MAT_DEPTH(matType)< CV_32S && (reduceOp == REDUCE_SUM || reduceOp == REDUCE_AVG || reduceOp == REDUCE_SUM2) )
+78:    TEST_CYCLE() reduce(src, vec, 1, reduceOp, ddepth);
+86:PERF_TEST_P(Size_MatType_RMode, DISABLED_reduceArgMinMax, testing::Combine(
+107:    TEST_CYCLE() cv::reduceArgMin(src, dst, axis, true);
+modules/core/perf/perf_reduce.cpp
+modules/core/perf/perf_reduce_nd.cpp

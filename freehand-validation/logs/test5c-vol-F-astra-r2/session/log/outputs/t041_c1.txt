@@ -1,0 +1,181 @@
+$ sed -n '100,142p' repo/modules/ts/include/opencv2/ts/ts_perf.hpp; grep -n 'extern.*resize\|void resize(int src_type' repo/modules/imgproc/src/resize.cpp; grep -n '#define CV_CN_MAX' repo/modules/core/include/opencv2/core/hal/interface.h; grep -n 'cols \* cn\|width\*cn' repo/modules/imgproc/src/resize.cpp | tail -25; python3 r.py 17 <<'EOF'
+一般的なサイズでは既存のチャネルループに到達し、q12 の行再利用を含めて各チャネルが独立に積算される。ただしチャネル制限を外すと、従来拒否していた入力が符号付き int のサイズ計算に到達する。上限検査を入れてからマージしたい。
+modules/imgproc/src/resize.cpp|3429|major|bug|許可するチャネル数を増やしても要素数・作業幅が int のまま|ResizeArea_Invoker は dsize.width *= cn の後 AutoBuffer<WT>(dsize.width*2) を確保し、xtab の si/di も int のチャネル込み位置。例として C512、出力幅 2097152 では幅自体は int 内でも 2 倍があふれる。有効な大きい Mat から不正なサイズ計算に入るので、積を size_t 化し、int インデックスを使う範囲は入口で検査する。
+EOF
+./d 18 > /tmp/q18; head -220 /tmp/q18
+
+/*****************************************************************************************\
+*     CV_ENUM and CV_FLAGS - macro to create printable wrappers for defines and enums     *
+\*****************************************************************************************/
+
+#define CV_ENUM(class_name, ...)                                                        \
+    namespace {                                                                         \
+    using namespace cv;using namespace cv::cuda; using namespace cv::ocl;               \
+    struct class_name {                                                                 \
+        class_name(int val = 0) : val_(val) {}                                          \
+        operator int() const { return val_; }                                           \
+        void PrintTo(std::ostream* os) const {                                          \
+            const int vals[] = { __VA_ARGS__ };                                         \
+            const char* svals = #__VA_ARGS__;                                           \
+            for(int i = 0, pos = 0; i < (int)(sizeof(vals)/sizeof(int)); ++i) {         \
+                while(isspace(svals[pos]) || svals[pos] == ',') ++pos;                  \
+                int start = pos;                                                        \
+                while(!(isspace(svals[pos]) || svals[pos] == ',' || svals[pos] == 0))   \
+                    ++pos;                                                              \
+                if (val_ == vals[i]) {                                                  \
+                    *os << std::string(svals + start, svals + pos);                     \
+                    return;                                                             \
+                }                                                                       \
+            }                                                                           \
+            *os << "UNKNOWN";                                                           \
+        }                                                                               \
+        static ::testing::internal::ParamGenerator<class_name> all() {                  \
+            const class_name vals[] = { __VA_ARGS__ };                                  \
+            return ::testing::ValuesIn(vals);                                           \
+        }                                                                               \
+    private: int val_;                                                                  \
+    };                                                                                  \
+    static inline void PrintTo(const class_name& t, std::ostream* os) { t.PrintTo(os); } }
+
+#define CV_FLAGS(class_name, ...)                                                       \
+    namespace {                                                                         \
+    struct class_name {                                                                 \
+        class_name(int val = 0) : val_(val) {}                                          \
+        operator int() const { return val_; }                                           \
+        void PrintTo(std::ostream* os) const {                                          \
+            using namespace cv;using namespace cv::cuda; using namespace cv::ocl;        \
+            const int vals[] = { __VA_ARGS__ };                                         \
+            const char* svals = #__VA_ARGS__;                                           \
+3207:void resize(int src_type,
+50:#define CV_CN_MAX     128
+661:            vlineSet<ET, FT>(linebuf.data(), (ET*)(dst + dst_step * dy), dst_width*cn);
+678:            vlineResize<ET, FT, interp_y_len>(linebuf.data(), dst_width*cn, curcoeffs, (ET*)(dst + dst_step * dy), dst_width*cn);
+682:            endline += dst_width*cn*((evalbuf_start + src_height - 1 - last_eval) % interp_y_len);
+686:            vlineSet<ET, FT>(endline, (ET*)(dst + dst_step * dy), dst_width*cn);
+3401:                AutoBuffer<int> _ofs(area + dsize.width*cn);
+3449:    int xmin = 0, xmax = dsize.width, width = dsize.width*cn;
+core: add and subtract a 64-bit integer with a narrower integer in 64-bit integers
+
+ modules/core/src/arithm_expr.cpp                |  6 +-
+ modules/core/test/test_new_arithm.cpp           | 76 +++++++++++++++++++++++++
+ modules/core/test/test_new_arithm_extensive.cpp |  2 +
+ 3 files changed, 83 insertions(+), 1 deletion(-)
+diff --git a/modules/core/src/arithm_expr.cpp b/modules/core/src/arithm_expr.cpp
+index 4da9ec1..89b5fb4 100644
+--- a/modules/core/src/arithm_expr.cpp
++++ b/modules/core/src/arithm_expr.cpp
+@@ -203,11 +203,15 @@ int absdiffResultDepth(int depth)
+ }
+ 
+ // numpy-ish promotion of two KNOWN depths for the COMPUTE type (float dominates; the wider integer
+-// otherwise, and - unlike promoteArith - two WIDE integers float-promote: promote2(16U,64S)=64F).
++// otherwise). Two integers of which one is 64-bit meet at promoteArith's integer type, as in numpy
++// (int64 + int32 -> int64, uint64 + uint32 -> uint64), so the op is not rounded through a double;
++// only uint64 with a signed integer, which no integer type holds, still promotes to 64F.
+ // This is cv::add's "wtype": the type both operands are brought to before the op runs.
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |
+diff --git a/modules/core/test/test_new_arithm.cpp b/modules/core/test/test_new_arithm.cpp
+index 941b1f6..7024b6d 100644
+--- a/modules/core/test/test_new_arithm.cpp
++++ b/modules/core/test/test_new_arithm.cpp
+@@ -466,4 +466,80 @@ TEST(Core_EW_AddSub, saturation_s64_u64)
+     }
+ }
+ 
++// A 64-bit integer array mixed with a narrower integer one is added and subtracted in 64-bit integers,
++// not through double, so values above 2^53 keep their low bits and saturate at the 64-bit limits.
++TEST(Core_EW_AddSub, mixed_depth_s64_u64_exact)
++{
++    const int64_t big = 3074457345618258602LL, mx = INT64_MAX, mn = INT64_MIN;
++    const int64_t a[]    = { big,     -big,     big + 1, mx,     mn,     mx,     mn };
++    const int32_t b[]    = { 5,       -7,       1,       1,      -1,     -1,     1 };
++    const int64_t rsum[] = { big + 5, -big - 7, big + 2, mx,     mn,     mx - 1, mn + 1 };
++    const int64_t rdif[] = { big - 5, -big + 7, big,     mx - 1, mn + 1, mx,     mn };
++    Mat A(1, 7, CV_64S, (void*)a), B32(1, 7, CV_32S, (void*)b);
++    for (int bdepth : { CV_32S, CV_16S, CV_8S })
++    {
++        Mat B; B32.convertTo(B, bdepth);
++        for (int dtype : { -1, (int)CV_64S })
++        {
++            Mat sum, dif;
++            cv::add(A, B, sum, noArray(), dtype);
++            cv::subtract(A, B, dif, noArray(), dtype);
++            ASSERT_EQ(CV_64S, sum.type());
++            ASSERT_EQ(CV_64S, dif.type());
++            for (int i = 0; i < 7; i++)
++            {
++                EXPECT_EQ(rsum[i], sum.at<int64_t>(i)) << "add s64 + depth " << bdepth << " dtype " << dtype << " case " << i;
++                EXPECT_EQ(rdif[i], dif.at<int64_t>(i)) << "sub s64 - depth " << bdepth << " dtype " << dtype << " case " << i;
++            }
++        }
++    }
++    {
++        // CV_32U fits in CV_64S, so the mixed-sign pair is exact too
++        const uint32_t ub[] = { 5, 4000000000u };
++        Mat As(1, 2, CV_64S, (void*)a), Bu(1, 2, CV_32U, (void*)ub), sum;
++        cv::add(As, Bu, sum, noArray(), CV_64S);
++        EXPECT_EQ(big + 5, sum.at<int64_t>(0));
++        EXPECT_EQ(-big + 4000000000LL, sum.at<int64_t>(1));
++    }
++    {
++        // CV_Bool is an integer depth too; the results saturate at the 64-bit limits
++        const bool one[] = { true, true, true, true };
++        const int64_t sa[]   = { big,     -big,     mx,     mn };
++        const int64_t ssum[] = { big + 1, -big + 1, mx,     mn + 1 };
++        const int64_t sdif[] = { big - 1, -big - 1, mx - 1, mn };
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     ubig + 1, umx,     0 };
++        const uint64_t usum[] = { ubig + 1, ubig + 2, umx,     1 };
++        const uint64_t udif[] = { ubig - 1, ubig,     umx - 1, 0 };
++        Mat M(1, 4, CV_Bool, (void*)one), As(1, 4, CV_64S, (void*)sa), Au(1, 4, CV_64U, (void*)ua);
++        Mat sum, dif, usum_, udif_;
++        cv::add(As, M, sum, noArray(), CV_64S);
++        cv::subtract(As, M, dif, noArray(), CV_64S);
++        cv::add(Au, M, usum_, noArray(), CV_64U);
++        cv::subtract(Au, M, udif_, noArray(), CV_64U);
++        for (int i = 0; i < 4; i++)
++        {
++            EXPECT_EQ(ssum[i], sum.at<int64_t>(i)) << "add s64 + bool case " << i;
++            EXPECT_EQ(sdif[i], dif.at<int64_t>(i)) << "sub s64 - bool case " << i;
++            EXPECT_EQ(usum[i], usum_.at<uint64_t>(i)) << "add u64 + bool case " << i;
++            EXPECT_EQ(udif[i], udif_.at<uint64_t>(i)) << "sub u64 - bool case " << i;
++        }
++    }
++    {
++        const uint64_t ubig = 12297829382473034410ULL, umx = UINT64_MAX;
++        const uint64_t ua[]   = { ubig,     umx,     ubig };
++        const uint32_t ub[]   = { 5,        1,       4000000000u };
++        const uint64_t usum[] = { ubig + 5, umx,     ubig + 4000000000ULL };
++        const uint64_t udif[] = { ubig - 5, umx - 1, ubig - 4000000000ULL };
++        Mat Au(1, 3, CV_64U, (void*)ua), Bu(1, 3, CV_32U, (void*)ub), sum, dif;
++        cv::add(Au, Bu, sum, noArray(), CV_64U);
++        cv::subtract(Au, Bu, dif, noArray(), CV_64U);
++        for (int i = 0; i < 3; i++)
++        {
++            EXPECT_EQ(usum[i], sum.at<uint64_t>(i)) << "add u64 + u32 case " << i;
++            EXPECT_EQ(udif[i], dif.at<uint64_t>(i)) << "sub u64 - u32 case " << i;
++        }
++    }
++}
++
+ }} // namespace
+diff --git a/modules/core/test/test_new_arithm_extensive.cpp b/modules/core/test/test_new_arithm_extensive.cpp
+index e7d91bc..5e1cc79 100644
+--- a/modules/core/test/test_new_arithm_extensive.cpp
++++ b/modules/core/test/test_new_arithm_extensive.cpp
+@@ -40,6 +40,8 @@ static bool isFloat(int d) { return d==CV_16F || d==CV_16BF || d==CV_32F || d==C
+ static int promote2(int a, int b)
+ {
+     if (a == b) return a;
++    if (CV_IS_INT_TYPE(a) && CV_IS_INT_TYPE(b) && (CV_ELEM_SIZE1(a) == 8 || CV_ELEM_SIZE1(b) == 8))
++        return promoteArith(a, b);
+ 
+     constexpr unsigned lbits = 3, lmask = (1u << lbits) - 1u;
+     const uint64_t typelut = (uint64_t)((0ULL << CV_8U*lbits) | (0ULL << CV_8S*lbits) |

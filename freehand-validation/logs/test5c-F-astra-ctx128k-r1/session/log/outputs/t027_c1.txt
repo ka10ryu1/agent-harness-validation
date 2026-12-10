@@ -1,0 +1,244 @@
+$ sed -n '45,165p' ip; cd repo; sed -n '510,558p;780,813p' modules/core/include/opencv2/core/hal/intrin.hpp; rg -n 'v_load_expand_q\(const uchar' modules/core/include/opencv2/core/hal |head -20; git diff q09-add-sub-64-saturate q10-inpaint-simd -w | grep -nE '^[-+].*(r\.y|dir=|Push\(|next_order|blockEnd)'|head -65
+    45	//
+    46	// */
+    47	
+    48	#include <type_traits>
+    49	
+    50	#include "precomp.hpp"
+    51	#include "opencv2/core/hal/intrin.hpp"
+    52	
+    53	using namespace cv;
+    54	
+    55	#undef CV_MAT_ELEM_PTR_FAST
+    56	#define CV_MAT_ELEM_PTR_FAST( mat, row, col, pix_size )  \
+    57	     ((mat).data.ptr + (size_t)(mat).step*(row) + (pix_size)*(col))
+    58	
+    59	template<typename T>
+    60	typename std::enable_if<std::is_floating_point<T>::value, T>::type round_cast(float val) {
+    61	   return cv::saturate_cast<T>(val);
+    62	}
+    63	
+    64	template<typename T>
+    65	typename std::enable_if<!std::is_floating_point<T>::value, T>::type round_cast(float val) {
+    66	   return cv::saturate_cast<T>(val + 0.5);
+    67	}
+    68	
+    69	inline float
+    70	min4( float a, float b, float c, float d )
+    71	{
+    72	    a = MIN(a,b);
+    73	    c = MIN(c,d);
+    74	    return MIN(a,c);
+    75	}
+    76	
+    77	#define KNOWN  0  //known outside narrow band
+    78	#define BAND   1  //narrow band (known)
+    79	#define INSIDE 2  //unknown
+    80	#define CHANGE 3  //servise
+    81	
+    82	static inline int inpaintSkipBlocksBelow(const uchar* p, int j, int n, uchar t)
+    83	{
+    84	#if (CV_SIMD || CV_SIMD_SCALABLE)
+    85	    const int nlanes = VTraits<v_uint8>::vlanes();
+    86	    for (; j <= n - nlanes && v_reduce_max(vx_load(p + j)) < t; j += nlanes) {}
+    87	#else
+    88	    CV_UNUSED(p); CV_UNUSED(n); CV_UNUSED(t);
+    89	#endif
+    90	    return j;
+    91	}
+    92	
+    93	class CvPriorityQueueFloat
+    94	{
+    95	private:
+    96	    CvPriorityQueueFloat(const CvPriorityQueueFloat & ); // copy disabled
+    97	    CvPriorityQueueFloat& operator=(const CvPriorityQueueFloat &); // assign disabled
+    98	
+    99	    struct Node
+   100	    {
+   101	        uint64 key;
+   102	        int i, j;
+   103	    };
+   104	    Node* storage;
+   105	    Node* nodes;
+   106	    size_t count, capacity;
+   107	    int next_order;
+   108	
+   109	    static inline uint64 makeKey(float T, int order)
+   110	    {
+   111	        uint32_t bits;
+   112	        memcpy(&bits, &T, sizeof(bits));
+   113	        if ((bits << 1) == 0)
+   114	            bits = 0;
+   115	        bits = (bits & 0x80000000u) ? ~bits : (bits | 0x80000000u);
+   116	        return ((uint64)bits << 32) | (uint32_t)order;
+   117	    }
+   118	    static inline float keyToT(uint64 key)
+   119	    {
+   120	        uint32_t bits = (uint32_t)(key >> 32);
+   121	        bits = (bits & 0x80000000u) ? (bits & 0x7fffffffu) : ~bits;
+   122	        float T;
+   123	        memcpy(&T, &bits, sizeof(T));
+   124	        return T;
+   125	    }
+   126	
+   127	public:
+   128	    bool Add(const Mat &f) {
+   129	        for (int i = 0; i < f.rows; i++) {
+   130	            const uchar* fRow = f.ptr<uchar>(i);
+   131	            for (int j = inpaintSkipBlocksBelow(fRow, 0, f.cols, 1); j < f.cols; j = inpaintSkipBlocksBelow(fRow, j, f.cols, 1)) {
+   132	                for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
+   133	                    if (fRow[j] != 0 && !Push(i, j, 0))
+   134	                        return false;
+   135	                }
+   136	            }
+   137	        }
+   138	        return true;
+   139	    }
+   140	
+   141	    bool Push(int i, int j, float T) {
+   142	        Node node;
+   143	        node.key = makeKey(T, next_order);
+   144	        node.i = i;
+   145	        node.j = j;
+   146	        ++next_order;
+   147	        if (count == capacity) {
+   148	            size_t newCapacity = capacity ? capacity * 2 : 256;
+   149	            Node* newStorage = (Node*)cv::fastMalloc((newCapacity + 3) * sizeof(Node));
+   150	            if (count)
+   151	                memcpy(newStorage + 3, nodes, count * sizeof(Node));
+   152	            cv::fastFree(storage);
+   153	            storage = newStorage;
+   154	            nodes = newStorage + 3;
+   155	            capacity = newCapacity;
+   156	        }
+   157	        size_t pos = count++;
+   158	        while (pos > 0) {
+   159	            size_t parent = (pos - 1) >> 2;
+   160	            if (nodes[parent].key < node.key)
+   161	                break;
+   162	            nodes[pos] = nodes[parent];
+   163	            pos = parent;
+   164	        }
+   165	        nodes[pos] = node;
+    typedef v_float64x4  v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v256##func
+} // namespace
+using namespace CV__SIMD_NAMESPACE;
+#elif (CV_SIMD128 || CV_SIMD128_CPP) && (!defined(CV__SIMD_FORCE_WIDTH) || CV__SIMD_FORCE_WIDTH == 128)
+#if defined CV_SIMD128_CPP
+#define CV__SIMD_NAMESPACE simd128_cpp
+#else
+#define CV__SIMD_NAMESPACE simd128
+#endif
+namespace CV__SIMD_NAMESPACE {
+    #define CV_SIMD CV_SIMD128
+    #define CV_SIMD_FP16 CV_SIMD128_FP16
+    #define CV_SIMD_64F CV_SIMD128_64F
+    #define CV_SIMD_WIDTH 16
+//! @addtogroup core_hal_intrin
+//! @{
+    //! @brief Maximum available vector register capacity 8-bit unsigned integer values
+    typedef v_uint8x16  v_uint8;
+    //! @brief Maximum available vector register capacity 8-bit signed integer values
+    typedef v_int8x16   v_int8;
+    //! @brief Maximum available vector register capacity 16-bit unsigned integer values
+    typedef v_uint16x8  v_uint16;
+    //! @brief Maximum available vector register capacity 16-bit signed integer values
+    typedef v_int16x8   v_int16;
+    #if CV_SIMD128_FP16
+    //! @brief Maximum available vector register capacity 16-bit floating point values (half precision)
+    typedef v_float16x8 v_float16;
+    #endif
+    //! @brief Maximum available vector register capacity 32-bit unsigned integer values
+    typedef v_uint32x4  v_uint32;
+    //! @brief Maximum available vector register capacity 32-bit signed integer values
+    typedef v_int32x4   v_int32;
+    //! @brief Maximum available vector register capacity 64-bit unsigned integer values
+    typedef v_uint64x2  v_uint64;
+    //! @brief Maximum available vector register capacity 64-bit signed integer values
+    typedef v_int64x2   v_int64;
+    //! @brief Maximum available vector register capacity 32-bit floating point values (single precision)
+    typedef v_float32x4 v_float32;
+    #if CV_SIMD128_64F
+    //! @brief Maximum available vector register capacity 64-bit floating point values (double precision)
+    typedef v_float64x2 v_float64;
+    #endif
+//! @}
+
+    #define VXPREFIX(func) v##func
+
+    inline void v_pack_store(const bfloat* ptr, const v_float32& v)
+    {
+        v_int32 av = v_reinterpret_as_s32(v_abs(v));
+        v_int32 iv = v_reinterpret_as_s32(v);
+        iv = v_add(iv, v_and(v_le(av, vx_setall_s32(0x7f7f7fff)), vx_setall_s32(0x8000)));
+        cv::v_pack_store((short*)ptr, v_shr<16>(iv));
+    }
+    #endif
+
+    /** @brief SIMD processing state cleanup call */
+    inline void vx_cleanup() { VXPREFIX(_cleanup)(); }
+
+#if !CV_SIMD_SCALABLE
+    // Compatibility layer
+#if !(CV_NEON && !defined(CV_FORCE_SIMD128_CPP))
+    template<typename T> struct VTraits {
+        static inline int vlanes() { return T::nlanes; }
+        enum { nlanes = T::nlanes, max_nlanes = T::nlanes };
+        using lane_type = typename T::lane_type;
+    };
+
+    //////////// get0 ////////////
+    #define OPENCV_HAL_WRAP_GRT0(_Tpvec) \
+    inline typename VTraits<_Tpvec>::lane_type v_get0(const _Tpvec& v) \
+    { \
+        return v.get0(); \
+    }
+
+    OPENCV_HAL_WRAP_GRT0(v_uint8)
+    OPENCV_HAL_WRAP_GRT0(v_int8)
+    OPENCV_HAL_WRAP_GRT0(v_uint16)
+    OPENCV_HAL_WRAP_GRT0(v_int16)
+    OPENCV_HAL_WRAP_GRT0(v_uint32)
+modules/core/include/opencv2/core/hal/intrin_neon.hpp:2047:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_rvv071.hpp:2363:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:1293:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp:389:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1768:inline v_uint32 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_rvv_scalable.hpp:1779:inline v_uint32 v_load_expand_q(const uchar* ptr)
+89:-                    if (!Push(i,j,0)) return false;
+93:+                for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
+94:+                    if (fRow[j] != 0 && !Push(i, j, 0))
+103:-        queue.push({T, i, j, next_order});
+105:+        node.key = makeKey(T, next_order);
+195:-    CvPriorityQueueFloat(void) : queue(), next_order() {
+196:+    CvPriorityQueueFloat(void) : storage(), nodes(), count(), capacity(), next_order() {
+267:+            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), f.cols); j < blockEnd; j++) {
+394:-                              r.y     = (float)(i-k);
+432:+        r.y = ry;
+438:-                              dir=VectorScalMult(r,gradT[color]);
+518:-                              Jy[color] -= (float)w * (float)(gradI.y*r.y);
+539:-               Heap->Push(i,j,dist);
+627:-                              r.y     = (float)(i-k);
+633:-                              dir=VectorScalMult(r,gradT);
+634:-                              if (fabs(dir)<=0.01) dir=0.000001f;
+688:-                              Jy -= (float)w * (float)(gradI.y*r.y);
+701:-               Heap->Push(i,j,dist);
+739:+         r.y = (float)(-dk);
+777:-                              r.y=(float)(k-i);
+786:+            Heap->Push(i,j,dist);
+906:+         r.y=(float)(i-k);
+951:-                              dir=VectorScalMult(r,gradI);
+952:+            float dir=VectorScalMult(r,gradI);
+978:-               Heap->Push(i,j,dist);
+1015:-                              r.y=(float)(i-k);
+1049:+         r.y=ry;
+1103:-                              dir=VectorScalMult(r,gradI);
+1106:-                                 dir=0.000001f;
+1110:+         v_float32x4 dir = v_add(v_mul(gx, v_setall_f32(r.x)), v_mul(gy, v_setall_f32(r.y)));
+1148:+         if (c3) { r.y=(float)(dk); r.x=(float)(dl); }
+1149:+         else    { r.y=(float)(-dk); r.x=(float)(-dl); }
+1232:+            for (int blockEnd = std::min(j + VTraits<v_uint8>::vlanes(), inpaint_mask.cols); j < blockEnd; j++)

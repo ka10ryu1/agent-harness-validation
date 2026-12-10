@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/box_filter.simd.hpp",
+      "line": 1548,
+      "severity": "major",
+      "category": "bug",
+      "title": "狭い右端 ROI では反射元が退避範囲より左にある",
+      "description": "親画像の右下にある幅1の ROI、幅3のカーネル、anchor.x=0、REFLECT_101 を考える。実画素のコピーは末尾1画素だが、右パディング用 btab はその画素から -cn、-2*cn を参照する。下端補間で ref が inplaceSrc の退避行に切り替わると、その前には親行の画素がなく不正な読み出しになる。退避時に左右の補間まで済ませ、狭い ROI の回帰テストを追加してほしい。"
+    }
+  ]
+}

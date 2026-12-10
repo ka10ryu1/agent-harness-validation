@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q06-F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 493,
+      "severity": "major",
+      "category": "bug",
+      "title": "8S の合計・二乗和が出力型にかかわらず int であふれる",
+      "description": "Op::rtype が作業型なので、-128 が 131072 個の SUM2 は 2147483648 となり OpAddSqr<int> 内の加算で符号付きオーバーフローする。64F 出力なら正確に表現できるのに結果が壊れる。両軸で同じ定義であり、SUM/AVG でも十分長い軸で発生する。広い型で累積し最後に出力型へ変換する。"
+    }
+  ]
+}

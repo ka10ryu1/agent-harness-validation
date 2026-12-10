@@ -1,0 +1,178 @@
+$ python3 - <<'PY'
+from reviewio import save
+f='modules/core/src/matrix_operations.cpp'; t='modules/core/test/test_mat.cpp';save('reduce-8s-32s',[(f,512,'critical','bug','8S の dim=0 の最小値を符号なしで比較する','作業型は OpMin<uchar>::rtype。列 [-1,1] は [255,1] として比較され、-1 でなく 1 を返す。','OpMin<schar> を使う。'),(f,1058,'critical','bug','8S→32F の dim=1 の SUM2 が単なる SUM','reduceSum2C8s32f でなく reduceSumC8s32f にディスパッチする。例えば行 [-2,3] の結果は 13 ではなく 1。','二乗和の関数を選ぶ。'),(f,496,'critical','bug','8S→64F の dim=0 の SUM2 で先頭行を二乗しない','ReduceR_Invoker は先頭行に opInit のみを適用する。OpNop では列 [-2,3] が 4+9 でなく -2+9 になり、1 行だけなら負の二乗和さえ返す。','二乗の初期化子を指定し、後続の加算と同じ広い作業型を使う。'),(f,599,'major','bug','32S→64F の dim=1 の SUM/AVG が int 内であふれる','出力は double でも ReduceC_Invoker の累積型は OpAdd<int>::rtype。行 [INT_MAX,1] は double で正確に表現できるが、a+b の時点で符号付きオーバーフロー（未定義動作）。AVG の後段のスケーリングでも救えない。','dim=0 と同様 OpAdd<double> にする。'),(f,494,'major','bug','8S の長い軸では浮動小数点出力でも int の中間和があふれる','SUM2 の OpAddSqr<int> は -128 が 131072 個で 2^31 に達する（例：609 行の dim=1、64F 出力）。SUM でも -128 が 16777217 個なら int の下限未満。途中結果があふれると出力先の型や saturate_cast の前に未定義動作になる。','両軸で十分広い累積型を選び、整数出力の範囲外変換と AVG のスケーリングも別途扱う。'),(t,318,'minor','test','8S 浮動小数点出力と符号・累積幅の境界を試していない','checkDim が呼ぶ 8S 出力先は 8S と 32S のみ。入力も 255 行で [0,100) に限定され、符号なし MIN や大きな 32S 和も検出不能。16U/16S の同型出力を support に追加したが対応する checkCase もない。','両軸・全追加型を列挙し、負値・INT_MAX・長い軸で検証する。8S 参照には schar、浮動小数点の許容誤差には符号のない大きさ（abs）を使う。')],'''**判断：修正が必要。** CPU の 2 次元 reduce への型追加は有用だが、軸や出力型を切り替えるだけで数学的な演算が変わってしまう。
+
+| 入力・条件 | 期待値 | 問題 |
+|---|---:|---|
+| 8S 列 `[-1,1]` の MIN | −1 | 符号なし比較で 1 |
+| 8S 行 `[-2,3]` の SUM2 → 32F | 13 | SUM に分岐し 1 |
+| 同じ値を列にした SUM2 → 64F | 13 | 先頭を二乗せず 7 |
+| 32S 行 `[INT_MAX,1]` の SUM → 64F | 2147483648 | int 加算で未定義動作 |
+
+作業型は出力型ではなく演算子の `rtype` で決まる。8S でも長い軸の和・二乗和に int は不十分で、AVG も途中の SUM を共有する。演算・初期化子・作業型を軸間で共通化すると、今回のようなコピー時の取り違えを減らせる。テストは追加した全出力型と符号境界を独立な参照値に照合したい。静的レビューのみ。''')
+PY
+git -C repo diff --stat 5.x setto-memset; git -C repo diff 5.x setto-memset
+ modules/core/perf/perf_mat.cpp | 20 +++++++++++
+ modules/core/src/copy.cpp      | 77 ++++++++++++++++++++++++------------------
+ 2 files changed, 65 insertions(+), 32 deletions(-)
+diff --git a/modules/core/perf/perf_mat.cpp b/modules/core/perf/perf_mat.cpp
+index e17e633..f140e33 100644
+--- a/modules/core/perf/perf_mat.cpp
++++ b/modules/core/perf/perf_mat.cpp
+@@ -117,6 +117,26 @@ PERF_TEST_P(Size_MatType, Mat_CopyToWithMask,
+     SANITY_CHECK(dst);
+ }
+ 
++PERF_TEST_P(Size_MatType, Mat_SetToUniform,
++            testing::Combine(testing::Values(Size(8, 8), Size(456, 123), Size(1920, 1080)),
++                             testing::Values(CV_8UC1, CV_8UC3)))
++{
++    const Size size = get<0>(GetParam());
++    const int type = get<1>(GetParam());
++    const Scalar value = Scalar::all(27);
++    Mat dst(size, type, Scalar::all(0));
++
++    declare.out(dst);
++    TEST_CYCLE_MULTIRUN(10)
++    {
++        dst.setTo(value);
++    }
++
++    const Mat expected(size, type, value);
++    EXPECT_EQ(0, cv::norm(dst, expected, NORM_INF));
++    SANITY_CHECK_NOTHING();
++}
++
+ PERF_TEST_P(Size_MatType, Mat_SetToWithMask,
+             testing::Combine(testing::Values(TYPICAL_MAT_SIZES),
+                              testing::Values(CV_8UC1, CV_8UC2, CV_8UC3, CV_8UC4, CV_16UC3, CV_16UC4, CV_32FC3, CV_32FC4))
+diff --git a/modules/core/src/copy.cpp b/modules/core/src/copy.cpp
+index 1c4e17b..35a1a21 100644
+--- a/modules/core/src/copy.cpp
++++ b/modules/core/src/copy.cpp
+@@ -121,6 +121,12 @@ void scalarToRawData(const Scalar& s, void* _buf, int type, int unroll_to)
+     }
+ }
+ 
++static void unrollScalar(uchar* scbuf, size_t esz, size_t blocksize)
++{
++    for (size_t i = esz; i < blocksize*esz; ++i)
++        scbuf[i] = scbuf[i - esz];
++}
++
+ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t blocksize )
+ {
+     int scn = (int)sc.total(), cn = CV_MAT_CN(buftype);
+@@ -136,8 +142,7 @@ void convertAndUnrollScalar( const Mat& sc, int buftype, uchar* scbuf, size_t bl
+         for( size_t i = esz1; i < esz; i++ )
+             scbuf[i] = scbuf[i - esz1];
+     }
+-    for( size_t i = esz; i < blocksize*esz; i++ )
+-        scbuf[i] = scbuf[i - esz];
++    unrollScalar(scbuf, esz, blocksize);
+ }
+ 
+ template<typename T> static void
+@@ -693,6 +698,12 @@ static bool can_apply_memset(const Mat &mat, const Scalar &s, int &fill_value)
+     }
+ }
+ 
++static void fillMatBytes(NAryMatIterator& it, size_t planeSize, int value)
++{
++    for (size_t i = 0; i < it.nplanes; ++i, ++it)
++        memset(it.ptrs[0], value, planeSize);
++}
++
+ Mat& Mat::operator = (const Scalar& s)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -706,40 +717,32 @@ Mat& Mat::operator = (const Scalar& s)
+     size_t elsize = it.size*elemSize();
+     const int64* is = (const int64*)&s.val[0];
+ 
+-    if( is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0 )
++    int fill_value = 0;
++    if ((is[0] == 0 && is[1] == 0 && is[2] == 0 && is[3] == 0) ||
++        can_apply_memset(*this, s, fill_value))
+     {
+-        for( size_t i = 0; i < it.nplanes; i++, ++it )
+-            memset( dptr, 0, elsize );
++        fillMatBytes(it, elsize, fill_value);
++        return *this;
+     }
+-    else
++
++    if( it.nplanes > 0 )
+     {
+-        int fill_value = 0;
+-        if ( can_apply_memset(*this, s, fill_value) )
+-        {
+-            for (size_t i = 0; i < it.nplanes; i++, ++it)
+-                memset(dptr, fill_value, elsize);
+-            return *this;
+-        }
++        double scalar[12];
++        scalarToRawData(s, scalar, type(), 12);
++        size_t blockSize = 12*elemSize1();
+ 
+-        if( it.nplanes > 0 )
++        for( size_t j = 0; j < elsize; j += blockSize )
+         {
+-            double scalar[12];
+-            scalarToRawData(s, scalar, type(), 12);
+-            size_t blockSize = 12*elemSize1();
+-
+-            for( size_t j = 0; j < elsize; j += blockSize )
+-            {
+-                size_t sz = MIN(blockSize, elsize - j);
+-                CV_Assert(sz <= sizeof(scalar));
+-                memcpy( dptr + j, scalar, sz );
+-            }
++            size_t sz = MIN(blockSize, elsize - j);
++            CV_Assert(sz <= sizeof(scalar));
++            memcpy( dptr + j, scalar, sz );
+         }
++    }
+ 
+-        for( size_t i = 1; i < it.nplanes; i++ )
+-        {
+-            ++it;
+-            memcpy( dptr, data, elsize );
+-        }
++    for( size_t i = 1; i < it.nplanes; i++ )
++    {
++        ++it;
++        memcpy( dptr, data, elsize );
+     }
+     return *this;
+ }
+@@ -819,8 +822,8 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+ 
+     CV_IPP_RUN_FAST(ipp_Mat_setTo_Mat(*this, value, mask), *this)
+ 
+-    size_t esz = mcn > 1 ? elemSize1() : elemSize();
+-    BinaryFunc copymask = getCopyMaskFunc(esz);
++    const size_t pixelSize = elemSize();
++    size_t esz = mcn > 1 ? elemSize1() : pixelSize;
+ 
+     const Mat* arrays[] = { this, !mask.empty() ? &mask : 0, 0 };
+     uchar* ptrs[2]={0,0};
+@@ -830,7 +833,17 @@ Mat& Mat::setTo(InputArray _value, InputArray _mask)
+     blockSize0 -= blockSize0 % mcn;    // must be divisible without remainder for unrolling and advancing
+     AutoBuffer<uchar> _scbuf(blockSize0*esz + 32);
+     uchar* scbuf = alignPtr((uchar*)_scbuf.data(), (int)sizeof(double));
+-    convertAndUnrollScalar( value, type(), scbuf, blockSize0/mcn );
++    convertAndUnrollScalar(value, type(), scbuf, 1);
++
++    if ((depth() == CV_8U || depth() == CV_8S || depth() == CV_16U) &&
++        std::all_of(scbuf + 1, scbuf + cn, [scbuf](uchar v) { return v == scbuf[0]; }))
++    {
++        fillMatBytes(it, it.size * elemSize1(), scbuf[0]);
++        return *this;
++    }
++
++    unrollScalar(scbuf, pixelSize, blockSize0/mcn);
++    BinaryFunc copymask = getCopyMaskFunc(esz);
+ 
+     for( size_t i = 0; i < it.nplanes; i++, ++it )
+     {

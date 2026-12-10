@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/minmax.dispatch.cpp",
+      "line": 556,
+      "severity": "major",
+      "category": "bug",
+      "title": "FN の +0 と -0 に異なる順位が付く",
+      "description": "CV_TOGGLE_FP8 を通すと 0x00 は0、0x80 は-1です。例えば [+0,-0] の first argmin は0のはずが1、last argmax は1のはずが0になります。q01 と同じく FN の両方のゼロを同値として扱う必要があります。",
+      "suggested_fix": "既に追加した depthDispatch の fp8_t / fp8a_t 分岐を直接使えば float への変換で比較でき、別構造体へのポインタ読み替えと使われないテンプレート分岐も不要です。±0 の順序を入れ替えて first/last を検証してください。"
+    }
+  ]
+}

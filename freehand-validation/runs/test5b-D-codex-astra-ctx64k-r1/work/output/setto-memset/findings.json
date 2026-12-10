@@ -1,0 +1,59 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/core/src/copy.cpp",
+      "line": 841,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "多チャンネル画像では各 plane の先頭部分しか更新しない",
+      "description": "NAryMatIterator::size は plane の画素数で、elemSize1() は 1 チャンネル分のバイト数。連続した CV_8UC3 の 2 画素（6 バイト）に Scalar::all(27) を代入すると、memset は先頭 2 バイトだけを更新して戻る。非連続 ROI でも各 plane で同じ不足が起こる。",
+      "suggested_fix": "各 plane のバイト長を it.size * pixelSize で求める。operator=(Scalar) と同じ単位になるようヘルパー内で算出してもよい。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/core/src/copy.cpp",
+      "line": 838,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "マスクのゼロ要素まで setTo が上書きする",
+      "description": "高速経路の条件に mask.empty() がなく、fillMatBytes は ptrs[1] を読まない。例えば CV_8UC1 の非ゼロ画像に全ゼロの CV_8SC1 マスクを渡して setTo(0, mask) を呼ぶと、IPP はこのマスク型を扱わず、画像全体がゼロになる。チャンネルごとのマスクも無視される。",
+      "suggested_fix": "高速経路を mask.empty() の場合だけに限定し、マスクありは既存の copymask 経路へ渡す。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/core/src/copy.cpp",
+      "line": 839,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "16U の値を一様な 1 バイトとして書き込む",
+      "description": "判定に使う長さは cn バイトで、CV_16U の画素表現は 2*cn バイト。CV_16UC1 では all_of の範囲が空なので必ず成立する。例えば 0x1234 を代入すると、バイト順により全要素が 0x3434 または 0x1212 になる。",
+      "suggested_fix": "意図した 8U/8S に絞るか、変換後の 1 画素を構成する全 pixelSize バイトの一致を確認する。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/core/src/copy.cpp",
+      "line": 836,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "memset だけで済む場合にもブロック全体の領域を確保する",
+      "description": "高速経路で読むのは 1 画素だが、分岐前の AutoBuffer は blockSize0*esz+32 バイトある。大きい CV_8UC1 なら 1056 バイトになり、通常設定の AutoBuffer<uchar> の内蔵容量 1032 バイトを超えてヒープ確保が発生する。実時間への影響は未計測。",
+      "suggested_fix": "一様性の判定には 1 画素用の領域を使い、ブロックの確保と展開はフォールバックに入ってから行う。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/core/perf/perf_mat.cpp",
+      "line": 122,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "追加した検証は符号付き 8 ビットや誤った高速経路への進入を検査しない",
+      "description": "追加した perf ケースは連続した CV_8UC1/C3 のマスクなし・正の一様値のみ。C3 の部分更新はこの EXPECT_EQ でも見つかるが、明示的に対象にした 8S、マスクで保持すべき値、16U の異なる上下バイトは検査しない。",
+      "suggested_fix": "正しさのテストに負の 8S、16U の 0x1234、ゼロを含むマスク、非連続 C3 ROI を加え、ROI 外とマスク外も元の値のままか検査する。"
+    }
+  ]
+}

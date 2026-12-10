@@ -1,0 +1,291 @@
+$ git -C repo show q17-area-resize-channels:modules/imgproc/src/resize.cpp | nl -ba | sed -n '2790,2892p;3390,3455p'; grep -n -A110 'void RNG::fill' repo/modules/core/src/rand.cpp | head -120; git -C repo log -1 --format=%B q17-area-resize-channels
+  2790	    }
+  2791	
+  2792	    virtual void operator() (const Range& range) const CV_OVERRIDE
+  2793	    {
+  2794	        Size dsize = dst->size();
+  2795	        int cn = dst->channels();
+  2796	        dsize.width *= cn;
+  2797	        AutoBuffer<WT> _buffer(dsize.width*2);
+  2798	        const DecimateAlpha* xtab = xtab0;
+  2799	        int xtab_size = xtab_size0;
+  2800	        WT *buf = _buffer.data(), *sum = buf + dsize.width;
+  2801	        int j_start = tabofs[range.start], j_end = tabofs[range.end], j, k, dx, prev_dy = ytab[j_start].di;
+  2802	
+  2803	        int prev_sy = -1;
+  2804	
+  2805	        for( dx = 0; dx < dsize.width; dx++ )
+  2806	            sum[dx] = (WT)0;
+  2807	
+  2808	        for( j = j_start; j < j_end; j++ )
+  2809	        {
+  2810	            WT beta = ytab[j].alpha;
+  2811	            int dy = ytab[j].di;
+  2812	            int sy = ytab[j].si;
+  2813	
+  2814	            for( dx = 0; dx < dsize.width; dx++ )
+  2815	                buf[dx] = (WT)0;
+  2816	
+  2817	            // Adjacent destination rows can share a horizontally filtered source row.
+  2818	            if( sy != prev_sy )
+  2819	            {
+  2820	                prev_sy = sy;
+  2821	                const T* S = src->template ptr<T>(sy);
+  2822	
+  2823	                if( cn == 1 )
+  2824	                    for( k = 0; k < xtab_size; k++ )
+  2825	                    {
+  2826	                        int dxn = xtab[k].di;
+  2827	                        WT alpha = xtab[k].alpha;
+  2828	                        buf[dxn] += S[xtab[k].si]*alpha;
+  2829	                    }
+  2830	                else if( cn == 2 )
+  2831	                    for( k = 0; k < xtab_size; k++ )
+  2832	                    {
+  2833	                        int sxn = xtab[k].si;
+  2834	                        int dxn = xtab[k].di;
+  2835	                        WT alpha = xtab[k].alpha;
+  2836	                        WT t0 = buf[dxn] + S[sxn]*alpha;
+  2837	                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+  2838	                        buf[dxn] = t0; buf[dxn+1] = t1;
+  2839	                    }
+  2840	                else if( cn == 3 )
+  2841	                    for( k = 0; k < xtab_size; k++ )
+  2842	                    {
+  2843	                        int sxn = xtab[k].si;
+  2844	                        int dxn = xtab[k].di;
+  2845	                        WT alpha = xtab[k].alpha;
+  2846	                        WT t0 = buf[dxn] + S[sxn]*alpha;
+  2847	                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+  2848	                        WT t2 = buf[dxn+2] + S[sxn+2]*alpha;
+  2849	                        buf[dxn] = t0; buf[dxn+1] = t1; buf[dxn+2] = t2;
+  2850	                    }
+  2851	                else if( cn == 4 )
+  2852	                {
+  2853	                    for( k = 0; k < xtab_size; k++ )
+  2854	                    {
+  2855	                        int sxn = xtab[k].si;
+  2856	                        int dxn = xtab[k].di;
+  2857	                        WT alpha = xtab[k].alpha;
+  2858	                        WT t0 = buf[dxn] + S[sxn]*alpha;
+  2859	                        WT t1 = buf[dxn+1] + S[sxn+1]*alpha;
+  2860	                        buf[dxn] = t0; buf[dxn+1] = t1;
+  2861	                        t0 = buf[dxn+2] + S[sxn+2]*alpha;
+  2862	                        t1 = buf[dxn+3] + S[sxn+3]*alpha;
+  2863	                        buf[dxn+2] = t0; buf[dxn+3] = t1;
+  2864	                    }
+  2865	                }
+  2866	                else
+  2867	                {
+  2868	                    for( k = 0; k < xtab_size; k++ )
+  2869	                    {
+  2870	                        int sxn = xtab[k].si;
+  2871	                        int dxn = xtab[k].di;
+  2872	                        WT alpha = xtab[k].alpha;
+  2873	                        for( int c = 0; c < cn; c++ )
+  2874	                            buf[dxn + c] += S[sxn + c]*alpha;
+  2875	                    }
+  2876	                }
+  2877	            }
+  2878	
+  2879	            if( dy != prev_dy )
+  2880	            {
+  2881	                inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+  2882	                inter_area::mul(buf, dsize.width, beta, sum);
+  2883	                prev_dy = dy;
+  2884	            }
+  2885	            else
+  2886	            {
+  2887	                inter_area::muladd(buf, dsize.width, beta, sum);
+  2888	            }
+  2889	        }
+  2890	
+  2891	        inter_area::saturate_store(sum, dsize.width, dst->template ptr<T>(prev_dy));
+  2892	    }
+  3390	    int k, sx, sy, dx, dy;
+  3391	
+  3392	
+  3393	    {
+  3394	        // in case of scale_x && scale_y is equal to 2
+  3395	        // INTER_AREA (fast) also is equal to INTER_LINEAR
+  3396	        if( interpolation == INTER_LINEAR && is_area_fast && iscale_x == 2 && iscale_y == 2 )
+  3397	            interpolation = INTER_AREA;
+  3398	
+  3399	        // true "area" interpolation is only implemented for the case (scale_x >= 1 && scale_y >= 1).
+  3400	        // In other cases it is emulated using some variant of bilinear interpolation
+  3401	        if( interpolation == INTER_AREA && scale_x >= 1 && scale_y >= 1 )
+  3402	        {
+  3403	            if( is_area_fast )
+  3404	            {
+  3405	                int area = iscale_x*iscale_y;
+  3406	                size_t srcstep = src_step / src.elemSize1();
+  3407	                AutoBuffer<int> _ofs(area + dsize.width*cn);
+  3408	                int* ofs = _ofs.data();
+  3409	                int* xofs = ofs + area;
+  3410	                ResizeAreaFastFunc func = areafast_tab[depth];
+  3411	                CV_Assert( func != 0 );
+  3412	
+  3413	                for( sy = 0, k = 0; sy < iscale_y; sy++ )
+  3414	                    for( sx = 0; sx < iscale_x; sx++ )
+  3415	                        ofs[k++] = (int)(sy*srcstep + sx*cn);
+  3416	
+  3417	                for( dx = 0; dx < dsize.width; dx++ )
+  3418	                {
+  3419	                    int j = dx * cn;
+  3420	                    sx = iscale_x * j;
+  3421	                    for( k = 0; k < cn; k++ )
+  3422	                        xofs[j + k] = sx + k;
+  3423	                }
+  3424	
+  3425	                func( src, dst, ofs, xofs, iscale_x, iscale_y );
+  3426	                return;
+  3427	            }
+  3428	
+  3429	            ResizeAreaFunc func = area_tab[depth];
+  3430	            CV_Assert( func != 0 );
+  3431	
+  3432	            AutoBuffer<DecimateAlpha> _xytab((src_width + src_height)*2);
+  3433	            DecimateAlpha* xtab = _xytab.data(), *ytab = xtab + src_width*2;
+  3434	
+  3435	            int xtab_size = computeResizeAreaTab(src_width, dsize.width, cn, scale_x, xtab);
+  3436	            int ytab_size = computeResizeAreaTab(src_height, dsize.height, 1, scale_y, ytab);
+  3437	
+  3438	            AutoBuffer<int> _tabofs(dsize.height + 1);
+  3439	            int* tabofs = _tabofs.data();
+  3440	            for( k = 0, dy = 0; k < ytab_size; k++ )
+  3441	            {
+  3442	                if( k == 0 || ytab[k].di != ytab[k-1].di )
+  3443	                {
+  3444	                    CV_Assert( ytab[k].di == dy );
+  3445	                    tabofs[dy++] = k;
+  3446	                }
+  3447	            }
+  3448	            tabofs[dy] = ytab_size;
+  3449	
+  3450	            func( src, dst, xtab, xtab_size, ytab, ytab_size, tabofs );
+  3451	            return;
+  3452	        }
+  3453	    }
+  3454	
+  3455	    int xmin = 0, xmax = dsize.width, width = dsize.width*cn;
+517:void RNG::fill( InputOutputArray _mat, int disttype,
+518-                InputArray _param1arg, InputArray _param2arg,
+519-                bool saturateRange )
+520-{
+521-    CV_Assert(!_mat.empty());
+522-
+523-    Mat mat = _mat.getMat(), _param1 = _param1arg.getMat(), _param2 = _param2arg.getMat();
+524-    int j, depth = mat.depth(), cn = mat.channels();
+525-    int esz1 = CV_ELEM_SIZE(depth);
+526-    AutoBuffer<double> _parambuf;
+527-    bool fast_int_mode = false;
+528-    bool small_flag = false;
+529-    RandFunc func = 0;
+530-    RandnScaleFunc scaleFunc = 0;
+531-
+532-    CV_Assert(_param1.channels() == 1 && (_param1.rows == 1 || _param1.cols == 1) &&
+533-              (_param1.rows + _param1.cols - 1 == cn || _param1.rows + _param1.cols - 1 == 1 ||
+534-               (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4)));
+535-    CV_Assert( _param2.channels() == 1 &&
+536-               (((_param2.rows == 1 || _param2.cols == 1) &&
+537-                (_param2.rows + _param2.cols - 1 == cn || _param2.rows + _param2.cols - 1 == 1 ||
+538-                (_param1.size() == Size(1, 4) && _param1.type() == CV_64F && cn <= 4))) ||
+539-                (_param2.rows == cn && _param2.cols == cn && disttype == NORMAL)));
+540-
+541-    const void* uni_param = 0;
+542-    uchar* mean = 0;
+543-    uchar* stddev = 0;
+544-    bool stdmtx = false;
+545-    int n1 = (int)_param1.total();
+546-    int n2 = (int)_param2.total();
+547-
+548-    if( disttype == UNIFORM )
+549-    {
+550-        _parambuf.allocate(cn*(sizeof(DivStruct)+sizeof(double)-1)/sizeof(double) + cn*4);
+551-        double* parambuf = _parambuf.data();
+552-        double* p1 = _param1.ptr<double>();
+553-        double* p2 = _param2.ptr<double>();
+554-
+555-        if( !_param1.isContinuous() || _param1.type() != CV_64F || n1 != cn )
+556-        {
+557-            p1 = parambuf;
+558-            Mat tmp(_param1.size(), CV_64F, p1);
+559-            _param1.convertTo(tmp, CV_64F);
+560-            for( j = n1; j < cn; j++ )
+561-                p1[j] = p1[j-n1];
+562-        }
+563-
+564-        if( !_param2.isContinuous() || _param2.type() != CV_64F || n2 != cn )
+565-        {
+566-            p2 = parambuf + cn;
+567-            Mat tmp(_param2.size(), CV_64F, p2);
+568-            _param2.convertTo(tmp, CV_64F);
+569-            for( j = n2; j < cn; j++ )
+570-                p2[j] = p2[j-n2];
+571-        }
+572-
+573-        if( CV_IS_INT_TYPE(depth) )
+574-        {
+575-            Vec2l* ip = (Vec2l*)(parambuf + cn*2);
+576-            CV_DbgCheckLT((size_t)(cn*4 - 1), _parambuf.size(), "");
+577-            for( j = 0, fast_int_mode = true; j < cn; j++ )
+578-            {
+579-                double a = std::min(p1[j], p2[j]);
+580-                double b = std::max(p1[j], p2[j]);
+581-                if( saturateRange )
+582-                {
+583-                    a = std::max(a, depth == CV_8U || depth == CV_16U || depth == CV_32U ||
+584-                                 depth == CV_64U || depth == CV_Bool ? 0. :
+585-                                 depth == CV_8S ? -128. : depth == CV_16S ? -32768. :
+586-                                 depth == CV_32S ? (double)INT_MIN : (double)INT64_MIN);
+587-                    b = std::min(b, depth == CV_8U ? 256. : depth == CV_Bool ? 2. : depth == CV_16U ? 65536. :
+588-                                 depth == CV_8S ? 128. : depth == CV_16S ? 32768. : depth == CV_32U ? (double)UINT_MAX :
+589-                                 depth == CV_32S ? (double)INT_MAX : (double)INT64_MAX);
+590-                }
+591-                ip[j][1] = (int64_t)ceil(a);
+592-                int64_t idiff = ip[j][0] = (int64_t)floor(b) - ip[j][1] - 1;
+593-                if (idiff < 0)
+594-                {
+595-                    idiff = 0;
+596-                    ip[j][0] = 0;
+597-                }
+598-                double diff = b - a;
+599-
+600-                fast_int_mode = fast_int_mode && diff <= 4294967296. && (idiff & (idiff+1)) == 0;
+601-                if( fast_int_mode )
+602-                    small_flag = idiff <= 255;
+603-                else
+604-                {
+605-                    int64_t minval = INT32_MIN/2, maxval = INT32_MAX;
+606-                    if (depth == CV_64S || depth == CV_64U)
+607-                    {
+608-                        minval = INT64_MIN/2;
+609-                        maxval = INT64_MAX;
+610-                    }
+611-                    if( diff > (double)maxval )
+612-                        ip[j][0] = maxval;
+613-                    if( a < (double)minval )
+614-                        ip[j][1] = minval;
+615-                }
+616-            }
+617-
+618-            uni_param = ip;
+619-            if( !fast_int_mode )
+620-            {
+621-                DivStruct* ds = (DivStruct*)(ip + cn);
+622-                CV_DbgCheckLE((void*)(ds + cn), (void*)(parambuf + _parambuf.size()), "Last byte check");
+623-                for( j = 0; j < cn; j++ )
+624-                {
+625-                    ds[j].delta = ip[j][1];
+626-                    ds[j].diff = ip[j][0];
+627-                    if (depth != CV_64U && depth != CV_64S) {
+imgproc: forward-port C>4 fractional INTER_AREA resize
+
+The fractional INTER_AREA path asserted cn <= 4. The area functions are
+generic over the channel count (the tables are built per element), so the
+limit is not needed.
+
+- drop the cn <= 4 assertion
+- test: 5-, 8- and 9-channel INTER_LINEAR and fractional INTER_AREA
+  resizes against per-channel resizes
+

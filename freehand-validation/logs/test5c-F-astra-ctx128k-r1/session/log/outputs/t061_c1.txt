@@ -1,0 +1,557 @@
+$ sed -n '241,290p;407,460p;486,535p;576,638p' box_filter_2d.simd.hpp; sed -n '990,1068p;1135,1169p;1300,1349p' box_filter.simd.hpp; grep -nE '^\+.*(v_sub|v_add|v_mul|scale|dx\[|\[i *[+-])' d | head -170; git -C repo grep -nE 'makePtr<([[:alnum:]_:]*FilterEngine)>|new FilterEngine\(' q20-fused-box-filter | head -80
+   241	        CV_INSTRUMENT_REGION();
+   242	        const BoxFilter2DRange<1> r(width, height, cn);
+   243	        int x = r.xbegin;
+   244	
+   245	#if (CV_SIMD || CV_SIMD_SCALABLE)
+   246	        const int src_inc = src_stride;
+   247	        const int VECSZ8 = VTraits<v_uint8>::vlanes();
+   248	
+   249	        // mul_hi(s + 4, 7282) == round(s/9) exactly for every s <= 9*255
+   250	        v_uint16 v_4 = vx_setall_u16(5);
+   251	        v_uint16 v_mulFactor = vx_setall_u16(7282);
+   252	
+   253	        for (; x < r.xend; x += VECSZ8)
+   254	        {
+   255	            if( !boxFilter2DStrip(x, VECSZ8, r) )
+   256	                break;
+   257	            const uchar* src_0 = src + x;
+   258	            const uchar* src_1 = src_0 + src_inc;
+   259	            const uchar* src_2 = src_1 + src_inc;
+   260	
+   261	            v_uint16 r0_lo, r0_hi, r1_lo, r1_hi;
+   262	            boxRowSumExpand<1>(src_0, cn, r0_lo, r0_hi);
+   263	            boxRowSumExpand<1>(src_1, cn, r1_lo, r1_hi);
+   264	
+   265	            for (int j = 0; j < r.rows; j++)
+   266	            {
+   267	                uchar* dstx = dst + (ptrdiff_t)j*dst_stride + x;
+   268	
+   269	                v_uint16 r2_lo, r2_hi;
+   270	                boxRowSumExpand<1>(src_2, cn, r2_lo, r2_hi);
+   271	                src_2 += src_inc;
+   272	
+   273	                // Column sums (3x3 box sum)
+   274	                v_uint16 s_lo = v_add(v_add(r0_lo, r1_lo), r2_lo);
+   275	                v_uint16 s_hi = v_add(v_add(r0_hi, r1_hi), r2_hi);
+   276	
+   277	                s_lo = v_mul_hi(v_add(s_lo, v_4), v_mulFactor);
+   278	                s_hi = v_mul_hi(v_add(s_hi, v_4), v_mulFactor);
+   279	
+   280	                v_store(dstx, v_pack(s_lo, s_hi));
+   281	
+   282	                // Slide window
+   283	                r0_lo = r1_lo; r0_hi = r1_hi;
+   284	                r1_lo = r2_lo; r1_hi = r2_hi;
+   285	            }
+   286	        }
+   287	#endif
+   288	        boxFilter2DTail<1, int, uchar>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<APPLY_SCALING, uchar>(scale));
+   289	    }
+   290	
+   407	        const int src_inc = src_stride / (int)sizeof(ET);
+   408	        const int dst_inc = dst_stride / (int)sizeof(ET);
+   409	        v_float32 v_scale = vx_setall_f32((float)scale);
+   410	
+   411	        const ET* src_ptr = (const ET*)src;
+   412	        const int VECSZ = VTraits<VET>::vlanes();
+   413	
+   414	        VFT b00, b01, b10, b11, b20, b21, b30, b31, b40, b41;
+   415	
+   416	        for (; x < r.xend; x += VECSZ)
+   417	        {
+   418	            if( !boxFilter2DStrip(x, VECSZ, r) )
+   419	                break;
+   420	            const ET* src_0 = src_ptr + x;
+   421	            const ET* src_1 = src_0 + src_inc;
+   422	            const ET* src_2 = src_1 + src_inc;
+   423	            const ET* src_3 = src_2 + src_inc;
+   424	            const ET* src_4 = src_3 + src_inc;
+   425	
+   426	            boxRowSumExpand<2>(src_0, cn, b00, b01);
+   427	            boxRowSumExpand<2>(src_1, cn, b10, b11);
+   428	            boxRowSumExpand<2>(src_2, cn, b20, b21);
+   429	            boxRowSumExpand<2>(src_3, cn, b30, b31);
+   430	            ET* dstx = (ET*)dst;
+   431	            dstx += x;
+   432	
+   433	            VFT bsum0, bsum1, b0, b1;
+   434	            bsum0   = v_add(v_add(b10, b00), v_add(b20, b30));
+   435	            bsum1   = v_add(v_add(b11, b01), v_add(b21, b31));
+   436	            for (int j = 0; j < r.rows; j++)
+   437	            {
+   438	                boxRowSumExpand<2>(src_4, cn, b40, b41);
+   439	                src_4 += src_inc;
+   440	                b0 = bsum0 = v_add(bsum0, b40);
+   441	                b1 = bsum1 = v_add(bsum1, b41);
+   442	                if (SCALE_T==APPLY_SCALING)
+   443	                {
+   444	                    b0 = roundScale(bsum0, v_scale);
+   445	                    b1 = roundScale(bsum1, v_scale);
+   446	                }
+   447	                v_store(dstx, v_pack(b0, b1));
+   448	                bsum0 = v_sub(bsum0, b00);
+   449	                bsum1 = v_sub(bsum1, b01);
+   450	
+   451	                b00 = b10; b01 = b11;
+   452	                b10 = b20; b11 = b21;
+   453	                b20 = b30; b21 = b31;
+   454	                b30 = b40; b31 = b41;
+   455	                dstx += dst_inc;
+   456	            }
+   457	        }
+   458	#endif
+   459	        boxFilter2DTail<2, WET, ET>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailOut<SCALE_T, ET>(scale));
+   460	    }
+   486	        const int src_inc = src_stride;
+   487	        const int VECSZ8 = VTraits<v_uint8>::vlanes();
+   488	
+   489	        // mul_hi(s + 12, 5243) >> 1 == round(s/25) exactly for every s <= 25*255;
+   490	        // no 16-bit multiplier with a 16-bit shift is exact over that range
+   491	        v_uint16 v_12 = vx_setall_u16(12);
+   492	        v_uint16 v_mulFactor = vx_setall_u16(5244);
+   493	
+   494	        for (; x < r.xend; x += VECSZ8)
+   495	        {
+   496	            if( !boxFilter2DStrip(x, VECSZ8, r) )
+   497	                break;
+   498	            const uchar* src_0 = src + x;
+   499	            const uchar* src_4 = src_0 + src_inc*4;
+   500	            uchar* dstx = dst + x;
+   501	
+   502	            v_uint16 r0_lo, r0_hi, r1_lo, r1_hi, r2_lo, r2_hi, r3_lo, r3_hi;
+   503	            boxRowSumExpand<2>(src_0, cn, r0_lo, r0_hi);
+   504	            boxRowSumExpand<2>(src_0 + src_inc, cn, r1_lo, r1_hi);
+   505	            boxRowSumExpand<2>(src_0 + src_inc*2, cn, r2_lo, r2_hi);
+   506	            boxRowSumExpand<2>(src_0 + src_inc*3, cn, r3_lo, r3_hi);
+   507	            v_uint16 s_lo = v_add(v_add(r0_lo, r1_lo), v_add(r2_lo, r3_lo));
+   508	            v_uint16 s_hi = v_add(v_add(r0_hi, r1_hi), v_add(r2_hi, r3_hi));
+   509	
+   510	            for (int j = 0; j < r.rows; j++)
+   511	            {
+   512	                v_uint16 r4_lo, r4_hi;
+   513	                boxRowSumExpand<2>(src_4, cn, r4_lo, r4_hi);
+   514	                src_4 += src_inc;
+   515	
+   516	                s_lo = v_add(s_lo, r4_lo);
+   517	                s_hi = v_add(s_hi, r4_hi);
+   518	                v_uint16 o_lo = v_shr<1>(v_mul_hi(v_add(s_lo, v_12), v_mulFactor));
+   519	                v_uint16 o_hi = v_shr<1>(v_mul_hi(v_add(s_hi, v_12), v_mulFactor));
+   520	                v_store(dstx, v_pack(o_lo, o_hi));
+   521	                dstx += dst_stride;
+   522	
+   523	                s_lo = v_sub(s_lo, r0_lo);
+   524	                s_hi = v_sub(s_hi, r0_hi);
+   525	                r0_lo = r1_lo; r0_hi = r1_hi;
+   526	                r1_lo = r2_lo; r1_hi = r2_hi;
+   527	                r2_lo = r3_lo; r2_hi = r3_hi;
+   528	                r3_lo = r4_lo; r3_hi = r4_hi;
+   529	            }
+   530	        }
+   531	#endif
+   532	        boxFilter2DTail<2, int, uchar>(src, dst, src_stride, dst_stride, r, x, cn, BoxTailDiv25());
+   533	    }
+   534	
+   535	    double scale;
+   576	        {
+   577	            if( !boxFilter2DStrip(x, VECSZ_4, r) )
+   578	                break;
+   579	            const ET* src_0 = ((const ET*)src) + x;
+   580	            const ET* src_1 = src_0 + src_inc;
+   581	            const ET* src_2 = src_1 + src_inc;
+   582	            const ET* src_3 = src_2 + src_inc;
+   583	            const ET* src_4 = src_3 + src_inc;
+   584	
+   585	            VET b0, b1, b2, b3;
+   586	            VET b0v1, b1v1, b2v1, b3v1;
+   587	            VET b0v2, b1v2, b2v2, b3v2;
+   588	            VET b0v3, b1v3, b2v3, b3v3;
+   589	            VET sum, sumv1, sumv2, sumv3;
+   590	
+   591	            // row 0 to 3
+   592	            loadRowAdd(src_0, VECSZ, cn, b0, b0v1, b0v2, b0v3);
+   593	            loadRowAdd(src_1, VECSZ, cn, b1, b1v1, b1v2, b1v3);
+   594	            loadRowAdd(src_2, VECSZ, cn, b2, b2v1, b2v2, b2v3);
+   595	            loadRowAdd(src_3, VECSZ, cn, b3, b3v1, b3v2, b3v3);
+   596	
+   597	            sum = v_add(v_add(b1, b0), v_add(b2, b3));
+   598	            sumv1 = v_add(v_add(b1v1, b0v1), v_add(b2v1, b3v1));
+   599	            sumv2 = v_add(v_add(b1v2, b0v2), v_add(b2v2, b3v2));
+   600	            sumv3 = v_add(v_add(b1v3, b0v3), v_add(b2v3, b3v3));
+   601	
+   602	            for (int j = 0; j < r.rows; j++)
+   603	            {
+   604	                ET* dstx = (ET*)(dst + (ptrdiff_t)j*dst_stride);
+   605	                VET b4, b4v1, b4v2, b4v3;
+   606	                // row 4
+   607	                loadRowAdd(src_4, VECSZ, cn, b4, b4v1, b4v2, b4v3);
+   608	                src_4 += src_inc;
+   609	
+   610	                sum = v_add(sum, b4);
+   611	                sumv1 = v_add(sumv1, b4v1);
+   612	                sumv2 = v_add(sumv2, b4v2);
+   613	                sumv3 = v_add(sumv3, b4v3);
+   614	                VET out = sum, outv1 = sumv1, outv2 = sumv2, outv3 = sumv3;
+   615	                if (SCALE_T==APPLY_SCALING)
+   616	                {
+   617	                    out = scaleSameType(out, _scale, _v_scale);
+   618	                    outv1 = scaleSameType(outv1, _scale, _v_scale);
+   619	                    outv2 = scaleSameType(outv2, _scale, _v_scale);
+   620	                    outv3 = scaleSameType(outv3, _scale, _v_scale);
+   621	                }
+   622	                v_store(dstx + x, out);
+   623	                v_store(dstx + x + VECSZ, outv1);
+   624	                v_store(dstx + x + VECSZ_2, outv2);
+   625	                v_store(dstx + x + VECSZ_3, outv3);
+   626	
+   627	                sum   = v_sub(sum, b0);
+   628	                sumv1 = v_sub(sumv1, b0v1);
+   629	                sumv2 = v_sub(sumv2, b0v2);
+   630	                sumv3 = v_sub(sumv3, b0v3);
+   631	
+   632	                b0 = b1; b0v1 = b1v1; b0v2 = b1v2; b0v3 = b1v3;
+   633	                b1 = b2; b1v1 = b2v1; b1v2 = b2v2; b1v3 = b2v3;
+   634	                b2 = b3; b2v1 = b3v1; b2v2 = b3v2; b2v3 = b3v3;
+   635	                b3 = b4; b3v1 = b4v1; b3v2 = b4v2; b3v3 = b4v3;
+   636	            }
+   637	        }
+   638	#endif
+   990	    }
+   991	
+   992	    void scalarRow( const ushort* Sp, const ushort* Sm, ushort* SUM, uchar* D, int i, int width ) const
+   993	    {
+   994	        const int ds = divScale;
+   995	        const int dd = divDelta;
+   996	        for( ; i < width; i++ )
+   997	        {
+   998	            int s0 = SUM[i] + Sp[i];
+   999	            D[i] = (uchar)((s0 + dd)*ds >> SHIFT);
+  1000	            SUM[i] = (ushort)(s0 - Sm[i]);
+  1001	        }
+  1002	    }
+  1003	
+  1004	    int divDelta;
+  1005	    int divScale;
+  1006	};
+  1007	
+  1008	template<int SCALE_T, typename ST, typename T>
+  1009	struct ColumnSum :
+  1010	        public BaseColumnFilter
+  1011	{
+  1012	    ColumnSum( int _ksize, int _anchor, double _scale ) :
+  1013	        BaseColumnFilter(), ops(_scale)
+  1014	    {
+  1015	        ksize = _ksize;
+  1016	        anchor = _anchor;
+  1017	        sumCount = 0;
+  1018	    }
+  1019	
+  1020	    virtual void reset() CV_OVERRIDE { sumCount = 0; }
+  1021	
+  1022	    virtual void operator()(const uchar** src, uchar* dst, int dststep, int count, int width) CV_OVERRIDE
+  1023	    {
+  1024	        CV_INSTRUMENT_REGION();
+  1025	
+  1026	        if( width != (int)sum.size() )
+  1027	        {
+  1028	            sum.resize(width);
+  1029	            sumCount = 0;
+  1030	        }
+  1031	
+  1032	        ST* SUM = &sum[0];
+  1033	        if( sumCount == 0 )
+  1034	        {
+  1035	            memset((void*)SUM, 0, width*sizeof(ST));
+  1036	            for( ; sumCount < ksize - 1; sumCount++, src++ )
+  1037	            {
+  1038	                const ST* Sp = (const ST*)src[0];
+  1039	                int i = ops.accumulate(SUM, Sp, width);
+  1040	                for( ; i < width; i++ )
+  1041	                    SUM[i] += Sp[i];
+  1042	            }
+  1043	        }
+  1044	        else
+  1045	        {
+  1046	            CV_Assert( sumCount == ksize-1 );
+  1047	            src += ksize-1;
+  1048	        }
+  1049	
+  1050	        for( ; count--; src++ )
+  1051	        {
+  1052	            const ST* Sp = (const ST*)src[0];
+  1053	            const ST* Sm = (const ST*)src[1-ksize];
+  1054	            T* D = (T*)dst;
+  1055	
+  1056	            int i = ops.vecRow(Sp, Sm, SUM, D, width);
+  1057	            ops.scalarRow(Sp, Sm, SUM, D, i, width);
+  1058	
+  1059	            dst += dststep;
+  1060	        }
+  1061	    }
+  1062	
+  1063	    ColumnSumOps<SCALE_T, ST, T> ops;
+  1064	    int sumCount;
+  1065	    std::vector<ST> sum;
+  1066	};
+  1067	
+  1068	#if defined(__GNUC__) && !defined(__clang__) && defined(__x86_64__)
+  1135	        ST s0 = SUM[i] + Sp;
+  1136	        D[i] = saturate_cast<T>(s0*scale);
+  1137	        SUM[i] = s0 - buf_ptr[0][i];
+  1138	    }
+  1139	
+  1140	    return i;
+  1141	}
+  1142	
+  1143	template<typename ST, typename T>
+  1144	inline void BlockSumBorderInplace(const T* ref, const T* S, T* R,
+  1145	    const int *btab, int width, int cn, int dx1, int dx2, int borderType)
+  1146	{
+  1147	    int j=0, k;
+  1148	    for( k=0; k < dx1*cn; k++, j++ )
+  1149	    {
+  1150	        if( borderType != BORDER_CONSTANT )
+  1151	            R[j] = ref[btab[k]];
+  1152	        else
+  1153	            R[j] = 0;
+  1154	    }
+  1155	    for( k=0; k < width*cn; k++, j++ )
+  1156	    {
+  1157	        R[j] = S[k];
+  1158	    }
+  1159	    for( k=0; k < dx2*cn; k++, j++ )
+  1160	    {
+  1161	        if( borderType != BORDER_CONSTANT )
+  1162	            R[j] = ref[btab[dx1*cn+k]];
+  1163	        else
+  1164	            R[j] = 0;
+  1165	    }
+  1166	}
+  1167	
+  1168	template<typename ST, typename T>
+  1169	inline int BlockSumCoreRow(const T* S, ST* SUM, T* D, ST** buf_ptr, double scale,
+  1300	    int cn = CV_MAT_CN(srcType);
+  1301	    int sesz = (int)getElemSize(srcType);
+  1302	    int besz = (int)getElemSize(sumType);
+  1303	    int kwidth = ksize.width;
+  1304	    int kheight = ksize.height;
+  1305	    int borderLength = std::max(kwidth - 1, 1);
+  1306	    int width = roi.width;
+  1307	    int height = roi.height;
+  1308	    int width1 = width + kwidth - 1;
+  1309	    int height1 = height + kheight - 1;
+  1310	    int xofs1 = std::min(roi.x, anchor.x);
+  1311	    int dx1 = std::max(anchor.x - roi.x, 0);
+  1312	    int dx2 = std::max(kwidth - anchor.x - 1 + roi.x + roi.width - wholeSize.width, 0);
+  1313	    int dy2 = std::max(kheight - anchor.y - 1 + roi.y + roi.height - wholeSize.height, 0);
+  1314	    int borderLeft = min(dx1, width)*cn;
+  1315	    int bufWidth = (width1+borderLeft+VEC_ALIGN);
+  1316	    int bufStep = bufWidth*besz;
+  1317	
+  1318	    src -= xofs1*sesz;
+  1319	    area.allocate(borderTab, borderLength*cn);
+  1320	    area.allocate(buf, bufWidth*(kheight+1)*besz);
+  1321	    area.allocate(constBorder, bufWidth*sesz);
+  1322	    area.commit();
+  1323	    area.zeroFill();
+  1324	
+  1325	    // compute border tables
+  1326	    if( dx1 > 0 || dx2 > 0 )
+  1327	    {
+  1328	        if( borderType != BORDER_CONSTANT )
+  1329	        {
+  1330	            int xofs1w = std::min(roi.x, anchor.x) - roi.x;
+  1331	            int wholeWidth = wholeSize.width;
+  1332	            int* btabx = borderTab;
+  1333	
+  1334	            for( i = 0; i < dx1; i++ )
+  1335	            {
+  1336	                int p0 = (borderInterpolate(i-dx1, wholeWidth, borderType) + xofs1w)*cn;
+  1337	                for( j = 0; j < cn; j++ )
+  1338	                    btabx[i*cn + j] = p0 + j;
+  1339	            }
+  1340	
+  1341	            for( i = 0; i < dx2; i++ )
+  1342	            {
+  1343	                int p0 = (borderInterpolate(wholeWidth+i, wholeWidth, borderType) + xofs1w)*cn;
+  1344	                for( j = 0; j < cn; j++ )
+  1345	                    btabx[(i + dx1)*cn + j] = p0 + j;
+  1346	            }
+  1347	        }
+  1348	    }
+  1349	
+10:+ocv_add_dispatched_file(box_filter SSE2 SSE4_1 AVX2 AVX512_SKX AVX512_ICL)
+22:+Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
+26:+    CV_CPU_DISPATCH(getRowColumnSumFilter, (srcType, dstType, ksize, scale),
+66:+Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale);
+108:+        sum += (ST)s[i + kcn] - (ST)s[i];
+109:+        D[i + 1] = sum;
+121:+        s1 += (ST)s[i + 1];
+122:+        s2 += (ST)s[i + 2];
+127:+        s0 += (ST)s[i + kcn] - (ST)s[i];
+128:+        s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+129:+        s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+130:+        D[i + 3] = s0; D[i + 4] = s1; D[i + 5] = s2;
+155:+    v = v_add(v, v_rotate_left<1>(v));
+156:+    v = v_add(v, v_rotate_left<2>(v));
+157:+    v = v_add(v, v_rotate_left<4>(v));
+163:+    v = v_add_wrap(v, v_rotate_left<4>(v));
+164:+    v = v_add_wrap(v, v_rotate_left<8>(v));
+169:+    v = v_add_wrap(v, v_rotate_left<1>(v));
+170:+    v = v_add_wrap(v, v_rotate_left<2>(v));
+171:+    v = v_add_wrap(v, v_rotate_left<4>(v));
+172:+    v = v_add_wrap(v, v_rotate_left<8>(v));
+191:+    v = v_add(v, v_rotate_left<1>(v));
+192:+    v = v_add(v, v_rotate_left<2>(v));
+197:+    return v_add_wrap(v, v_rotate_left<4>(v));
+202:+    v = v_add_wrap(v, v_rotate_left<1>(v));
+203:+    v = v_add_wrap(v, v_rotate_left<2>(v));
+204:+    v = v_add_wrap(v, v_rotate_left<4>(v));
+214:+    RowS32 d = v_add(p, carry);
+215:+    carry = v_add(carry, v_broadcast_element<kRowS32 - 1>(p));
+222:+    RowU16 d = v_add_wrap(p, carry);
+223:+    carry = v_add_wrap(carry, rowBcastU16(v_extract_highest(p)));
+237:+    RowS16 p = v_reinterpret_as_s16(rowPrefixU16(v_sub_wrap(neu, old)));
+240:+    lo = v_add(plo, carry);
+241:+    hi = v_add(phi, carry);
+242:+    carry = v_add(carry, v_broadcast_element<kRowS32 - 1>(phi));
+273:+        v_store(D, rowFoldS32(v_sub(nlo, olo), c));
+274:+        v_store(D + kRowS32, rowFoldS32(v_sub(nhi, ohi), c));
+314:+        v_store(D, rowFoldS32(v_sub(rowLdS32(sn), rowLdS32(so)), c));
+351:+        v_store(D, rowFoldU16(v_sub_wrap(nlo, olo), c));
+352:+        v_store(D + kRowS16, rowFoldU16(v_sub_wrap(nhi, ohi), c));
+402:+        RowU16 da = rowFoldU16(v_sub_wrap(na, oa), c0);
+403:+        RowU16 db = rowFoldU16(v_sub_wrap(nb, ob), c1);
+404:+        RowU16 dc = rowFoldU16(v_sub_wrap(nc, oc), c2);
+433:+        s0 += (ST)s[i]; s1 += (ST)s[i + 1]; s2 += (ST)s[i + 2];
+454:+        s0 += (ST)s[i + kcn] - (ST)s[i];
+455:+        s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+456:+        s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+457:+        D[i + 3] = s0; D[i + 4] = s1; D[i + 5] = s2;
+469:+        s0 += (ushort)s[i]; s1 += (ushort)s[i + 1];
+470:+        s2 += (ushort)s[i + 2]; s3 += (ushort)s[i + 3];
+481:+        RowU16 p = rowPrefixCn4U16(v_sub_wrap(rowLdExpandU8(s + i + kcn), rowLdExpandU8(s + i)));
+482:+        v_store(D + i + 4, v_add_wrap(p, c));
+483:+        c = v_add_wrap(c, rowBcastU64AsU16(v_extract_highest(v_reinterpret_as_u64(p))));
+490:+        s0 += (ushort)s[i + kcn] - (ushort)s[i];
+491:+        s1 += (ushort)s[i + kcn + 1] - (ushort)s[i + 1];
+492:+        s2 += (ushort)s[i + kcn + 2] - (ushort)s[i + 2];
+493:+        s3 += (ushort)s[i + kcn + 3] - (ushort)s[i + 3];
+494:+        D[i + 4] = s0; D[i + 5] = s1; D[i + 6] = s2; D[i + 7] = s3;
+547:+    v_float64 v = v_add(a, v_rotate_left<1>(a));
+549:+    v = v_add(v, v_rotate_left<2>(v));
+552:+    v = v_add(v, v_rotate_left<4>(v));
+569:+        vsum0 = v_add(vsum0, v_add(v_cvt_f64(va), v_cvt_f64_high(va)));
+570:+        vsum1 = v_add(vsum1, v_add(v_cvt_f64(vb), v_cvt_f64_high(vb)));
+575:+        vsum0 = v_add(vsum0, v_add(v_cvt_f64(v), v_cvt_f64_high(v)));
+577:+    double s = v_reduce_sum(v_add(vsum0, vsum1));
+589:+        v_float64 vp0 = rowPrefixF64(v_sub(v_cvt_f64(vnew), v_cvt_f64(vold)));
+590:+        v_float64 vp1 = rowPrefixF64(v_sub(v_cvt_f64_high(vnew), v_cvt_f64_high(vold)));
+591:+        vp1 = v_add(vp1, vx_setall_f64(v_extract_highest(vp0)));
+593:+        v_store(D + j + 1, v_add(vp0, vc));
+594:+        v_float64 vr1 = v_add(vp1, vc);
+643:+                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2];
+652:+                D[i] = (ST)s[i] + (ST)s[i+cn] + (ST)s[i+cn*2] + (ST)s[i + cn*3] + (ST)s[i + cn*4];
+710:+                s1 += (ST)s[i+1];
+711:+                s2 += (ST)s[i+2];
+712:+                s3 += (ST)s[i+3];
+725:+                s0 += (ST)s[i + kcn] - (ST)s[i];
+726:+                s1 += (ST)s[i + kcn + 1] - (ST)s[i + 1];
+727:+                s2 += (ST)s[i + kcn + 2] - (ST)s[i + 2];
+728:+                s3 += (ST)s[i + kcn + 3] - (ST)s[i + 3];
+756:+                    sum += (ST)s[i + kcn] - (ST)s[i];
+757:+                    D[i+cn] = sum;
+824:+    template<typename VI, typename VF> static inline VI apply( const VI& s, const VF& vs ) { return v_round(v_mul(v_cvt_f32(s), vs)); }
+832:+    template<typename VI, typename VF> static inline VF apply( const VI& s, const VF& vs ) { return v_mul(v_cvt_f32(s), vs); }
+882:+        v_store(SUM + i, v_add(W::ld(SUM + i), W::ld(Sp + i)));
+900:+        v_store(SUM + i, v_add(W::ld(SUM + i), W::ld(Sp + i)));
+969:+                             float scale, std::integral_constant<int, 1> )
+974:+    const typename W::vf vs = W::setf(scale);
+981:+        VI s0 = v_add(W::ld(SUM + i), W::ld(Sp + i));
+983:+        v_store(SUM + i, v_sub(s0, W::ld(Sm + i)));
+1134:+                             float scale, std::integral_constant<int, 2> )
+1141:+    const typename W::vf vs = W::setf(scale);
+1162:+        VI s0 = v_add(W::ld(SUM + i), W::ld(Sp + i));
+1163:+        VI s1 = v_add(W::ld(SUM + i + vl), W::ld(Sp + i + vl));
+1165:+        v_store(SUM + i, v_sub(s0, W::ld(Sm + i)));
+1166:+        v_store(SUM + i + vl, v_sub(s1, W::ld(Sm + i + vl)));
+1325:+inline int columnSumRow( const int* Sp, const int* Sm, int* SUM, T* D, int width, float scale )
+1442:+    int i = columnSumRowLoop<ColumnSumVx, Scale>(Sp, Sm, SUM, D, 0, width, scale, nvec);
+1455:+    i = columnSumRowLoop<ColumnSumV4, Scale>(Sp, Sm, SUM, D, i, width, scale, nvec);
+1546:+        VU16 _s0 = v_add_wrap(W::ld(SUM + i), W::ld(Sp + i));
+1547:+        VU16 _s1 = v_add_wrap(W::ld(SUM + i + vl), W::ld(Sp + i + vl));
+1603:+        v_expand(v_add(_s0, _dd8), _s00, _s01);
+1604:+        v_expand(v_add(_s1, _dd8), _s10, _s11);
+1607:+        _s00 = v_shr<SHIFT>(v_mul(_s00, _ds4));
+1608:+        _s01 = v_shr<SHIFT>(v_mul(_s01, _ds4));
+1609:+        _s10 = v_shr<SHIFT>(v_mul(_s10, _ds4));
+1610:+        _s11 = v_shr<SHIFT>(v_mul(_s11, _ds4));
+1620:+        _s0 = v_sub_wrap(_s0, _sm0);
+1621:+        _s1 = v_sub_wrap(_s1, _sm1);
+1649:+    explicit ColumnSumOps( double _scale ) : scale(_scale) {}
+1656:+        double _scale = scale;
+1661:+                ST s0 = SUM[i] + Sp[i], s1 = SUM[i+1] + Sp[i+1];
+1662:+                D[i] = saturate_cast<T>(s0*_scale);
+1663:+                D[i+1] = saturate_cast<T>(s1*_scale);
+1664:+                s0 -= Sm[i]; s1 -= Sm[i+1];
+1665:+                SUM[i] = s0; SUM[i+1] = s1;
+1673:+                ST s0 = SUM[i] + Sp[i], s1 = SUM[i+1] + Sp[i+1];
+1675:+                D[i+1] = saturate_cast<T>(s1);
+1676:+                s0 -= Sm[i]; s1 -= Sm[i+1];
+1677:+                SUM[i] = s0; SUM[i+1] = s1;
+1683:+            D[i] = SCALE_T == APPLY_SCALING ? saturate_cast<T>(s0*_scale) : saturate_cast<T>(s0);
+1700:+    explicit ColumnSumOpsS32( double _scale ) : scale(_scale) {}
+1708:+        return SCALE_T == APPLY_SCALING ? saturate_cast<T>(v*scale) : saturate_cast<T>(v);
+1731:+        return columnSumRow<typename ColumnSumScale<SCALE_T, T>::type>(Sp, Sm, SUM, D, width, (float)scale);
+1770:+    double scale;
+1774:+{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, uchar>(_scale) {} };
+1776:+{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, ushort>(_scale) {} };
+1778:+{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, short>(_scale) {} };
+1780:+// The unscaled int -> short vector loop crashes GCC 13 on RISC-V (see #24166).
+1783:+    explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SKIP_SCALING, short>(_scale) {}
+1793:+{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, int>(_scale) {} };
+1795:+{ explicit ColumnSumOps( double _scale ) : ColumnSumOpsS32<SCALE_T, float>(_scale) {} };
+1802:+    explicit ColumnSumOps( double scale ) : divDelta(0), divScale(1)
+1804:+        if( scale != 1 )
+1808:+            int d = cvRound(1./scale);
+1809:+            double scalef = ((double)(1 << SHIFT))/d;
+1810:+            divScale = cvFloor(scalef);
+1811:+            scalef -= divScale;
+1813:+            if( scalef < 0.5 )
+1931:+    ColumnSum( int _ksize, int _anchor, double _scale ) :
+1932:+        BaseColumnFilter(), ops(_scale)
+2112:+     const Point &ofs, double scale, int borderType, int sumType)
+2236:+static Ptr<BaseColumnFilter> makeColumnSumFilter(int sdepth, int ddepth, int ksize, int anchor, double scale)
+2248:+        return makePtr<ColumnSum<SCALING, int, uchar> >(ksize, anchor, scale);
+2251:+        return makePtr<ColumnSum<SCALING, ushort, uchar> >(ksize, anchor, scale);
+2254:+        return makePtr<ColumnSum<SCALING, double, uchar> >(ksize, anchor, scale);
+2257:+        return makePtr<ColumnSum<SCALING, int, ushort> >(ksize, anchor, scale);
+2260:+        return makePtr<ColumnSum<SCALING, double, ushort> >(ksize, anchor, scale);
+2263:+        return makePtr<ColumnSum<SCALING, int, short> >(ksize, anchor, scale);
+2266:+        return makePtr<ColumnSum<SCALING, double, short> >(ksize, anchor, scale);
+2269:+        return makePtr<ColumnSum<SCALING, int, int> >(ksize, anchor, scale);
+2272:+        return makePtr<ColumnSum<SCALING, int, float> >(ksize, anchor, scale);
+2275:+        return makePtr<ColumnSum<SCALING, double, float> >(ksize, anchor, scale);
+2278:+        return makePtr<ColumnSum<SCALING, int, double> >(ksize, anchor, scale);
+2281:+        return makePtr<ColumnSum<SCALING, double, double> >(ksize, anchor, scale);
+2285:+Ptr<BaseColumnFilter> getColumnSumFilter(int sumType, int dstType, int ksize, int anchor, double scale)
+2295:+    Ptr<BaseColumnFilter> f = (scale == 1) // box
+2296:+        ? makeColumnSumFilter<SKIP_SCALING>(sdepth, ddepth, ksize, anchor, scale)
+2297:+        : makeColumnSumFilter<APPLY_SCALING>(sdepth, ddepth, ksize, anchor, scale);
+2306:+Ptr<BaseRowColumnFilter> getRowColumnSumFilter(int srcType, int dstType, int ksize, double scale)
+2317:+            if(scale==1)
+2322:+                    return makePtr<Sum3x3<SKIP_SCALING, uchar, ushort, v_uint8, v_uint16> >(ksize, scale);
+2324:+                    return makePtr<Sum3x3<SKIP_SCALING, ushort, uint32_t, v_uint16, v_uint32> >(ksize, scale);
+2326:+                    return makePtr<Sum3x3<SKIP_SCALING, short, int32_t, v_int16, v_int32> >(ksize, scale);
+2329:+                    return makePtr<Sum3x3sameType<SKIP_SCALING,  int, v_int32> >(ksize, scale);
+2335:+                    return makePtr<Sum3x3_8u>(ksize, scale);
+2337:+                    return makePtr<Sum3x3<APPLY_SCALING, ushort, uint32_t, v_uint16, v_uint32> >(ksize, scale);
+2339:+                    return makePtr<Sum3x3<SKIP_SCALING, short, int32_t, v_int16, v_int32> >(ksize, scale);
+2342:+                    return makePtr<Sum3x3sameType<APPLY_SCALING, int, v_int32> >(ksize, scale);
+2347:+            if(scale==1)
+2351:+                    return makePtr<Sum5x5<SKIP_SCALING, uchar, ushort, v_uint8, v_uint16> >(ksize, scale);
+q20-fused-box-filter:modules/imgproc/src/box_filter.dispatch.cpp:444:    Ptr<FilterEngine> f = makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),
+q20-fused-box-filter:modules/imgproc/src/box_filter.simd.hpp:1624:    return makePtr<FilterEngine>(Ptr<BaseFilter>(), rowFilter, columnFilter, rowColumnFilter,
+q20-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp:402:    return Ptr<FilterEngine>( new FilterEngine(Ptr<BaseFilter>(), _rowFilter, _columnFilter,  Ptr<BaseRowColumnFilter>(),
+q20-fused-box-filter:modules/imgproc/src/filter.dispatch.cpp:1175:    return makePtr<FilterEngine>(_filter2D, Ptr<BaseRowFilter>(),
+q20-fused-box-filter:modules/imgproc/src/morph.dispatch.cpp:131:    return makePtr<FilterEngine>(filter2D, rowFilter, columnFilter, Ptr<BaseRowColumnFilter>(),

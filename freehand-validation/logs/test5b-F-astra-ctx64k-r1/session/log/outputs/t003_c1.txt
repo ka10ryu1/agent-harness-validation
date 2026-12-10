@@ -1,0 +1,132 @@
+$ cat > writer.py <<'PY'
+from pathlib import Path
+import json
+class Review:
+ def __init__(self,b): self.b=b; self.a=[]
+ def f(self,p,l,s,c,t,d,fix,conf='high'):
+  self.a.append(dict(id='F'+str(1+len(self.a)),file=p,line=l,severity=s,category=c,confidence=conf,title=t,description=d,suggested_fix=fix))
+ def save(self,summary):
+  p=Path('output')/self.b;p.mkdir(exist_ok=True,parents=True);(p/'findings.json').write_text(json.dumps({'findings':self.a},ensure_ascii=False,indent=2)+'\n');(p/'review.md').write_text(f'# `{self.b}` レビュー\n\n'+summary+'\n\n## 指摘\n\n'+'\n\n'.join(f"### {a['id']} [{a['severity']}] {a['title']}\n\n`{a['file']}:{a['line']}` — {a['description']}\n\n提案：{a['suggested_fix']}" for a in self.a)+'\n\n範囲：`5.x` との差分と関連コードの静的レビュー。ビルド・テスト・ベンチマークは未実行。\n')
+PY
+python3 - <<'PY'
+from writer import Review
+r=Review('cornersubpix-parallel');p='modules/imgproc/src/cornersubpix.cpp'
+r.f(p,127,'critical','bug','窓の全行に先頭行の重みを使っている','マスクは77行で二次元のガウス重みとして作られるが、勾配の集計は mask[j] のみを見る。縦方向の重みが一定になり、中央に設定した zeroZone も無視される。スレッド数によらず通常のコーナー位置が 5.x と異なり得る。','mask[i * win_w + j] または行ポインタを使う。')
+r.f(p,152,'major','bug','画像外の候補を最終座標として採用する','cI2 を cI に代入した後に範囲判定している。端付近で候補が画像外に出ても初期位置からの変位が窓以内なら158行の巻き戻しは働かず、その座標を返す。既存の out_of_image_corners テストが要求する性質に反する。','範囲内を確認してから cI を更新する。')
+r.f(p,156,'major','bug','MAX_ITER の上限を1回超える','do ループは既に1回実行済みなのに iter++ の比較値は初回が0。maxCount=1 でも err > eps なら2回更新する。精度・処理時間の両方が変わる。','従来どおり ++iter < max_iters とする。')
+r.f('modules/imgproc/test/test_cornersubpix.cpp',140,'minor','test','スレッド間比較だけでは計算式の退行を検出できない','ref も dst も同じ新しいループを使うため、マスクと反復数のバグが両方に入ると一致してしまう。移動点数の検査は正しい移動先を保証しない。','既知の入力と従来の期待座標を用い、非対称な勾配、非空の zeroZone、maxCount=1 を検査する。')
+r.f(p,106,'minor','performance','作業領域の確保が分割範囲の数だけ発生する','バッファはワーカごとでなくコールバックごとの Mat。-1 のストライプ指定は core/src/parallel.cpp で点数分の論理ストライプに展開され、バックエンドが小分けに呼ぶと従来1回の確保が点数に比例し得る。損益分岐は未計測。','閾値前後を含めて測定し、必要ならストライプ数を制限する。')
+r.save('**判断：修正までマージ不可。** 点ごとに出力を分け、範囲内で作業バッファを再利用する方針は妥当。ただし並列化と無関係に重み、境界、終了条件の3点で直列版の数値契約が変わった。まず計算本体を 5.x と同等に戻し、その上で精度と並列化の効果を別々に確認したい。')
+PY
+git -C repo diff --stat 5.x calchist-parallel; git -C repo diff 5.x calchist-parallel -- '*/src/*'
+ modules/imgproc/src/histogram.cpp | 87 +++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 84 insertions(+), 3 deletions(-)
+diff --git a/modules/imgproc/src/histogram.cpp b/modules/imgproc/src/histogram.cpp
+index 948ee55..5fbbcd6 100644
+--- a/modules/imgproc/src/histogram.cpp
++++ b/modules/imgproc/src/histogram.cpp
+@@ -945,6 +945,86 @@ static bool ipp_calchist(const Mat &image, Mat &hist, int histSize, const float*
+ }
+ #endif
+ 
++namespace cv
++{
++
++// Splits the image across threads, each accumulating into a private histogram
++// that is summed at the end. nstripes = cvRound(N*0.001/M), at least 1 and
++// capped by getNumThreads(); inputs below 256K elements stay single-threaded.
++template<typename CalcFunc>
++static void calcHistRunParallel( std::vector<uchar*>& ptrs, const std::vector<int>& deltas,
++                                 Size imsize, Mat& hist, int dims, const float** ranges,
++                                 const double* uniranges, bool uniform, int esz1, CalcFunc calcFunc )
++{
++    const int64 N = (int64)imsize.width * imsize.height;
++    const size_t M = hist.total();
++
++    if( N < (int64)256 * 1024 )
++    {
++        calcFunc( ptrs, deltas, imsize, hist, dims, ranges, uniranges, uniform );
++        return;
++    }
++
++    int nstripes = M > 0 ? std::max(1, std::min(8, cvRound((double)N * 1e-3 / (double)M))) : 1;
++    nstripes = std::min( nstripes, getNumThreads() );
++    if( nstripes <= 1 )
++    {
++        calcFunc( ptrs, deltas, imsize, hist, dims, ranges, uniranges, uniform );
++        return;
++    }
++
++    const bool splitByRows = imsize.height > 1;
++    const int splitDim = splitByRows ? imsize.height : imsize.width;
++    nstripes = std::min( nstripes, splitDim );
++
++    std::vector<Mat> local_hists( nstripes );
++
++    parallel_for_( Range( 0, nstripes ), [&]( const Range& r )
++    {
++        for( int s = r.start; s < r.end; s++ )
++        {
++            const int start = (int)((int64)s * splitDim / nstripes);
++            const int end   = start + splitDim / nstripes;
++            if( start >= end )
++                continue;
++
++            std::vector<uchar*> local_ptrs = ptrs;
++            Size local_size;
++
++            if( splitByRows )
++            {
++                for( int i = 0; i < dims; i++ )
++                {
++                    size_t row_step = (size_t)imsize.width * deltas[i*2] * esz1;
++                    local_ptrs[i] = (uchar*)((const uchar*)local_ptrs[i] + (size_t)start * row_step);
++                }
++                if( local_ptrs[dims] )
++                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2 + 1]);
++                local_size = Size( imsize.width, end - start );
++            }
++            else
++            {
++                for( int i = 0; i < dims; i++ )
++                    local_ptrs[i] = (uchar*)((const uchar*)local_ptrs[i] + (size_t)start * esz1);
++                if( local_ptrs[dims] )
++                    local_ptrs[dims] = (uchar*)((const uchar*)local_ptrs[dims] + (size_t)start * deltas[dims*2]);
++                local_size = Size( end - start, 1 );
++            }
++
++            local_hists[s] = hist.clone();
++            calcFunc( local_ptrs, deltas, local_size, local_hists[s], dims, ranges, uniranges, uniform );
++        }
++    });
++
++    for( int s = 0; s < nstripes; s++ )
++    {
++        if( !local_hists[s].empty() )
++            hist += local_hists[s];
++    }
++}
++
++} // namespace cv
++
+ void cv::calcHist( const Mat* images, int nimages, const int* channels,
+                    InputArray _mask, OutputArray _hist, int dims, const int* histSize,
+                    const float** ranges, bool uniform, bool accumulate )
+@@ -993,13 +1073,14 @@ void cv::calcHist( const Mat* images, int nimages, const int* channels,
+     const double* _uniranges = uniform ? &uniranges[0] : 0;
+ 
+     int depth = images[0].depth();
++    int esz1 = (int)images[0].elemSize1();
+ 
+     if( depth == CV_8U )
+-        calcHist_8u(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
++        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_8u );
+     else if( depth == CV_16U )
+-        calcHist_<ushort>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
++        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<ushort> );
+     else if( depth == CV_32F )
+-        calcHist_<float>(ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform );
++        calcHistRunParallel( ptrs, deltas, imsize, ihist, dims, ranges, _uniranges, uniform, esz1, &calcHist_<float> );
+     else
+         CV_Error(cv::Error::StsUnsupportedFormat, "");
+ 

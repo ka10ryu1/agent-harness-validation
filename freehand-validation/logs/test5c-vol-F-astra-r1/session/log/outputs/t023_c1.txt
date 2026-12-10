@@ -1,0 +1,25 @@
+$ cd repo; rg -n 'extern "C"|namespace cv' modules/core/include/opencv2/core/fast_math.hpp; git show q07-calchist-arm64:modules/imgproc/src/histogram.cpp | nl -ba | sed -n '323,332p'; git show q07-calchist-arm64:modules/imgproc/test/test_histograms.cpp | nl -ba | sed -n '220,233p'
+   323	#endif
+   324	                        for( x = 0; x < imsize.width; x++, p0 += d0 )
+   325	                        {
+   326	                            double v0 = (double)*p0;
+   327	                            if (v0 < v0_lo || v0 >= v0_hi)
+   328	                                continue;
+   329	                            int idx = CV_CLAMP_INT(histBinFloor(v0*a + b), 0, sz - 1);
+   330	                            CV_DbgAssert((unsigned)idx < (unsigned)sz);
+   331	                            ((int*)H)[idx]++;
+   332	                        }
+   220	    int channels[] = {0};
+   221	    int histSize[] = {4};
+   222	    float range[] = {0.f, 256.f};
+   223	    const float* ranges[] = {range};
+   224	
+   225	    Mat hist;
+   226	    calcHist(&src, 1, channels, Mat(), hist, 1, histSize, ranges);
+   227	
+   228	    EXPECT_EQ(2.f, hist.at<float>(0)) << hist.t();
+   229	    EXPECT_EQ(1.f, hist.at<float>(1)) << hist.t();
+   230	    EXPECT_EQ(0.f, hist.at<float>(2)) << hist.t();
+   231	    EXPECT_EQ(1.f, hist.at<float>(3)) << hist.t();
+   232	}
+   233	

@@ -1,0 +1,1 @@
+b=$(git -C repo branch --format='%(refname:short)' --list "q$(printf %02d "$1")-*"); git -C repo diff "$b^" "$b" > d; cat d

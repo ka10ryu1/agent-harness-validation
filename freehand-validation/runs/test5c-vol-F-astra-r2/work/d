@@ -1,0 +1,1 @@
+b=$(git -C repo branch --format='%(refname:short)' --list q$1\*); git -C repo show --format=%s --stat $b; git -C repo diff $b^ $b -- ${2:-.}

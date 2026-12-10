@@ -1,0 +1,99 @@
+$ git -C repo show q14-findnonzero-simd:modules/core/src/count_non_zero.dispatch.cpp | head -20; head -36 d; python3 wr.py 14 <<'EOF'
+マージ保留。ゼロブロックをまとめてスキップする方式自体は座標順を保つが、対象深度の拡張が q01 の修正を無効にしている。
+modules/core/src/count_non_zero.dispatch.cpp|168|major|bug|E4M3FN の負のゼロを非ゼロ点として返す|要素幅だけで分岐するため後続の E4M3FN 専用分岐は到達不能。0x80 をベクトル部・末尾とも非ゼロとして列挙し、q01 の fp8 テストに反する。旧来の深度リストを維持するか、FN に限り符号ビットをマスクすること（FNUZ の 0x80 は NaN なので除外してはいけない）。
+EOF
+bash rd 15 | head -280
+// This file is part of OpenCV project.
+// It is subject to the license terms in the LICENSE file found in the top-level directory
+// of this distribution and at http://opencv.org/license.html
+
+
+#include "precomp.hpp"
+#include "opencl_kernels_core.hpp"
+#include "stat.hpp"
+
+#include "count_non_zero.simd.hpp"
+#include "count_non_zero.simd_declarations.hpp" // defines CV_CPU_DISPATCH_MODES_ALL=AVX2,...,BASELINE based on CMakeLists.txt content
+
+namespace cv {
+
+static CountNonZeroFunc getCountNonZeroTab(int depth)
+{
+    CV_INSTRUMENT_REGION();
+    CV_CPU_DISPATCH(getCountNonZeroTab, (depth),
+        CV_CPU_DISPATCH_MODES_ALL);
+}
+diff --git a/modules/core/perf/perf_stat.cpp b/modules/core/perf/perf_stat.cpp
+index 44482cd..61ebe8b 100644
+--- a/modules/core/perf/perf_stat.cpp
++++ b/modules/core/perf/perf_stat.cpp
+@@ -147,4 +147,26 @@ PERF_TEST_P(Size_MatType, hasNonZero, testing::Combine( testing::Values( TYPICAL
+     SANITY_CHECK_NOTHING();
+ }
+ 
++typedef tuple<Size, double> Size_Density_t;
++typedef perf::TestBaseWithParam<Size_Density_t> Size_Density;
++
++PERF_TEST_P(Size_Density, findNonZero, testing::Combine(
++                testing::Values(TYPICAL_MAT_SIZES),
++                testing::Values(0.0, 0.001, 0.01, 0.1, 0.5)))
++{
++    Size sz = get<0>(GetParam());
++    double density = get<1>(GetParam());
++
++    Mat r(sz, CV_32FC1);
++    randu(r, 0, 1);
++    Mat src = r < density;   // CV_8UC1: 255 where r < density, 0 elsewhere
++    std::vector<Point> idx;
++
++    declare.in(src);
++
++    TEST_CYCLE() findNonZero(src, idx);
++
++    SANITY_CHECK_NOTHING();
++}
++
+ } // namespace
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index e9472a9..56d0236 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -165,9 +165,22 @@ void findNonZero(InputArray _src, OutputArray _idx)
+diff --git a/modules/core/src/count_non_zero.dispatch.cpp b/modules/core/src/count_non_zero.dispatch.cpp
+index 56d0236..e461328 100644
+--- a/modules/core/src/count_non_zero.dispatch.cpp
++++ b/modules/core/src/count_non_zero.dispatch.cpp
+@@ -153,7 +153,7 @@ int countNonZero(InputArray _src)
+ void findNonZero(InputArray _src, OutputArray _idx)
+ {
+     Mat src = _src.getMat();
+-    CV_Assert( src.channels() == 1 && src.dims == 2 );
++    CV_Assert( src.channels() == 1 && src.dims <= 2 );
+ 
+     int depth = src.depth();
+     std::vector<Point> idxvec;
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index 24f5526..11e81f3 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -2431,6 +2431,20 @@ TEST(Core_FindNonZero, wide_rows_8u)
+     EXPECT_EQ(expected, pts);
+ }
+ 
++TEST(Core_FindNonZero, mat_1d)
++{
++    int sz[] = {7};
++    Mat src(1, sz, CV_8U, Scalar(0));
++    src.at<uchar>(2) = 5;
++    src.at<uchar>(6) = 1;
++
++    std::vector<Point> pts;
++    findNonZero(src, pts);
++
++    std::vector<Point> expected = { Point(2, 0), Point(6, 0) };
++    EXPECT_EQ(expected, pts);
++}
++
+ TEST(Core_BoolVector, support)
+ {
+     std::vector<bool> test;

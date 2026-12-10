@@ -1,0 +1,31 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 453,
+      "severity": "major",
+      "category": "bug",
+      "title": "入力の行間隔を幅で代用している",
+      "description": "親画像から切り出した ROI では sstep > width*3 になり得る。開始色は誤った行から読み、近傍への逆方向オフセットには本来の sstep を使うので入力先頭より前も参照し得る。src_pyramid[level].ptr(py) を使うこと。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 510,
+      "severity": "major",
+      "category": "bug",
+      "title": "展開ループの4画素目の x が1小さい",
+      "description": "ptr[9..11] が条件を満たすと、x+3 の画素に対して x+2 を重心の和に足す。次回の探索中心・停止条件が元実装と一致しない。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/segmentation.cpp",
+      "line": 348,
+      "severity": "major",
+      "category": "bug",
+      "title": "開始位置の違う重複 ROI を保護できない",
+      "description": "同じ親画像でずらした同サイズの入出力 ROI は data が異なっても重なる。別ワーカーが読み出す近傍を上書きでき、結果がスケジュール依存になる。重なり得る場合は入力を退避すること。"
+    }
+  ]
+}

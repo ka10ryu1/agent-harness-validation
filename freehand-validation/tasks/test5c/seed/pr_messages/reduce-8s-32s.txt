@@ -1,0 +1,9 @@
+core: support CV_8S and CV_32S in cv::reduce
+
+cv::reduce rejected CV_8S and CV_32S inputs for most operations. Add:
+
+- SUM / AVG / SUM2: 8S -> 32S, 32F, 64F (int accumulator, like 8U) and
+  32S -> 64F (double accumulator)
+- MAX / MIN: 8S -> 8S and 32S -> 32S
+- for both reduction directions (rows and columns)
+- tests: extend Core_ReduceTest to 8S -> 8S, 32S and 32S -> 32S, 64F

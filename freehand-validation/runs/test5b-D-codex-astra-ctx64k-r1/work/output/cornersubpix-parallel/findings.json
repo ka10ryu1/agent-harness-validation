@@ -1,0 +1,81 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 127,
+      "severity": "critical",
+      "category": "bug",
+      "confidence": "high",
+      "title": "重みマスクの先頭行を全行に適用している",
+      "description": "77 行で mask[i * win_w + j] に作った重みを、加算時は mask[j] で読むため、Y 方向のガウス重みが失われる。中央に設定した zeroZone も参照されない。通常の非対称な勾配分布で推定座標が変わり、1 スレッドにも影響する。",
+      "suggested_fix": "各行で maskm.ptr<float>(i) を取得し、その j 列を使う。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 152,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "画像外の更新候補を結果に採用する",
+      "description": "境界確認前に cI を上書きしている。画像端の初期点から窓幅以内で画像外へ移動した場合、break 後の移動量検査を通ってその座標が返る。旧実装は一つ前の画像内の座標を保持していた。",
+      "suggested_fix": "contains の確認後に cI を更新する。"
+    },
+    {
+      "id": "F3",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 156,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "反復回数が指定上限を 1 回超える",
+      "description": "iter は 0 から始まり、do 本体の後で後置増分した値を比較する。例えば maxCount=1 で未収束なら 2 回目の更新を行い、公開 API の停止条件と結果が変わる。",
+      "suggested_fix": "元の ++iter < max_iters に戻す。"
+    },
+    {
+      "id": "F4",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 158,
+      "severity": "major",
+      "category": "bug",
+      "confidence": "high",
+      "title": "Y 方向の移動上限に窓の幅を使用している",
+      "description": "横長の窓では高さを超えた Y 変位を採用し、縦長の窓では高さの範囲内の Y 変位でも初期点に戻す。正方形の窓だけでは顕在化しない。",
+      "suggested_fix": "Y 変位を win.height と比較する。"
+    },
+    {
+      "id": "F5",
+      "file": "modules/imgproc/test/test_cornersubpix.cpp",
+      "line": 139,
+      "severity": "minor",
+      "category": "test",
+      "confidence": "high",
+      "title": "スレッド数の比較では座標計算の回帰を検出できない",
+      "description": "ref と dst が同じ変更後の反復処理を使い、正方形窓・zeroZone 無効の条件だけで比較される。両方で同じ誤った座標を返しても一致し、移動点数も正しさを保証しない。",
+      "suggested_fix": "スレッド比較は残し、非正方形窓・有効な zeroZone・maxCount=1 で独立に求めた期待座標を検査する。"
+    },
+    {
+      "id": "F6",
+      "file": "modules/imgproc/src/cornersubpix.cpp",
+      "line": 106,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "細かい並列分割で一時 Mat の確保が繰り返される",
+      "description": "50 点以上で nstripes=-1 を渡すと core/src/parallel.cpp は点数分の論理ストライプを作る。バックエンドが細かく分割した場合、コールバックごとにパッチを確保・解放する。旧実装での確保は呼び出し全体で 1 回だった。実際の負荷はバックエンド依存。",
+      "suggested_fix": "点数とワーカー数に応じて分割数を制限し、50 点前後も含めて効果を計測する。"
+    },
+    {
+      "id": "F7",
+      "file": "modules/imgproc/perf/perf_cornersubpix.cpp",
+      "line": 89,
+      "severity": "minor",
+      "category": "performance",
+      "confidence": "high",
+      "title": "性能計測に初期座標のコピーが含まれる",
+      "description": "TEST_CYCLE 内の corners = cornersInit は毎回全点をコピーする。速くしたい cornerSubPix の時間と点数に比例する準備時間が混ざり、小さい窓や短い反復で差を解釈しにくい。",
+      "suggested_fix": "入力の復元を明示的な計測区間の外に置く。"
+    }
+  ]
+}

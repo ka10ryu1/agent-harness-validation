@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q15-F1",
+      "file": "modules/core/src/count_non_zero.dispatch.cpp",
+      "line": 156,
+      "severity": "minor",
+      "category": "bug",
+      "title": "1D の追加が 0D の入力契約まで暗黙に変更する",
+      "description": "dims <= 2 は MatShape::scalar() の値も既定構築の空 Mat も受理し、以前の例外がそれぞれ (0,0) の処理または空の結果に変わる。1D/2D に限るなら明示して検査し、0D も仕様とするなら文書化してテストする。"
+    }
+  ]
+}

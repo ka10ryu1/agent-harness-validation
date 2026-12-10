@@ -1,0 +1,270 @@
+$ sed -n '225,260p;580,650p;955,1000p' repo/modules/imgproc/src/histogram.cpp; grep -n 'define.*CV_8U\|define.*CV_16U' repo/modules/core/include/opencv2/core/hal/interface.h | head; python3 r.py 4 <<'EOF'
+マージ可（テストの設定復元は直したい）。histPrepareImages のチャネル間隔・行末差分・マスクの行ステップに従って分割し、各ストライプの整数カウントを既存の ihist に足す構成で、入力やビンへの同時書き込みはない。
+modules/imgproc/test/test_histograms.cpp|199|minor|test|スレッド数を元の設定でなく既定値に戻す|setNumThreads(-1) はテスト開始時の設定（例えば明示的に 1）を復元しない。途中で例外が発生すると 8 のまま残る。後続テストへの影響を避けるためスコープ内で元の値を保存・復元する。
+EOF
+./d 05
+template<typename T> static void
+calcHist_( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+           Size imsize, Mat& hist, int dims, const float** _ranges,
+           const double* _uniranges, bool uniform )
+{
+    T** ptrs = (T**)&_ptrs[0];
+    const int* deltas = &_deltas[0];
+    uchar* H = hist.ptr();
+    int i, x;
+    const uchar* mask = _ptrs[dims];
+    int mstep = _deltas[dims*2 + 1];
+    int size[CV_MAX_DIM];
+    size_t hstep[CV_MAX_DIM];
+
+    for( i = 0; i < dims; i++ )
+    {
+        size[i] = hist.size[i];
+        hstep[i] = hist.step[i];
+    }
+
+    if( uniform )
+    {
+        const double* uniranges = &_uniranges[0];
+
+        if( dims == 1 )
+        {
+            double a = uniranges[0], b = uniranges[1];
+            int sz = size[0], d0 = deltas[0], step0 = deltas[1];
+            const T* p0 = (const T*)ptrs[0];
+
+            double v0_lo = _ranges[0][0];
+            double v0_hi = _ranges[0][1];
+
+            for( ; imsize.height--; p0 += step0, mask += mstep )
+            {
+                if( !mask )
+calcHist_8u( std::vector<uchar*>& _ptrs, const std::vector<int>& _deltas,
+             Size imsize, Mat& hist, int dims, const float** _ranges,
+             const double* _uniranges, bool uniform )
+{
+    uchar** ptrs = &_ptrs[0];
+    const int* deltas = &_deltas[0];
+    uchar* H = hist.ptr();
+    int x;
+    const uchar* mask = _ptrs[dims];
+    int mstep = _deltas[dims*2 + 1];
+    std::vector<size_t> _tab;
+
+    calcHistLookupTables_8u( hist, SparseMat(), dims, _ranges, _uniranges, uniform, false, _tab );
+    const size_t* tab = &_tab[0];
+
+    if( dims == 1 )
+    {
+        int d0 = deltas[0], step0 = deltas[1];
+        int matH[256] = { 0, };
+        const uchar* p0 = (const uchar*)ptrs[0];
+
+        for( ; imsize.height--; p0 += step0, mask += mstep )
+        {
+            if( !mask )
+            {
+                if( d0 == 1 )
+                {
+                    for( x = 0; x <= imsize.width - 4; x += 4 )
+                    {
+                        int t0 = p0[x], t1 = p0[x+1];
+                        matH[t0]++; matH[t1]++;
+                        t0 = p0[x+2]; t1 = p0[x+3];
+                        matH[t0]++; matH[t1]++;
+                    }
+                    p0 += x;
+                }
+                else
+                    for( x = 0; x <= imsize.width - 4; x += 4 )
+                    {
+                        int t0 = p0[0], t1 = p0[d0];
+                        matH[t0]++; matH[t1]++;
+                        p0 += d0*2;
+                        t0 = p0[0]; t1 = p0[d0];
+                        matH[t0]++; matH[t1]++;
+                        p0 += d0*2;
+                    }
+
+                for( ; x < imsize.width; x++, p0 += d0 )
+                    matH[*p0]++;
+            }
+            else
+                for( x = 0; x < imsize.width; x++, p0 += d0 )
+                    if( mask[x] )
+                        matH[*p0]++;
+        }
+
+        for(int i = 0; i < 256; i++ )
+        {
+            size_t hidx = tab[i];
+            if( hidx < OUT_OF_RANGE )
+                *(int*)(H + hidx) += matH[i];
+        }
+    }
+    else if( dims == 2 )
+    {
+        int d0 = deltas[0], step0 = deltas[1],
+            d1 = deltas[2], step1 = deltas[3];
+        const uchar* p0 = (const uchar*)ptrs[0];
+        const uchar* p1 = (const uchar*)ptrs[1];
+
+        for( ; imsize.height--; p0 += step0, p1 += step1, mask += mstep )
+                   InputArray _mask, OutputArray _hist, int dims, const int* histSize,
+                   const float** ranges, bool uniform, bool accumulate )
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_Assert(images && nimages > 0);
+
+    Mat mask = _mask.getMat();
+
+    CV_Assert(dims > 0 && histSize);
+
+    const uchar* const histdata = _hist.getMat().ptr();
+    _hist.create(dims, histSize, CV_32F);
+    Mat hist = _hist.getMat();
+
+    if(histdata != hist.data)
+        accumulate = false;
+
+    CV_IPP_RUN(
+        nimages == 1 && dims == 1 && channels && channels[0] == 0
+            && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0],
+        ipp_calchist(images[0], hist, histSize[0], ranges, uniform, accumulate));
+
+    if (nimages == 1 && dims == 1 && channels && channels[0] == 0 && _mask.empty() && images[0].dims <= 2 && ranges && ranges[0]) {
+        CALL_HAL(calcHist, cv_hal_calcHist, images[0].data, images[0].step, images[0].type(), images[0].cols, images[0].rows,
+                                            hist.ptr<float>(), histSize[0], ranges, uniform, accumulate);
+    }
+
+    Mat ihist = hist;
+    ihist.flags = (ihist.flags & ~CV_MAT_TYPE_MASK)|CV_32S;
+
+    if(!accumulate)
+        hist = Scalar(0.);
+    else
+        hist.convertTo(ihist, CV_32S);
+
+    std::vector<uchar*> ptrs;
+    std::vector<int> deltas;
+    std::vector<double> uniranges;
+    Size imsize;
+
+    CV_Assert( mask.empty() || mask.type() == CV_8UC1 || mask.type() == CV_BoolC1);
+    histPrepareImages( images, nimages, channels, mask, dims, hist.size.p, ranges,
+                       uniform, ptrs, deltas, imsize, uniranges );
+    const double* _uniranges = uniform ? &uniranges[0] : 0;
+
+54:#define CV_8U   0
+56:#define CV_16U  2
+81:#define CV_8UC1 CV_MAKETYPE(CV_8U,1)
+82:#define CV_8UC2 CV_MAKETYPE(CV_8U,2)
+83:#define CV_8UC3 CV_MAKETYPE(CV_8U,3)
+84:#define CV_8UC4 CV_MAKETYPE(CV_8U,4)
+85:#define CV_8UC(n) CV_MAKETYPE(CV_8U,(n))
+93:#define CV_16UC1 CV_MAKETYPE(CV_16U,1)
+94:#define CV_16UC2 CV_MAKETYPE(CV_16U,2)
+95:#define CV_16UC3 CV_MAKETYPE(CV_16U,3)
+core: support CV_Bool and fp8 depths in reduceArgMax and reduceArgMin
+
+ .../opencv2/core/detail/dispatch_helper.impl.hpp   |  9 +++++++
+ modules/core/src/minmax.dispatch.cpp               | 18 +++++++++++++-
+ modules/core/test/test_arithm.cpp                  | 29 ++++++++++++++++++++++
+ 3 files changed, 55 insertions(+), 1 deletion(-)
+diff --git a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+index 3027f74..ad8541b 100644
+--- a/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
++++ b/modules/core/include/opencv2/core/detail/dispatch_helper.impl.hpp
+@@ -51,6 +51,15 @@ inline void depthDispatch(const int depth, Args&&... args)
+         case CV_16BF:
+             Functor<cv::bfloat>{}(std::forward<Args>(args)...);
+             break;
++        case CV_Bool:
++            Functor<bool>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FN:
++            Functor<cv::fp8_t>{}(std::forward<Args>(args)...);
++            break;
++        case CV_8F_E4M3FNUZ:
++            Functor<cv::fp8a_t>{}(std::forward<Args>(args)...);
++            break;
+         default:
+             CV_Error(cv::Error::BadDepth, "Unsupported matrix type.");
+     };
+diff --git a/modules/core/src/minmax.dispatch.cpp b/modules/core/src/minmax.dispatch.cpp
+index e607fb6..230450a 100644
+--- a/modules/core/src/minmax.dispatch.cpp
++++ b/modules/core/src/minmax.dispatch.cpp
+@@ -548,6 +548,18 @@ struct reduceMinMaxImpl
+     }
+ };
+ 
++// fp8 values are sign-magnitude, like float: CV_TOGGLE_FP8 maps them to int8 values in the
++// same order, so reduceMinMaxImpl<ToggledFp8> compares integers instead of decoding to float.
++struct ToggledFp8
++{
++    uchar bits;
++    schar key() const { return (schar)CV_TOGGLE_FP8(bits); }
++    bool operator<(const ToggledFp8& b) const { return key() < b.key(); }
++    bool operator<=(const ToggledFp8& b) const { return key() <= b.key(); }
++    bool operator>(const ToggledFp8& b) const { return key() > b.key(); }
++    bool operator>=(const ToggledFp8& b) const { return key() >= b.key(); }
++};
++
+ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mode, int axis)
+ {
+     CV_INSTRUMENT_REGION();
+@@ -577,7 +589,11 @@ static void reduceMinMax(cv::InputArray src, cv::OutputArray dst, ReduceMode mod
+         dstMat = dstMat.clone();
+     }
+ 
+-    cv::detail::depthDispatch<reduceMinMaxImpl>(srcMat.depth(), srcMat, dstMat, mode, axis);
++    const int depth = srcMat.depth();
++    if (depth == CV_8F_E4M3FN || depth == CV_8F_E4M3FNUZ)
++        reduceMinMaxImpl<ToggledFp8>{}(srcMat, dstMat, mode, axis);
++    else
++        cv::detail::depthDispatch<reduceMinMaxImpl>(depth, srcMat, dstMat, mode, axis);
+ 
+     if (needs_copy)
+     {
+diff --git a/modules/core/test/test_arithm.cpp b/modules/core/test/test_arithm.cpp
+index a5dc8e6..a8d9619 100644
+--- a/modules/core/test/test_arithm.cpp
++++ b/modules/core/test/test_arithm.cpp
+@@ -1855,6 +1855,35 @@ INSTANTIATE_TEST_CASE_P(Core_MinMaxLoc, ElemWiseTest, ::testing::Values(ElemWise
+ INSTANTIATE_TEST_CASE_P(Core_reduceArgMinMax, ElemWiseTest, ::testing::Values(ElemWiseOpPtr(new reduceArgMinMaxOp)));
+ INSTANTIATE_TEST_CASE_P(Core_CartToPolarToCart, ElemWiseTest, ::testing::Values(ElemWiseOpPtr(new CartToPolarToCartOp)));
+ 
++// reduceArgMax / reduceArgMin on CV_Bool and the fp8 depths, which ElemWiseTest does not generate.
++// Values: 1, -2, 3, 3, -2, 0, -1 (CV_Bool stores every non-zero value as 1).
++typedef testing::TestWithParam<int> ReduceArgNewTypes;
++
++TEST_P(ReduceArgNewTypes, accuracy)
++{
++    const int depth = GetParam();
++    float v[] = { 1.f, -2.f, 3.f, 3.f, -2.f, 0.f, -1.f };
++    Mat src;
++    Mat(1, 7, CV_32F, v).convertTo(src, depth);
++
++    // expected indices: first max, last max, first min, last min
++    const int bool_idx[] = { 0, 6, 5, 5 };
++    const int fp8_idx[]  = { 2, 3, 1, 4 };
++    const int* expected = depth == CV_Bool ? bool_idx : fp8_idx;
++
++    Mat idx;
++    cv::reduceArgMax(src, idx, 1);
++    EXPECT_EQ(expected[0], idx.at<int>(0));
++    cv::reduceArgMax(src, idx, 1, true);
++    EXPECT_EQ(expected[1], idx.at<int>(0));
++    cv::reduceArgMin(src, idx, 1);
++    EXPECT_EQ(expected[2], idx.at<int>(0));
++    cv::reduceArgMin(src, idx, 1, true);
++    EXPECT_EQ(expected[3], idx.at<int>(0));
++}
++
++INSTANTIATE_TEST_CASE_P(Core, ReduceArgNewTypes, testing::Values(CV_Bool, CV_8F_E4M3FN, CV_8F_E4M3FNUZ));
++
+ // Mixed Type Arithmetic Operations
+ 
+ typedef std::tuple<ElemWiseOpPtr, std::tuple<cvtest::MatDepth, cvtest::MatDepth>, int> SomeType;

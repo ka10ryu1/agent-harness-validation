@@ -1,0 +1,149 @@
+$ python review.py 12 <<'EOF'
+横方向の和は sy と全行共通の xtab だけで決まります。縦方向の mul/muladd は buf を読み、別領域の sum に書くため、sy が同じときの再利用で重み beta や加算順序は変わりません。キャッシュと作業領域は Range 呼び出しのローカルで、ワーカー間の引き継ぎもありません。3→2 の ROI テストの期待値は 2:1 / 1:2 の面積比と一致します。
+マージ可。速度向上の大きさは未計測。
+EOF
+cd repo; git show q13-reduce-per-call-buffer; rg -n -A60 'class AutoBuffer' modules/core/include/opencv2/core/utility.hpp; rg -n 'ReduceR_SIMD' modules/core/src
+commit d4336cf66f3902dffd3ad6d98694d22a29bcbdac
+Author: PR Author <pr-author@example.com>
+Date:   Fri Nov 20 11:15:00 2026 +0530
+
+    core: give cv::reduce rows a per-call accumulator to stop false sharing
+    
+    ReduceR_Invoker kept one accumulator for the whole matrix, shared by all
+    stripes. Two threads wrote the same cache line wherever a stripe boundary
+    fell in the middle of a line, once per source row.
+    
+    - each call allocates its own accumulator for its column range
+    - src/dst pointers start at range.start, so the loops run over 0..len
+    - no change in results
+
+diff --git a/modules/core/src/matrix_operations.cpp b/modules/core/src/matrix_operations.cpp
+index 41a03a0..9de1bc6 100644
+--- a/modules/core/src/matrix_operations.cpp
++++ b/modules/core/src/matrix_operations.cpp
+@@ -344,18 +344,22 @@ class ReduceR_Invoker : public ParallelLoopBody
+ {
+ public:
+   ReduceR_Invoker(const Mat& aSrcmat, Mat& aDstmat, Op& aOp, OpInit& aOpInit)
+-                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit),buffer(srcmat.size().width*srcmat.channels())
++                 :srcmat(aSrcmat),dstmat(aDstmat),op(aOp),opInit(aOpInit)
+   {
+   }
+   void operator()(const Range& range) const CV_OVERRIDE
+   {
+-    const T* src = srcmat.ptr<T>();
++    const int len = range.end - range.start;
++    const T* src = srcmat.ptr<T>() + range.start;
+     const size_t srcstep = srcmat.step/sizeof(src[0]);
++    // Private to this call: one accumulator shared between stripes puts two threads on the
++    // same cache line wherever a stripe boundary falls mid-line, once per source row.
++    AutoBuffer<WT> buffer(len);
+     WT* buf = buffer.data();
+-    ST* dst = dstmat.ptr<ST>();
++    ST* dst = dstmat.ptr<ST>() + range.start;
+     int i = 0;
+ 
+-    for( i = range.start ; i < range.end; i++ )
++    for( i = 0 ; i < len; i++ )
+         buf[i] = opInit(src[i]);
+ 
+     int height = srcmat.size().height;
+@@ -363,9 +367,9 @@ public:
+     {
+         src += srcstep;
+         ReduceR_SIMD<T, WT, Op> simd_op;
+-        i = simd_op(src, range.start, range.end, buf, op);
++        i = simd_op(src, 0, len, buf, op);
+         #if CV_ENABLE_UNROLLED
+-        for(; i <= range.end - 4; i += 4 )
++        for(; i <= len - 4; i += 4 )
+         {
+             WT s0, s1;
+             s0 = op(buf[i], (WT)src[i]);
+@@ -377,11 +381,11 @@ public:
+             buf[i+2] = s0; buf[i+3] = s1;
+         }
+         #endif
+-        for( ; i < range.end; i++ )
++        for( ; i < len; i++ )
+             buf[i] = op(buf[i], (WT)src[i]);
+     }
+ 
+-    for( i = range.start ; i < range.end; i++ )
++    for( i = 0 ; i < len; i++ )
+         dst[i] = (ST)buf[i];
+   }
+ private:
+@@ -389,7 +393,6 @@ private:
+   Mat& dstmat;
+   Op& op;
+   OpInit& opInit;
+-  mutable AutoBuffer<WT> buffer;
+ };
+ 
+ template<typename T, typename ST, class Op, class OpInit = OpNop<ST> > static void
+98:template<typename _Tp, size_t fixed_size = 0> class AutoBuffer
+99-#else
+100:template<typename _Tp, size_t fixed_size = 1024/sizeof(_Tp)+8> class AutoBuffer
+101-#endif
+102-{
+103-public:
+104-    typedef _Tp value_type;
+105-    typedef  std::size_t size_type;
+106-    typedef  std::ptrdiff_t difference_type;
+107-    typedef const _Tp* const_iterator;
+108-    typedef _Tp* iterator;
+109-    typedef const _Tp& const_reference;
+110-    typedef _Tp& reference;
+111-
+112-    //! the default constructor
+113-    AutoBuffer();
+114-    //! constructor taking the real buffer size
+115-    explicit AutoBuffer(size_t _size);
+116-    AutoBuffer(size_t _size, const _Tp& value);
+117-
+118-    //! the copy constructor
+119-    AutoBuffer(const AutoBuffer<_Tp, fixed_size>& buf);
+120-    //! the assignment operator
+121-    AutoBuffer<_Tp, fixed_size>& operator = (const AutoBuffer<_Tp, fixed_size>& buf);
+122-
+123-    //! destructor. calls deallocate()
+124-    ~AutoBuffer();
+125-
+126-    //! allocates the new buffer of size _size. if the _size is small enough, stack-allocated buffer is used
+127-    void allocate(size_t _size);
+128-    //! deallocates the buffer if it was dynamically allocated
+129-    void deallocate();
+130-    //! resizes the buffer and preserves the content. A grown tail is left as `new _Tp[]` leaves it:
+131-    //! default-constructed for class types, UNINITIALIZED (raw) for trivial types. Use the two-arg
+132-    //! overload if you need every new slot set to a value.
+133-    void resize(size_t _size);
+134-    //! resizes the buffer, preserving the content and setting every newly exposed slot to `value`
+135-    void resize(size_t _size, const _Tp& value);
+136-    //! grows the capacity to at least _cap (preserving the content); never shrinks
+137-    void reserve(size_t _cap);
+138-    //! returns the current buffer size
+139-    size_t size() const;
+140-    //! returns the current capacity (allocated element count; always >= size())
+141-    size_t capacity() const;
+142-    //! returns pointer to the real buffer, stack-allocated or heap-allocated
+143-    inline _Tp* data() { return ptr; }
+144-    //! returns read-only pointer to the real buffer, stack-allocated or heap-allocated
+145-    inline const _Tp* data() const { return ptr; }
+146-
+147-#if !defined(OPENCV_DISABLE_DEPRECATED_COMPATIBILITY) // use to .data() calls instead
+148-    //! returns pointer to the real buffer, stack-allocated or heap-allocated
+149-    operator _Tp* () { return ptr; }
+150-    //! returns read-only pointer to the real buffer, stack-allocated or heap-allocated
+151-    operator const _Tp* () const { return ptr; }
+152-#else
+153-    //! returns a reference to the element at specified location. No bounds checking is performed in Release builds.
+154-    inline _Tp& operator[] (size_t i) { CV_DbgCheckLT(i, sz, "out of range"); return ptr[i]; }
+155-    //! returns a reference to the element at specified location. No bounds checking is performed in Release builds.
+156-    inline const _Tp& operator[] (size_t i) const { CV_DbgCheckLT(i, sz, "out of range"); return ptr[i]; }
+157-#endif
+158-public:
+159-    inline iterator begin() { return data(); }
+160-    inline const_iterator begin() const { return data(); }
+modules/core/src/matrix_operations.cpp:333:struct ReduceR_SIMD
+modules/core/src/matrix_operations.cpp:365:        ReduceR_SIMD<T, WT, Op> simd_op;

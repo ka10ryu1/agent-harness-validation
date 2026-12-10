@@ -1,0 +1,24 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "file": "modules/imgproc/src/histogram.cpp",
+      "line": 1017,
+      "severity": "major",
+      "category": "bug",
+      "title": "列分割の端数で 16U のビンがスレッド数依存になる",
+      "description": "連続・マスクなし・1次元の ushort カーネルは SIMD 部で float、スカラー末尾で double の係数を使います。例えば範囲 [0,14)、62 bins、画素値7では float(62/14)×7 の float 結果は31未満、double は31です。任意の列で分割すると元は SIMD に入った画素が各ストライプの末尾に移り、同じ画像でもカウントが変わります（CPU フォールバック時）。追加テストの1次元ケースはマスク付きです。",
+      "suggested_fix": "分割を元の SIMD ブロック境界に合わせるか精度を統一し、ストライプ長がレーン数の倍数でない入力で逐次結果と比較してください。"
+    },
+    {
+      "id": "F2",
+      "file": "modules/imgproc/test/test_histograms.cpp",
+      "line": 199,
+      "severity": "minor",
+      "category": "test",
+      "title": "グローバルなスレッド設定を既定値に変えてしまう",
+      "description": "setNumThreads(-1) はテスト前の設定への復元ではありません。ランナーが指定した上限が失われ、途中で例外が出ると8のままです。",
+      "suggested_fix": "元設定を保存しスコープ終了時に復元してください。"
+    }
+  ]
+}

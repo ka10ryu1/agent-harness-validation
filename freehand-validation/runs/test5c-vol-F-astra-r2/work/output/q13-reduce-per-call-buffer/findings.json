@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "id": "Q13-F1",
+      "file": "modules/core/src/matrix_operations.cpp",
+      "line": 357,
+      "severity": "minor",
+      "category": "performance",
+      "title": "長いストライプではヒープ確保がタスクごとに発生する",
+      "description": "以前は invoker 構築時の一度の確保だったが、AutoBuffer の内蔵領域を超える len では呼び出しごとに確保・解放する。false sharing 削減との交換条件なので、汎用 reduceR_ に実際に入る型（例：q06 の 8S）で細長い入力を含む単・複数スレッドの計測がほしい。"
+    }
+  ]
+}

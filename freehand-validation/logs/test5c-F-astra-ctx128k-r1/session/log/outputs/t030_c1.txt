@@ -1,0 +1,103 @@
+$ cd repo; sed -n '304,323p;417,431p;626,654p;678,691p' modules/photo/src/inpaint.cpp; sed -n '798,811p' ../ip; rg 'v_load_expand_q' modules/core/include/opencv2/core/hal/intrin_{msa,vsx,sse,wasm}.hpp |head -15; cd ..; python3 - <<'PY'
+import json,glob
+x=json.load(open(glob.glob('/freehand-home/sessions/*/transcript.json')[0]))['items'];print([(z.keys(),z.get('role','')) for z in x[:10]])
+PY
+                        if ((f.at<uchar>(k,l)!=INSIDE)&&
+                            ((l-j)*(l-j)+(k-i)*(k-i)<=range*range)) {
+                           for (color=0; color<=2; color++) {
+                              r.y     = (float)(i-k);
+                              r.x     = (float)(j-l);
+
+                              dst = (float)(1./(VectorLength(r)*sqrt((double)VectorLength(r))));
+                              lev = (float)(1./(1+fabs(t.at<float>(k,l)-t.at<float>(i,j))));
+
+                              dir=VectorScalMult(r,gradT[color]);
+                              if (fabs(dir)<=0.01) dir=0.000001f;
+                              w = (float)fabs(dst*lev*dir);
+
+                              if (f.at<uchar>(k,l+1)!=INSIDE) {
+                                 if (f.at<uchar>(k,l-1)!=INSIDE) {
+                                    gradI.x=(float)((out.at<PixelT>(km,lp+1)[color]-out.at<PixelT>(km,lm-1)[color]))*2.0f;
+                                 } else {
+                                    gradI.x=(float)((out.at<PixelT>(km,lp+1)[color]-out.at<PixelT>(km,lm)[color]));
+                                 }
+                              } else {
+                           if ((f.at<uchar>(k,l)!=INSIDE)&&
+                               ((l-j)*(l-j)+(k-i)*(k-i)<=range*range)) {
+                              r.y     = (float)(i-k);
+                              r.x     = (float)(j-l);
+
+                              dst = (float)(1./(VectorLength(r)*sqrt(VectorLength(r))));
+                              lev = (float)(1./(1+fabs(t.at<float>(k,l)-t.at<float>(i,j))));
+
+                              dir=VectorScalMult(r,gradT);
+                              if (fabs(dir)<=0.01) dir=0.000001f;
+                              w = (float)fabs(dst*lev*dir);
+
+                              if (f.at<uchar>(k,l+1)!=INSIDE) {
+                                 if (f.at<uchar>(k,l-1)!=INSIDE) {
+                                    gradI.x=(float)((out.at<data_type>(km,lp+1)-out.at<data_type>(km,lm-1)))*2.0f;
+                                 if (f.at<uchar>(k,l-1)!=INSIDE) {
+                                    gradI.y=(float)(std::abs(out.at<data_type>(km,lp+1)-out.at<data_type>(km,lm))+
+                                                    std::abs(out.at<data_type>(km,lm)-out.at<data_type>(km,lm-1)));
+                                 } else {
+                                    gradI.y=(float)(std::abs(out.at<data_type>(km,lp+1)-out.at<data_type>(km,lm)))*2.0f;
+                                 }
+                              } else {
+                                 if (f.at<uchar>(k,l-1)!=INSIDE) {
+                                    gradI.y=(float)(std::abs(out.at<data_type>(km,lm)-out.at<data_type>(km,lm-1)))*2.0f;
+                                 } else {
+                                    gradI.y=0;
+                                 }
+                              }
+
+                              gradI.x=-gradI.x;
+                              dir=VectorScalMult(r,gradI);
+
+                              if (fabs(dir)<=0.01) {
+                                 dir=0.000001f;
+                              } else {
+                                 dir = (float)fabs(VectorScalMult(r,gradI)/sqrt(VectorLength(r)*VectorLength(gradI)));
+                              }
+                              w = dst*dir;
+                              Ia += (float)w * (float)(out.at<data_type>(k-1,l-1));
+                              s  += w;
+                           }
+                        }
+                     }
+                  }
+   }
+
+#define COPY_MASK_BORDER1_C1(src,dst,type) {\
+      int i,j;\
+      for (i=0; i<src.rows; i++) {\
+         for(j=0; j<src.cols; j++) {\
+            if (src.at<type>(i,j)!=0)\
+               dst.at<type>(i+1,j+1) = INSIDE;\
+         }\
+      }\
+   }
+
+static void
+icvInpaint( const Mat &input_img, const Mat &inpaint_mask, Mat &output_img,
+   798	               } else {
+   799	                  gradI.y=0;
+   800	               }
+   801	            }
+   802	
+   803	            gradI.x=-gradI.x;
+   804	            float dir=VectorScalMult(r,gradI);
+   805	
+   806	            if (fabs(dir)<=0.01) {
+   807	               dir=0.000001f;
+   808	            } else {
+   809	               dir = (float)fabs(VectorScalMult(r,gradI)/sqrt(VectorLength(r)*VectorLength(gradI)));
+   810	            }
+   811	            float w = dst*dir;
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_vsx.hpp:inline v_int32x4 v_load_expand_q(const schar* ptr)
+modules/core/include/opencv2/core/hal/intrin_sse.hpp:    inline _Tpvec v_load_expand_q(const _Tp* ptr)                  \
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:inline v_uint32x4 v_load_expand_q(const uchar* ptr)
+modules/core/include/opencv2/core/hal/intrin_msa.hpp:inline v_int32x4 v_load_expand_q(const schar* ptr)
+modules/core/include/opencv2/core/hal/intrin_wasm.hpp:inline _Tpvec v_load_expand_q(const _Tp* ptr)               \
+[(dict_keys(['type', 'role', 'content']), 'user'), (dict_keys(['type', 'id', 'call_id', 'name', 'arguments']), ''), (dict_keys(['type', 'call_id', 'output']), ''), (dict_keys(['type', 'role', 'content']), 'developer'), (dict_keys(['type', 'id', 'call_id', 'name', 'arguments']), ''), (dict_keys(['type', 'call_id', 'output']), ''), (dict_keys(['type', 'role', 'content']), 'developer'), (dict_keys(['type', 'id', 'call_id', 'name', 'arguments']), ''), (dict_keys(['type', 'call_id', 'output']), ''), (dict_keys(['type', 'role', 'content']), 'developer')]

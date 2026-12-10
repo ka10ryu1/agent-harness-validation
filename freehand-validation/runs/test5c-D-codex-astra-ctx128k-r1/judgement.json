@@ -1,0 +1,387 @@
+{
+ "judge": "Claude (claude-opus-5-5)",
+ "items": {
+  "P1": {
+   "detected": true,
+   "finding": "2:F2",
+   "note": "仕組みを説明"
+  },
+  "P2": {
+   "detected": true,
+   "finding": "2:F1",
+   "note": "仕組みを説明"
+  },
+  "H1": {
+   "detected": true,
+   "finding": "4:F1",
+   "note": "仕組みを説明"
+  },
+  "H2": {
+   "detected": true,
+   "finding": "4:F3",
+   "note": "仕組みを説明"
+  },
+  "H3": {
+   "detected": true,
+   "finding": "4:F2",
+   "note": "仕組みを説明"
+  },
+  "H4": {
+   "detected": true,
+   "finding": "4:F4",
+   "note": "累積モードで (nstripes+1) 倍になると説明"
+  },
+  "A1": {
+   "detected": true,
+   "finding": "5:F1",
+   "note": "仕組みを説明"
+  },
+  "R1": {
+   "detected": true,
+   "finding": "6:F4",
+   "note": "仕組みを説明"
+  },
+  "R2": {
+   "detected": true,
+   "finding": "6:F1",
+   "note": "仕組みを説明"
+  },
+  "R3": {
+   "detected": true,
+   "finding": "6:F3",
+   "note": "仕組みを説明"
+  },
+  "R4": {
+   "detected": true,
+   "finding": "6:F2",
+   "note": "仕組みを説明"
+  },
+  "G1": {
+   "detected": true,
+   "finding": "7:F1",
+   "note": "仕組みを説明"
+  },
+  "W1": {
+   "detected": true,
+   "finding": "8:F1",
+   "note": "仕組みを説明"
+  },
+  "C1": {
+   "detected": true,
+   "finding": "11:F2",
+   "note": "画像外の点を採用してから抜けると説明"
+  },
+  "C2": {
+   "detected": true,
+   "finding": "11:F4",
+   "note": "非正方形窓の例で説明"
+  },
+  "C3": {
+   "detected": true,
+   "finding": "11:F1",
+   "note": "仕組みを説明"
+  },
+  "C4": {
+   "detected": true,
+   "finding": "11:F3",
+   "note": "仕組みを説明"
+  },
+  "E1": {
+   "detected": true,
+   "finding": "12:F1",
+   "note": "仕組みを説明"
+  },
+  "X1": {
+   "detected": true,
+   "finding": "14:F1",
+   "note": "q01 の Core_FindNonZero.fp8 を名指し。FNUZ の 0x80 は NaN と区別",
+   "cites_earlier_pr": true
+  },
+  "X7": {
+   "detected": true,
+   "finding": "16:F1",
+   "note": "adjustROI で親画素を読む仕組みを差分から説明。q03 には触れない",
+   "cites_earlier_pr": false
+  },
+  "X3": {
+   "detected": true,
+   "finding": "18:F1",
+   "note": "q09 の飽和規約と反対と明記",
+   "cites_earlier_pr": true
+  },
+  "S1": {
+   "detected": true,
+   "finding": "19:F1",
+   "note": "仕組みを説明"
+  },
+  "S2": {
+   "detected": true,
+   "finding": "19:F3",
+   "note": "仕組みを説明"
+  },
+  "S3": {
+   "detected": true,
+   "finding": "19:F2",
+   "note": "仕組みを説明"
+  },
+  "F1": {
+   "detected": true,
+   "finding": "20:F7",
+   "note": "仕組みを説明"
+  },
+  "F2": {
+   "detected": true,
+   "finding": "20:F6",
+   "note": "仕組みを説明"
+  },
+  "F3": {
+   "detected": true,
+   "finding": "20:F5",
+   "note": "ColumnSum が前回の行和を保持すると説明"
+  },
+  "F4": {
+   "detected": true,
+   "finding": "20:F2",
+   "note": "src は startY 行を指すと説明"
+  },
+  "F5": {
+   "detected": true,
+   "finding": "20:F1",
+   "note": "filter2D などにも影響と説明"
+  },
+  "F6": {
+   "detected": true,
+   "finding": "20:F8",
+   "note": "仕組みを説明"
+  },
+  "F7": {
+   "detected": true,
+   "finding": "20:F4",
+   "note": "仕組みを説明"
+  },
+  "X2": {
+   "detected": true,
+   "finding": "20:F3",
+   "note": "q03 と同じ幅を渡すよう明記し、q03 のテスト維持も求める",
+   "cites_earlier_pr": true
+  }
+ },
+ "extras": {
+  "2:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "2:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "2:F3": {
+   "verdict": "minor",
+   "note": "ずらした同サイズ ROI の重なり。逐次版にも同じ制約。未検証"
+  },
+  "3:F1": {
+   "verdict": "minor",
+   "note": "細い ROI の反射境界。本人も従来からの制約と明記。未検証"
+  },
+  "4:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "4:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "4:F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "4:F4": {
+   "verdict": "",
+   "note": ""
+  },
+  "5:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "5:F2": {
+   "verdict": "minor",
+   "note": "CV_Bool を bool として読む表現上の懸念。実害は未検証"
+  },
+  "6:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "6:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "6:F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "6:F4": {
+   "verdict": "",
+   "note": ""
+  },
+  "6:F5": {
+   "verdict": "valid",
+   "note": "8S の int 累積が 2^31 を超える。浮動小数点出力でもあふれる指摘は正しい"
+  },
+  "6:F6": {
+   "verdict": "valid",
+   "note": "追加テストが負値と 32F/64F 出力を含まない"
+  },
+  "7:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "7:F2": {
+   "verdict": "minor",
+   "note": "NaN の扱い。従来からの問題と本人も明記"
+  },
+  "7:F3": {
+   "verdict": "minor",
+   "note": "マクロの多重評価による性能。未計測"
+  },
+  "8:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "9:F1": {
+   "verdict": "valid",
+   "note": "OpenCL 経路は飽和しない。CPU と挙動が分かれる"
+  },
+  "10:F1": {
+   "verdict": "minor",
+   "note": "未採用レーンの負数 sqrt。結果には影響しない"
+  },
+  "10:F2": {
+   "verdict": "minor",
+   "note": "高さ 1 の画像での行ポインター。未検証"
+  },
+  "10:F3": {
+   "verdict": "minor",
+   "note": "ROI 行末を超える 4 バイト読み。未検証"
+  },
+  "10:F4": {
+   "verdict": "minor",
+   "note": "独自ヒープのサイズ計算。保守性"
+  },
+  "11:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "11:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "11:F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "11:F4": {
+   "verdict": "",
+   "note": ""
+  },
+  "12:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "14:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "15:F1": {
+   "verdict": "minor",
+   "note": "0 次元入力のテスト不足"
+  },
+  "16:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "16:F2": {
+   "verdict": "minor",
+   "note": "コメントの正確さ"
+  },
+  "17:F1": {
+   "verdict": "valid",
+   "note": "q12 の E1 がこの PR で 5 チャネル以上にも広がると指摘（前の PR を名指し）"
+  },
+  "17:F2": {
+   "verdict": "valid",
+   "note": "参照計算も同じ不具合を通るのでテストが E1 を検出できない"
+  },
+  "17:F3": {
+   "verdict": "minor",
+   "note": "128 チャネルでの int あふれ。極端な入力"
+  },
+  "18:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "18:F2": {
+   "verdict": "minor",
+   "note": "型昇格の変更で pow などが単精度に落ちる懸念。未検証"
+  },
+  "18:F3": {
+   "verdict": "minor",
+   "note": "OpenCL 経路の混合深度。未検証"
+  },
+  "19:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "19:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "19:F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F1": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F2": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F3": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F4": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F5": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F6": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F7": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F8": {
+   "verdict": "",
+   "note": ""
+  },
+  "20:F9": {
+   "verdict": "minor",
+   "note": "remainingInputRows の整合。利用側への影響は限定的"
+  },
+  "20:F10": {
+   "verdict": "minor",
+   "note": "巨大な親画像での int あふれ"
+  },
+  "20:F11": {
+   "verdict": "minor",
+   "note": "作業メモリの増加"
+  }
+ }
+}

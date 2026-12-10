@@ -1,0 +1,252 @@
+$ python review.py 13 <<'EOF'
+range.start は画素でなくチャンネル込みの要素オフセットです。src/dst を同じ要素数だけ進め、初期化・unroll・末尾・書き戻しをすべて [0,len) に替えており、次行は元の step で辿るため ROI にも整合します。q06 で増えた型は同じテンプレートを通り、作業型・演算順序は変わりません。
+マージ可。性能は実機での比較を推奨。
+modules/core/src/matrix_operations.cpp|360|minor|performance|大きい Range ではタスクごとにヒープ確保する|AutoBuffer は固定領域に収まる場合は安価ですが、len がその容量を超えると、従来の呼び出し全体で1回の確保に対して各タスクで確保・解放します。浅く幅広い行列や多チャンネルでは false sharing の削減より確保コストが目立つ可能性があり、速度の優劣は静的には断定できません。|既存 perf_reduce の dim=0 と、広く浅い多チャンネル・q06 の非 SIMD 経路を1/複数スレッドで比較してください。
+EOF
+cd repo; git show q14-filter-tiles-nstripes; sed -n '390,608p' modules/imgproc/src/filter.simd.hpp
+commit de03a6273ef9d9ff47aa81077c6f9d5ad99c54d8
+Author: PR Author <pr-author@example.com>
+Date:   Sat Nov 21 10:00:00 2026 +0530
+
+    imgproc: keep each thread's filter tiles contiguous
+    
+    The tiled path of FilterEngine__apply let parallel_for_ split the tiles
+    into as many stripes as it liked, so a thread received tiles scattered
+    across the image and lost locality.
+    
+    - pass nstripes = nthreads so each thread gets a contiguous run of tiles
+
+diff --git a/modules/imgproc/src/filter.simd.hpp b/modules/imgproc/src/filter.simd.hpp
+index 3976a4c..86ba01c 100644
+--- a/modules/imgproc/src/filter.simd.hpp
++++ b/modules/imgproc/src/filter.simd.hpp
+@@ -581,8 +581,9 @@ void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Si
+         int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+         int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+ 
++        // Tiles must reach a thread in contiguous runs, not scattered across the image.
+         TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+-        parallel_for_(Range(0, totalTiles), invoker);
++        parallel_for_(Range(0, totalTiles), invoker, nthreads);
+         return;
+     }
+ 
+        : fe(_fe), src(_src), dst(_dst), tileSize(_tileSize)
+    {
+        tilesX = (dst.cols + tileSize - 1) / tileSize;
+    }
+
+    virtual void operator() (const Range& range) const CV_OVERRIDE
+    {
+        int ax = fe.anchor.x, kwidth = fe.ksize.width;
+        int ay = fe.anchor.y, kheight = fe.ksize.height;
+        int dx1 = ax, dx2 = kwidth - ax - 1;
+        int dy1 = ay, dy2 = kheight - ay - 1;
+
+        int borderType = fe.rowBorderType;
+        int cn = CV_MAT_CN(fe.srcType);
+        bool isSep = fe.isSeparable();
+
+        TiledFilterBuffers& tls = tlsData.getRef();
+
+        for (int i = range.start; i < range.end; i++)
+        {
+            int ty = i / tilesX;
+            int tx = i % tilesX;
+
+            int dst_x = tx * tileSize;
+            int dst_y = ty * tileSize;
+            int w = std::min(tileSize, dst.cols - dst_x);
+            int h = std::min(tileSize, dst.rows - dst_y);
+
+            Size wholeSize;
+            Point ofs;
+            src.locateROI(wholeSize, ofs);
+
+            // Parent coordinates.
+            int src_x1 = ofs.x + dst_x - dx1, src_y1 = ofs.y + dst_y - dy1;
+            int src_x2 = ofs.x + dst_x + w + dx2,
+                src_y2 = ofs.y + dst_y + h + dy2;
+
+            int pad_top    = std::max(0, -src_y1);
+            int pad_bottom = std::max(0, src_y2 - wholeSize.height);
+            int pad_left   = std::max(0, -src_x1);
+            int pad_right = std::max(0, src_x2 - wholeSize.width);
+
+            Mat src_region = src(Rect(dst_x, dst_y, w, h)).adjustROI(dy1, dy2, dx1, dx2);
+
+            Mat tile_mat;
+            if (pad_top == 0 && pad_bottom == 0 && pad_left == 0 && pad_right == 0)
+            {
+                tile_mat = src_region;
+            }
+            else
+            {
+                int padded_w = w + dx1 + dx2;
+                int padded_h = h + dy1 + dy2;
+                if (tls.padded_tile.cols < padded_w || tls.padded_tile.rows < padded_h || tls.padded_tile.type() != fe.srcType)
+                    tls.padded_tile.create(padded_h, padded_w, fe.srcType);
+
+                tile_mat = tls.padded_tile(Rect(0, 0, padded_w, padded_h));
+
+                const int esz = (int)CV_ELEM_SIZE(fe.srcType);
+                const uchar* cval = fe.constBorderValue.empty() ? nullptr : &fe.constBorderValue[0];
+
+#define FILL_BORDER(E) fillTileBorder<E>(src_region.ptr(), (size_t)src_region.step, \
+    src_region.cols, src_region.rows, tile_mat.ptr(), (size_t)tile_mat.step, \
+    pad_top, pad_bottom, pad_left, pad_right, borderType, cval)
+                switch (esz)
+                {
+                case 1:  FILL_BORDER(1);  break;
+                case 2:  FILL_BORDER(2);  break;
+                case 3:  FILL_BORDER(3);  break;
+                case 4:  FILL_BORDER(4);  break;
+                case 6:  FILL_BORDER(6);  break;
+                case 8:  FILL_BORDER(8);  break;
+                case 12: FILL_BORDER(12); break;
+                case 16: FILL_BORDER(16); break;
+                default:
+                {
+                    // Generic fallback for exotic element sizes.
+                    Scalar bv = Scalar::all(0);
+                    if (!fe.constBorderValue.empty())
+                    {
+                        const uchar* bptr = &fe.constBorderValue[0];
+                        int depth = CV_MAT_DEPTH(fe.srcType);
+                        for (int k = 0; k < cn; k++)
+                        {
+                            switch(depth)
+                            {
+                            case CV_8U:  bv[k] = bptr[k]; break;
+                            case CV_8S:  bv[k] = ((const schar*)bptr)[k]; break;
+                            case CV_16U: bv[k] = ((const ushort*)bptr)[k]; break;
+                            case CV_16S: bv[k] = ((const short*)bptr)[k]; break;
+                            case CV_32S: bv[k] = ((const int*)bptr)[k]; break;
+                            case CV_32F: bv[k] = ((const float*)bptr)[k]; break;
+                            case CV_64F: bv[k] = ((const double*)bptr)[k]; break;
+                            default: bv[k] = bptr[k];
+                            }
+                        }
+                    }
+                    copyMakeBorder(src_region, tile_mat, pad_top, pad_bottom, pad_left, pad_right, borderType, bv);
+                }
+                }
+#undef FILL_BORDER
+            }
+
+            uchar* dst_ptr = dst.ptr(dst_y) + dst_x * dst.elemSize();
+            if (isSep)
+            {
+                int hstep = (int)alignSize(w * CV_ELEM_SIZE(fe.bufType), VEC_ALIGN);
+                if (tls.hbuf.rows < tile_mat.rows || tls.hbuf.cols < hstep)
+                    tls.hbuf.create(tile_mat.rows, hstep, CV_8U);
+
+                uchar* hbuf = tls.hbuf.ptr();
+                for (int r = 0; r < tile_mat.rows; r++)
+                    (*fe.rowFilter)(tile_mat.ptr(r), hbuf + r * hstep, w, cn);
+
+                AutoBuffer<const uchar*> _brows(h + kheight - 1);
+                const uchar** brows = _brows.data();
+                for (int m = 0; m < h + kheight - 1; m++)
+                    brows[m] = hbuf + m * hstep;
+
+                (*fe.columnFilter)(brows, dst_ptr, (int)dst.step, h, w * cn);
+            }
+            else
+            {
+                AutoBuffer<const uchar*> _brows(h + kheight - 1);
+                const uchar** brows = _brows.data();
+                for (int k = 0; k < h + kheight - 1; k++)
+                    brows[k] = tile_mat.ptr(k);
+
+                (*fe.filter2D)(brows, dst_ptr, (int)dst.step, h, w, cn);
+            }
+        }
+    }
+
+private:
+    FilterEngine& fe;
+    const Mat& src;
+    Mat& dst;
+    int tileSize;
+    int tilesX;
+    mutable TLSData<TiledFilterBuffers> tlsData;
+};
+
+void FilterEngine__apply(FilterEngine& this_, const Mat& src, Mat& dst, const Size& wsz, const Point& ofs)
+{
+    CV_INSTRUMENT_REGION();
+
+    CV_DbgAssert(src.type() == this_.srcType && dst.type() == this_.dstType);
+
+    // Tiled Fast Path for stateless parallel filters on large images.
+    int nthreads = cv::getNumThreads();
+    if (this_.isStateless() && nthreads > 1 &&
+        (size_t)src.total() >= std::max((size_t)1024 * 1024, (size_t)nthreads * 64 * 1024) &&
+        this_.rowBorderType == this_.columnBorderType)
+    {
+        // Robust cloning for in-place/overlapping operations with ROI support.
+        Size resolved_wsz = wsz;
+        Point resolved_ofs = ofs;
+        if (resolved_wsz.width < 0) {
+            src.locateROI(resolved_wsz, resolved_ofs);
+        }
+
+        bool overlap = (src.data <= dst.dataend && dst.data <= src.dataend);
+        Mat src_copy;
+        if (resolved_wsz == src.size()) {
+            src_copy = overlap ? src.clone() : src;
+        } else {
+            // In case of ROI.
+            Mat parent(resolved_wsz, src.type(),
+                       (void*)(src.data - resolved_ofs.y * src.step -
+                               resolved_ofs.x * src.elemSize()),
+                       src.step);
+            if (overlap) {
+                int dx1 = this_.anchor.x, dx2 = this_.ksize.width - dx1 - 1;
+                int dy1 = this_.anchor.y, dy2 = this_.ksize.height - dy1 - 1;
+
+                int p_x1 = std::max(0, resolved_ofs.x - dx1);
+                int p_y1 = std::max(0, resolved_ofs.y - dy1);
+
+                // Clone the required region only.
+                Mat required_region = parent(Rect(resolved_ofs, src.size())).adjustROI(dy1, dy2, dx1, dx2).clone();
+
+                src_copy = required_region(Rect(resolved_ofs - Point(p_x1, p_y1), src.size()));
+            } else {
+                // Actually src_copy = src but makes sure src_copy is seen as a sub-matrix
+                // because sepFilter2D creates a submatrix on the fly without having it be
+                // an official sub-matrix (which would make locateROI fail in TiledFilterInvoker)
+                src_copy = parent(Rect(resolved_ofs, src.size()));
+            }
+        }
+
+        // Heuristic: Balance L2 cache locality (128) vs parallel load balancing (64).
+        int tileSize = (src.total() < (size_t)nthreads * 128 * 128 * 4) ? 64 : 128;
+        int totalTiles = ((dst.cols + tileSize - 1) / tileSize) * ((dst.rows + tileSize - 1) / tileSize);
+
+        TiledFilterInvoker invoker(this_, src_copy, dst, tileSize);
+        parallel_for_(Range(0, totalTiles), invoker);
+        return;
+    }
+
+    FilterEngine__start(this_, wsz, src.size(), ofs);
+    int y = this_.startY - ofs.y;
+    FilterEngine__proceed(this_,
+            src.ptr() + y * (ptrdiff_t)src.step,
+            (int)src.step,
+            this_.endY - this_.startY,
+            dst.ptr(),
+            (int)dst.step );
+}
+
+struct RowNoVec
+{
+    RowNoVec() {}
+    RowNoVec(const Mat&) {}
+    int operator()(const uchar*, uchar*, int, int) const { return 0; }
+};
+
+struct ColumnNoVec
+{
+    ColumnNoVec() {}
