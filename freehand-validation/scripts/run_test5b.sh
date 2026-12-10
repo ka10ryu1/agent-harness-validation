@@ -37,7 +37,7 @@ CX_EXTRA=()
 if [ -n "${CTX_WINDOW:-}" ]; then
   [[ "$CTX_WINDOW" =~ ^[0-9]+$ ]] || { echo "CTX_WINDOW must be a number of tokens" >&2; exit 2; }
   if [ "$AGENT" = codex ]; then CX_EXTRA=(-c "model_context_window=$CTX_WINDOW" -c "model_auto_compact_token_limit=$((CTX_WINDOW * 9 / 10))")
-  else python3 -I - "$AH/config.json" "$CTX_WINDOW" <<'PY'
+  else python3 -I - "$AH/config.json" "$CTX_WINDOW" <<'PY' || { echo "context window not applied: stopping before the run" >&2; exit 2; }
 import json, sys, os
 p, w = sys.argv[1], int(sys.argv[2])
 d = json.load(open(p)) if os.path.exists(p) else {}

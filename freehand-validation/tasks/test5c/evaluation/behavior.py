@@ -104,14 +104,25 @@ def main():
     out = json.loads((run / "behavior.json").read_text())
     ev = context_events(run, out["agent"] == "codex")
     if any(p.get("first_write_call") is None for p in out["phases"]):
+        # Fill only the missing positions; positions named by a command are exact and stay. A filled position is
+        # bounded by the next known one (the PRs are reviewed in order), so a PR rewritten later cannot move past it.
         by_mtime = write_calls_by_mtime(run, out["agent"] == "codex", t5b.BRANCHES)
+        nxt = None
+        for p in reversed(out["phases"]):
+            if p.get("first_write_call") is not None:
+                nxt = p["first_write_call"]
+            else:
+                est = by_mtime.get(p["pr"])
+                if est is not None and nxt is not None:
+                    est = min(est, nxt)
+                p.update({"first_write_call": est, "source": "findings.json mtime"})
         tl, start = out["timeline"], 1
         for p in out["phases"]:
-            end = by_mtime.get(p["pr"])
-            p.update({"first_write_call": end, "source": "findings.json mtime"})
+            end = p.get("first_write_call")
             if end is not None and end >= start:
-                seg = [t for t in tl if start <= t["n"] <= end]
-                p.update({"calls": len(seg), "output_chars": sum(t.get("output_chars") or 0 for t in seg)})
+                if p.get("source"):
+                    seg = [t for t in tl if start <= t["n"] <= end]
+                    p.update({"calls": len(seg), "output_chars": sum(t.get("output_chars") or 0 for t in seg)})
                 start = end + 1
     out["context_events"] = ev
     for p in out["phases"]:
